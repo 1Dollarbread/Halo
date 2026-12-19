@@ -1,0 +1,21 @@
+Hallowed Ward
+=============
+
+HallowedWard.html
+  The whole game in one file. Double-click to open it in Chrome, Edge, Firefox or Safari.
+  It needs an internet connection the first time it loads (it pulls Three.js and Tailwind from a CDN).
+  Your Pillfront soldier model is already built into this file.
+  Saves are kept in the browser (localStorage), separately from the claude.ai version.
+  Outside claude.ai, online co-op connects through PeerJS instead of a claude.ai room.
+
+models/pillfront_parts.glb
+  The game's copy of your Pillfront soldier, split into named parts:
+  Body, Gear (belt and boots), Helmet, HelmetTrim, Visor, Pack, PackRoll.
+  Turned to face +Z, triangle winding corrected, rifle left out.
+
+source/
+  The game's code in the order it is joined into one file:
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p8a.js p8b.js p8c.js p8d.js p7.js
+  p8a-p8d are Chapter One's second half, The Night of Falling Lights: the night sky,
+  the launch cutscene, the Prodrome fight, the Eight Symptoms and the shard vision.
+  The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
