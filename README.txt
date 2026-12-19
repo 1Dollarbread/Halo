@@ -19,3 +19,7 @@ source/
   p8a-p8d are Chapter One's second half, The Night of Falling Lights: the night sky,
   the launch cutscene, the Prodrome fight, the Eight Symptoms and the shard vision.
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
+
+build.py
+  Rebuilds HallowedWard.html from source/ and models/: python3 build.py
+  python3 build.py --check tells you whether HallowedWard.html is out of date.
