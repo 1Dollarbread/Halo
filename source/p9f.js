@@ -93,7 +93,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}else if(a.k==='won'){if(r.won==null)r.won=Math.floor(r.clock)}else if(a.k==='reb'&&typeof a.id==='string'){if(!r.reb.includes(a.id))r.reb.push(a.id)}},
   // a change to the war: made in our own record, or (when visiting someone else's war) sent to its host
   act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
-    if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.base=null}},
+    if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
       tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:{ca:d.ca})})}catch(e){}},
   leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},

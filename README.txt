@@ -15,19 +15,26 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
-    p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
+    p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
     p9c  enemies: Yesman squads, captains, wolves, boars, sleepwalkers, bandits
     p9b  the Northlands: entering and leaving, streaming the land in 64 m squares, sites, loot
     p9e  the Northlands in co-op: one shared world per session, each Warden runs the enemies nearest them
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
-    p9g  the Watchtower war map, the party screen and the "while you were away" card
+    p9g  the Watchtower: an illustrated parchment war map (hover or tap anything to read it) with two tabs,
+         Orders and Party; the party screen and the "while you were away" card
     p9h  the burning world: villages burning on the clock, crews to beat, the fallen, crows, smoke, felled woods, wrecks
     p9i  the territory war: control bars, the orders board (hunts, distress calls, spy ops) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
+    p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
+  models/tyrant.glb  the Grand Plague Tyrant, modelled in Blender (source: art/gpt.blend; art/gpt.glb is the raw
+         export, art/previews/ the test renders). build.py bakes it into HallowedWard.html. Each part is named
+         gpt_<bone>__<part> and hangs on that bone of the Tyrant's rig, so his animations work unchanged. The raw
+         export is shrunk for the game with gltf-transform: weld, simplify (ratio 0.45, error 0.0015), prune,
+         meshopt --level high. If the model ever fails to load, the hand-built Tyrant stands in.
     p9l  the four Heralds (bosses), their unique weapons, and the deep north's brutes, pale knights and gaunt hounds
     p9m  the end of the war: the Grand Plague Tyrant, the Last Stand, victory, and raising the burned villages
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
@@ -101,7 +108,8 @@ The territory war, part 1 (Stage 3)
     Distress call: drive raiders off a village.
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
       Each one pushes that territory's bar 25 toward the Wardens.
-  Track an order and it shows on the HUD and as a waypoint.
+  Track an order and it shows on the HUD and as a waypoint. With nothing tracked, the nearest sensible order is
+  tracked for you (defences and the Last Stand count as closer than they are).
   Counterattacks: G.P.T. marches on the party's front, more often as the clock runs, with a warning
   15 minutes ahead. Beat both waves to hold it; if nobody does, the bar there drops by 40.
   Companions: Brann the hunter waits at the Warden Camp; every village saved from the flames offers

@@ -56,10 +56,10 @@ Object.assign(FOE_DEF,{
     atk:[{a:'hv',r:3.5,dmg:30,arc:1.3},{a:'hv',r:4.2,dmg:24,aoe:true}],xp:55},
   pale_knight:{n:'Pale knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
     atk:[{a:'l3',r:3.8,dmg:22,arc:.8,bleed:3},{a:'l1',r:2.6,dmg:16,arc:1.3}],xp:45},
-  gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'wolf',drop:0,poise:40,aggro:22,
+  gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'gaunt',drop:0,poise:40,aggro:22,
     atk:[{a:'bite',r:2.7,dmg:18,arc:1.3,bleed:3,wind:.4,dur:.85}],xp:30}});
 // a Herald's crown: a pale halo that glows while the ward (or the rage) is up
-function heraldCrown(f){const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
+function heraldCrown(f){if(f.rig.ownCrown){f.crown=f.rig.ownCrown;return}const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
 
 const Heralds={spawned:new Map(),known:null,t:0,
   key(s){const m=/Praise|Ash|Hunger|Certainty/.exec(s.name);return m?m[0].toLowerCase():null},

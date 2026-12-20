@@ -33,12 +33,12 @@ const Wpn={
   cycle(){const v=this.inv();if(!v.length){callout('Bare hands');return}this.equip(((save.nl.cur|0)+1)%v.length);callout(this.def().n)},
   add(t,d){const v=this.inv();if(v.length>=WPN_MAX)return false;v.push({t,d:Math.max(1,Math.round(d))});save.nl.cur=v.length-1;persist();this.dress();this.hud(true);return true},
   // called once per enemy struck: wear the weapon down and break it at zero
-  wear(n){const c=this.cur();if(!c)return;c.d-=n;if(c.d<=0){const name=WPN[c.t].n,v=this.inv();v.splice(v.indexOf(c),1);let b=0;for(let i=1;i<v.length;i++)if(v[i].d>v[b].d)b=i;save.nl.cur=v.length?b:0;
+  wear(n){const c=this.cur();if(!c||c.t==='warden')return;c.d-=n;if(c.d<=0){const name=WPN[c.t].n,v=this.inv();v.splice(v.indexOf(c),1);let b=0;for(let i=1;i<v.length;i++)if(v[i].d>v[b].d)b=i;save.nl.cur=v.length?b:0;
       callout(`Your ${name.toLowerCase()} shattered`);Snd.clang(.9);const w=pr.weapon;if(w){w.updateWorldMatrix(true,false);_v.set(0,.6,0).applyMatrix4(w.matrixWorld);emit(_v.x,_v.y,_v.z,{n:26,c:[2.6,2.2,1.8],sp:4,up:1.5,life:.6,size:.08,grav:9})}
       this.dress();G.trauma=Math.min(1,G.trauma+.25)}persist();this.hud(true)},
   dress(){if(!pr)return;const c=this.cur(),t=c?c.t:'fists';if(pr.wpnT===t)return;pr.wpnT=t;if(pr.weapon)pr.R.hand.remove(pr.weapon);pr.weapon=wpnMesh(t);pr.R.hand.add(pr.weapon)},
   hud(force){const el=$('wpn');if(!el)return;const c=this.cur(),d=this.def(),k=c?`${c.t}:${c.d}:${save.nl.cur}:${this.inv().length}`:'fists';if(!force&&k===this._k)return;this._k=k;
-    $('wpnN').textContent=d.n;const f=c?c.d/WPN[c.t].dur:1;$('wpnFill').style.transform=`scaleX(${clamp(f,0,1)})`;$('wpnFill').style.background=f<.25?'#d0563a':f<.5?'#d8a43a':'';$('wpnD').textContent=c?`${c.d} / ${WPN[c.t].dur}`:'';
+    $('wpnN').textContent=d.n;const f=c?c.d/WPN[c.t].dur:1;$('wpnFill').style.transform=`scaleX(${clamp(f,0,1)})`;$('wpnFill').style.background=f<.25?'#d0563a':f<.5?'#d8a43a':'';const own=c&&c.t==='warden';if(own){$('wpnFill').style.transform='scaleX(1)';$('wpnFill').style.background=''}$('wpnD').textContent=own?'never breaks':c?(f<.25?'about to break':''):'';
     $('wpnSlots').innerHTML=this.inv().map((w,i)=>`<i class="${i===(save.nl.cur|0)?'on':''}" title="${esc(WPN[w.t].n)}">${i+1}</i>`).join('')},
   update(){const f=pr&&pr.weapon&&pr.weapon.userData.flame;if(f){const s=1+Math.sin(performance.now()*.03)*.12;f.scale.setScalar(s);if(Math.random()<.3){f.getWorldPosition(_v);emit(_v.x,_v.y+.05,_v.z,{n:1,c:[3.2,1.3,.4],sp:.2,up:1,grav:-1,life:.5,size:.09,spread:.05})}}
     if(input.swap){input.swap=0;this.cycle()}for(let i=1;i<=5;i++)if(input['slot'+i]){input['slot'+i]=0;if(i<=this.inv().length){this.equip(i-1);callout(this.def().n)}}
@@ -51,7 +51,7 @@ const ST={burn:0,bleed:0,drowsy:0,sleepT:0};
 function applyStatus(k,v){if(P.act==='dead'||P.act==='down')return;
   if(k==='burn'){if(ST.burn<=0)callout('Burning: roll to put it out');ST.burn=Math.max(ST.burn,v)}
   else if(k==='bleed'){ST.bleed=Math.min(9,ST.bleed+v)}
-  else if(k==='drowsy'){ST.drowsy=Math.min(100,ST.drowsy+v);if(ST.drowsy>=100&&ST.sleepT<=0){ST.sleepT=3.2;ST.drowsy=0;startAct('sleep');P.lock=null;$('reticle').classList.add('hidden');callout('You drift into the Hush');Snd.forget?.()}}
+  else if(k==='drowsy'){ST.drowsy=Math.min(100,ST.drowsy+v);if(ST.drowsy>=100&&!ST.slowSaid){ST.slowSaid=true;callout('The Hush drags at your feet. Keep moving.')}if(ST.drowsy<50)ST.slowSaid=false}
   statusHud()}
 function updateStatus(dt){if(G.mode!=='play')return;let d=0;
   if(ST.burn>0){ST.burn-=dt*(P.act==='roll'?4:1);d+=5*dt;if(Math.random()<dt*14)emit(P.x+(Math.random()-.5)*.5,P.y+.4+Math.random()*1.2,P.z+(Math.random()-.5)*.5,{n:1,c:[3.4,1.3,.35],sp:.3,up:1.6,grav:-1.5,life:.55,size:.16,spread:.1})}

@@ -33,26 +33,19 @@ const FOE_ATK_MAX=2;
 function yesMask(r){const m=new THREE.Group(),L=[part(ico(.2,1),'#f3efe4',{p:[0,-.02,.255],s:[.95,1.15,.32]})];
   for(const s of[-1,1])L.push(part(box(.075,.018,.02),'#1b1a1d',{p:[s*.075,.05,.32],r:[0,0,s*-.18]}));
   L.push(part(new THREE.TorusGeometry(.07,.011,4,10,Math.PI),'#1b1a1d',{p:[0,-.07,.315],r:[0,0,Math.PI]}));m.add(propMesh(L));r.face.add(m);return m}
-function beastRig(kind){const root=new THREE.Group(),body=new THREE.Group();root.add(body);const L=[],wolf=kind==='wolf',c1=wolf?'#5d5a57':'#5a4232',c2=wolf?'#3d3b3a':'#3c2c22';
-  if(wolf){L.push(part(ico(.42,1),c1,{p:[0,.72,0],s:[.85,.8,1.55],j:.04,v:.1}),part(ico(.26,1),c1,{p:[0,.92,.72],s:[.9,.85,1.2]}),part(cone(.13,.3,5),c2,{p:[0,.86,1.02],r:[Math.PI/2,0,0]}),part(cone(.07,.16,4),c2,{p:[-.12,1.16,.64]}),part(cone(.07,.16,4),c2,{p:[.12,1.16,.64]}),part(cone(.09,.5,5),c1,{p:[0,.82,-.78],r:[-2.2,0,0]}));
-    for(const s of[-1,1])L.push(part(box(.04,.03,.02),'#ffcf6a',{p:[s*.1,.98,.92]}))}
-  else{L.push(part(ico(.55,1),c1,{p:[0,.72,0],s:[.9,.85,1.4],j:.05,v:.1}),part(ico(.36,1),c2,{p:[0,.74,.72],s:[.9,.9,1.1]}),part(cyl(.14,.16,.18,7),'#7a5a4a',{p:[0,.66,1.07],r:[Math.PI/2,0,0]}));
-    for(const s of[-1,1])L.push(part(cone(.04,.28,4),'#e8e0cc',{p:[s*.16,.62,1.02],r:[-.6,0,s*.6]}),part(cone(.08,.16,4),c2,{p:[s*.2,1.02,.6],r:[0,0,s*.4]}))}
-  const bm=propMesh(L);body.add(bm);const legs=[];for(const[sx,sz]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const g=new THREE.Group();g.position.set(sx*(wolf?.2:.28),.55,sz*(wolf?.42:.38));const leg=propMesh([part(cyl(wolf?.06:.09,wolf?.045:.07,.55,5),c2,{p:[0,-.27,0]})]);g.add(leg);body.add(g);legs.push(g)}
-  root.traverse(o=>{if(o.isMesh)o.castShadow=true});return{root,body,legs,beast:kind,mat:bm.material,phase:0}}
 class Foe{
   constructor(type,x,z,squad,lvl){const D=FOE_DEF[type];this.type=type;this.D=D;this.x=x;this.z=z;this.home={x,z};this.squad=squad||null;this.lvl=lvl||0;
     const k=1+this.lvl*1.4;this.max=Math.round(D.hp*k);this.hp=this.max;this.dmgK=1+this.lvl*1.1;this.r=Math.random()*TAU;this.vx=0;this.vz=0;this.sp=0;
     this.state=D.sleeper?'wander':'idle';this.stT=Math.random()*3;this.act='idle';this.actT=0;this.atk=null;this.hitDone=false;this.token=false;this.poise=D.poise;this.flash=0;this.diag=0;this.burn=0;this.bleed=0;
     this.dead=false;this.deadT=0;this.flank=Math.random()*TAU;this.cd=1+Math.random()*2;this.rcd=1+Math.random()*2;this.seq=0;this.fleeT=0;this.y=H(x,z);this.id=++Foe.n;this.buff=0;
     if(D.beast){this.rig=beastRig(D.beast)}
-    else{const L=Object.assign({race:0,hair:'#cfc8bd',eyew:'none',beard:'none',extra:'none',scale:D.scale||1},D.look);this.rig=buildPill(L);if(!D.sleeper&&type!=='bandit')yesMask(this.rig);
+    else{if(HUM[type])this.rig=humRig(type);else{const L=Object.assign({race:0,hair:'#cfc8bd',eyew:'none',beard:'none',extra:'none',scale:D.scale||1},D.look);this.rig=buildPill(L);if(!D.sleeper&&type!=='bandit')yesMask(this.rig)}
       if(D.wpn){const w=wpnMesh(D.wpn);this.rig.R.hand.add(w);this.rig.weapon=w}
-      if(D.shield){const s=propMesh([part(cyl(.34,.34,.06,10),'#5e5248',{r:[Math.PI/2,0,0]}),part(cyl(.1,.1,.08,8),'#b9b3a6',{p:[0,0,.03],r:[Math.PI/2,0,0]}),part(box(.5,.04,.07),'#d9d2c2',{p:[0,0,.04]})]);s.position.set(.05,-.05,.12);this.rig.L.hand.add(s)}
-      if(D.drum){const d=propMesh([part(cyl(.2,.2,.26,10),'#7d2c2a',{r:[0,0,Math.PI/2]}),part(cyl(.21,.21,.03,10),'#e8e0cc',{p:[.13,0,0],r:[0,0,Math.PI/2]})]);d.position.set(0,-.1,.15);this.rig.L.hand.add(d)}}
-    if(D.beast&&D.scale)this.rig.root.scale.setScalar(D.scale);
+      if(D.shield&&!this.rig.shield){const s=propMesh([part(cyl(.34,.34,.06,10),'#5e5248',{r:[Math.PI/2,0,0]}),part(cyl(.1,.1,.08,8),'#b9b3a6',{p:[0,0,.03],r:[Math.PI/2,0,0]}),part(box(.5,.04,.07),'#d9d2c2',{p:[0,0,.04]})]);s.position.set(.05,-.05,.12);this.rig.L.hand.add(s)}
+      if(D.drum&&!this.rig.drum){const d=propMesh([part(cyl(.2,.2,.26,10),'#7d2c2a',{r:[0,0,Math.PI/2]}),part(cyl(.21,.21,.03,10),'#e8e0cc',{p:[.13,0,0],r:[0,0,Math.PI/2]})]);d.position.set(0,-.1,.15);this.rig.L.hand.add(d)}}
+    if((D.beast||this.rig.hum)&&D.scale)this.rig.root.scale.setScalar(D.scale);
     this.rig.root.position.set(x,this.y,z);scene.add(this.rig.root);
-    this.mats=[];this.rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!this.mats.includes(o.material)){o.material=o.material.clone();this.mats.push(o.material)}});
+    this.mats=[];const cl=new Map();this.rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){let c=cl.get(o.material);if(!c){c=o.material.clone();cl.set(o.material,c);this.mats.push(c)}o.material=c}});
     this.bar=foeBar();FOES.push(this)}
   get rad(){return this.D.rad}
   // struck by the Warden (or a remote Warden's swing on this screen when local is false)
@@ -164,18 +157,19 @@ class Foe{
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
       if(this.act==='hurt')lean=-.35*Math.sin(Math.PI*clamp(this.actT/.42,0,1));
-      if(this.dead){g.body.rotation.set(0,0,1.5);g.body.position.y=-.25}else{g.body.rotation.set(lean,0,Math.sin(g.phase*.5)*.04);g.body.position.set(0,Math.abs(Math.sin(g.phase))*.06*run,lunge)}}
+      if(this.dead){g.body.rotation.set(0,0,1.5);g.body.position.y=-.25}else{g.body.rotation.set(lean,0,Math.sin(g.phase*.5)*.04);g.body.position.set(0,Math.abs(Math.sin(g.phase))*.06*run,lunge)}
+      if(g.tail)g.tail.rotation.y=Math.sin(time*(this.state==='fight'?11:4)+this.id)*(this.dead?0:.35);if(g.head)g.head.rotation.x=this.dead?.4:(this.atk?(this.actT<(this.atk.wind||.4)?.25:-.35):Math.sin(g.phase*2)*.04)}
     else{const a=this.dead?'dead':this.atk?this.atk.a:this.act==='hurt'?'hurt':this.state==='alert'?'hop':this.D.sleeper?'sleepwalk':'idle';
       let t=this.actT;if(this.atk&&PA[this.atk.a]){const{wind}=foeTiming(this.atk),bw=PA[this.atk.a].win;t=this.actT<wind?this.actT/wind*bw:bw+(this.actT-wind)}
-      posePlayer(g,{a:a==='sleepwalk'?'idle':a==='hop'?'idle':a,t,sp:this.sp},dt,time);
+      (g.hum?poseHum:posePlayer)(g,{a:a==='sleepwalk'?'idle':a==='hop'?'idle':a,t,sp:this.sp},dt,time);
       if(a==='sleepwalk'){g.neck.rotation.x=.5;sr(g.L.sh,-1.4,0,.2);sr(g.R.sh,-1.4,0,-.2);sr(g.L.el,-.1,0,0);sr(g.R.el,-.1,0,0)}
       if(this.state==='alert'&&!this.atk&&this.D.captain){sr(g.R.sh,-2.6,0,-.3)}}
-    const f=Math.max(0,this.flash)*7,gl=this.glow||0;for(const m of this.mats)m.emissive.setRGB(f+gl*1.6,f*.75+gl*.5,f*.45+gl*.15);
+    const f=Math.max(0,this.flash)*7,gl=this.glow||0;const gk=this.rig.hum||this.rig.beast?.85:1.6;for(const m of this.mats)m.emissive.setRGB(f+gl*gk,f*.75+gl*gk*.3,f*.45+gl*gk*.08);
     // a small health bar once hurt or locked
     const show=!this.dead&&(this.hp<this.max||(P.lock&&P.lock.o===this))&&Math.hypot(this.x-P.x,this.z-P.z)<30;
     if(show){_v.set(this.x,this.y+2.35*(this.D.scale||1),this.z).project(camera);if(_v.z<1){this.bar.style.display='block';this.bar.style.left=((_v.x*.5+.5)*innerWidth)+'px';this.bar.style.top=((-_v.y*.5+.5)*innerHeight)+'px';this.bar.firstChild.style.transform=`scaleX(${clamp(this.hp/this.max,0,1)})`}else this.bar.style.display='none'}
     else if(this.bar.style.display!=='none')this.bar.style.display='none'}
-  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
+  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
 Foe.n=0;Foe.tok={};
 const NL_SHOT={a:'l1',wind:.75,dur:1.05};
 function arrowGeo(){return Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})]))}

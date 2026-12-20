@@ -284,7 +284,7 @@ function updatePlayer(dt){
   if(P.act==='diag'&&!P.actDone&&P.actT>=PA.diag.at){P.actDone=true;Snd.diag();diagPulse.t=0;diagPulse.x=P.x;diagPulse.z=P.z;emit(P.x,P.y+2.2,P.z,{n:40,c:[3.2,1.5,.7],sp:7,up:.4,life:.8,size:.28,grav:0});diagnoseAt(P.x,P.z);P.diagSeq=(P.diagSeq||0)+1}
   // movement
   const mv=moveVec();let tx=0,tz=0,face=null;const lock=P.lock&&validLock();
-  if(P.act==='idle'||(P.act==='hurt'&&P.actT>.25)){const spd=(lock&&!sprinting?3.4:sprinting?6.8:4.3)*(raceMod().speed||1);tx=mv.x*spd;tz=mv.z*spd;if(lock)face=Math.atan2(lock.x-P.x,lock.z-P.z);else if(mv.l>.1)face=Math.atan2(mv.x,mv.z)}
+  if(P.act==='idle'||(P.act==='hurt'&&P.actT>.25)){const spd=(lock&&!sprinting?3.4:sprinting?6.8:4.3)*(raceMod().speed||1)*(1-ST.drowsy/250);tx=mv.x*spd;tz=mv.z*spd;if(lock)face=Math.atan2(lock.x-P.x,lock.z-P.z);else if(mv.l>.1)face=Math.atan2(mv.x,mv.z)}
   else if(P.act==='roll'){const k=P.actT<.5?6.4:2;tx=Math.sin(P.rollDir)*k;tz=Math.cos(P.rollDir)*k}
   else if(atk){const w=PA[P.act].win;if(P.actT<w*.6){const f=lock?Math.atan2(lock.x-P.x,lock.z-P.z):mv.l>.2?Math.atan2(mv.x,mv.z):null;if(f!=null)P.r=dampAng(P.r,f,14,dt)}if(P.actT>w-.1&&P.actT<w+.08){const k=P.act==='hv'?3.2:2.4;tx=Math.sin(P.r)*k;tz=Math.cos(P.r)*k}}
   else if(P.act==='drink'||P.act==='diag'){tx=mv.x*1.4;tz=mv.z*1.4}

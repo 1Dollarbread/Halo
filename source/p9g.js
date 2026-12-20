@@ -1,99 +1,174 @@
 
-/* ===================== the Watchtower and the party screen =====================
-   The Watchtower is the war map: the whole generated world, split into territories coloured by who holds them, with
-   the front line, roads, villages, Waystones, Herald strongholds, the spire and every Warden in the Northlands.
-   Open it with M anywhere, from the pause menu, or by climbing the tower at the Warden Camp.
-   Drag to pan, scroll or use the buttons to zoom, click a territory to read it. */
-const TOWER_OWN={party:[201,164,92],contested:[224,122,82],gpt:[120,30,36]},TOWER_N=200;
-const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:null,drag:null,
+/* ===================== the Watchtower =====================
+   The war map, drawn like a hand-inked map on parchment: shaded hills, contour lines, mountains, forests, marsh,
+   coastlines and roads, with each territory washed in the colour of whoever holds it (clean for the Wardens, amber
+   for contested land, red hatching for G.P.T.'s) and the front line inked in red. Villages, strongholds, the spire,
+   Waystones and the camp have their own symbols; names appear as you zoom in, never on top of each other.
+   Hover (or tap) anything to read it. The panel beside the map has two tabs: Orders (what to do next) and Party.
+   Open with M, from the pause menu, or by climbing the tower at the Warden Camp.
+   The land is painted once per world (in slices, so nothing freezes); the ownership wash is repainted when the
+   front moves; lines, symbols and labels are drawn fresh at every zoom so they stay sharp. */
+const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={tundra:[226,224,212],mount:[206,194,166],marsh:[190,200,166],orchard:[204,208,156],heath:[222,206,158]},TW_BIOMES=Object.keys(TW_BIOME);
+const TW_KIND={hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
+const TW_HELP={hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Pushes the front.',
+  defend:'G.P.T. attacks our land. Beat both waves or lose ground.',battle:'Four or more Wardens. Push the front line north.',rebuild:'Raise the burned houses again.',stand:'Hold the Warden Camp against the last army.',tyrant:'The Grand Plague Tyrant. The end of the war.'};
+const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx:0,cz:-2000,drag:null,tab:'orders',tip:null,
   open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
-    const W=NL.world();if(this.sig!==Ctrl.sig()){this.base=null;this.sig=Ctrl.sig()}if(this.seed!==W.seed){this.base=null;this.seed=W.seed;this.zoom=1;this.cx=(W.X0+W.X1)/2;this.cz=(W.Z0+W.Z1)/2;this.sel=null}
+    const W=NL.world();if(this.seed!==W.seed){this.base=this.wash=this.glyphs=this.lines=null;this.seed=W.seed;this.zoom=1;this.cx=(W.X0+W.X1)/2;this.cz=(W.Z0+W.Z1)/2}
     if(NLH.on&&this.zoom===1){this.zoom=2.5;this.cx=P.x;this.cz=P.z}
-    this.on=true;show('towerWrap',true);G.towerOpen=true;releasePointer();this.fit();if(!this.base)this.build();this.draw();this.side()},
-  close(){this.on=false;G.towerOpen=false;show('towerWrap',false);canvas.focus()},
+    this.on=true;show('towerWrap',true);G.towerOpen=true;releasePointer();this.fit();if(!this.base&&!this.building)this.build();this.draw();this.side()},
+  close(){this.on=false;G.towerOpen=false;show('towerWrap',false);this.hideTip();
+    // the map pauses a solo game; closing it (any way) lets the world move again
+    if(Net.mode==='solo'&&!anyPanel())G.paused=false;canvas.focus()},
   toggle(){this.on?this.close():this.open()},
-  // the land itself, drawn once per world in small slices so the page never freezes
-  build(){const W=NL.W||NL.world(),N=TOWER_N,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),own=new Int16Array(N*N);
-    const C={tundra:[150,154,140],mount:[120,112,100],marsh:[86,98,74],orchard:[96,112,66],heath:[132,126,86]};this.building=true;this.own=own;let row=0;
-    const step=()=>{if(this.seed!==W.seed){this.building=false;return}const t0=performance.now();
-      for(;row<N&&performance.now()-t0<12;row++)for(let i=0;i<N;i++){const x=W.X0+(i+.5)/N*(W.X1-W.X0),z=W.Z0+(row+.5)/N*(W.Z1-W.Z0),h=W.h(x,z),k=(row*N+i)*4,t=W.terrAt(x,z);own[row*N+i]=t.id;
-        let c=h<W.WATER?[44,58,66]:C[W.biome(x,z)]||[110,110,100];const sh=h<W.WATER?1:clamp(.78+h/60,.6,1.25);
-        const o=TOWER_OWN[t.owner]||TOWER_OWN.gpt,a=t.owner==='gpt'?.42:.3;for(let q=0;q<3;q++)img.data[k+q]=clamp((c[q]*sh)*(1-a)+o[q]*a,0,255);img.data[k+3]=255}
-      if(row<N)return requestAnimationFrame(step);
-      // borders: dark between territories, bright gold where the party's land meets the rest (the front line)
-      for(let j=1;j<N;j++)for(let i=1;i<N;i++){const a=own[j*N+i],l=own[j*N+i-1],u=own[(j-1)*N+i];if(a===l&&a===u)continue;const ta=W.terr[a],tb=W.terr[a!==l?l:u],k=(j*N+i)*4;
-        const front=(ta.owner==='party')!==(tb.owner==='party');const c=front?[255,214,120]:[24,18,14],m=front?.95:.5;for(let q=0;q<3;q++)img.data[k+q]=img.data[k+q]*(1-m)+c[q]*m}
-      g.putImageData(img,0,0);this.base=cv;this.building=false;if(this.on)this.draw()};
-    step()},
-  // clientWidth ignores the panel's opening animation (a transform), so the size is right from the first frame
+  // ----- painting the land (once per world) -----
+  build(){const W=NL.W||NL.world(),N=TW_N,Hh=new Float32Array(N*N),B=new Uint8Array(N*N),T=new Int16Array(N*N);this.building=true;let row=0;const seed=W.seed;
+    const step=()=>{if(this.seed!==seed){this.building=false;return}const t0=performance.now();
+      for(;row<N&&performance.now()-t0<14;row++)for(let i=0;i<N;i++){const x=W.X0+(i+.5)/N*(W.X1-W.X0),z=W.Z0+(row+.5)/N*(W.Z1-W.Z0),k=row*N+i;Hh[k]=W.h(x,z);B[k]=TW_BIOMES.indexOf(W.biome(x,z));T[k]=W.terrAt(x,z).id}
+      this.progress=row/N;if(this.on&&row%40===0)this.draw();if(row<N)return requestAnimationFrame(step);
+      this.H=Hh;this.B=B;this.T=T;this.base=this.paint(W);this.glyphs=this.makeGlyphs(W);this.building=false;this.wash=null;if(this.on)this.draw()};step()},
+  paint(W){const N=TW_N,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),d=img.data,Hh=this.H,B=this.B,m=(W.X1-W.X0)/N;
+    const grain=(i,j)=>((Math.imul(i*73856093^j*19349663,2654435761)>>>24)/255-.5);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,h=Hh[k],o=k*4,wet=h<W.WATER;let c;
+      if(wet){const shore=(i>0&&Hh[k-1]>=W.WATER)||(i<N-1&&Hh[k+1]>=W.WATER)||(j>0&&Hh[k-N]>=W.WATER)||(j<N-1&&Hh[k+N]>=W.WATER);
+        const near=!shore&&((i>2&&Hh[k-3]>=W.WATER)||(i<N-3&&Hh[k+3]>=W.WATER)||(j>2&&Hh[k-3*N]>=W.WATER)||(j<N-3&&Hh[k+3*N]>=W.WATER));
+        c=shore?[96,88,70]:near?[196,208,200]:[180,198,196];if(!shore&&j%8===0&&grain(i>>2,j)>.3)c=[204,214,206]}
+      else{const bt=TW_BIOME[TW_BIOMES[B[k]]]||TW_PAPER;c=[0,1,2].map(q=>TW_PAPER[q]*.6+bt[q]*.4);
+        // hill shading, lit from the north-west
+        const dx=(Hh[Math.min(k+1,N*N-1)]-Hh[Math.max(k-1,0)])/(2*m),dz=(Hh[Math.min(k+N,N*N-1)]-Hh[Math.max(k-N,0)])/(2*m),sh=clamp(1-(dx+dz)*.55,.8,1.1);c=c.map(v=>v*sh);
+        // contour lines every 8 metres of height
+        const band=Math.floor(h/8);if(i<N-1&&j<N-1&&(Math.floor(Hh[k+1]/8)!==band||Math.floor(Hh[k+N]/8)!==band))c=c.map(v=>v*.9)}
+      const gr=grain(i,j)*10,ed=Math.min(i,j,N-1-i,N-1-j),vig=ed<24?.78+ed/24*.22:1;d[o]=clamp((c[0]+gr)*vig,0,255);d[o+1]=clamp((c[1]+gr)*vig,0,255);d[o+2]=clamp((c[2]+gr*.8)*vig,0,255);d[o+3]=255}
+    g.putImageData(img,0,0);return cv},
+  // who holds what: a wash over the land, repainted when the front moves; plus the border and front lines as vectors
+  makeWash(W){const N=TW_N,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),d=img.data,T=this.T,own=W.terr.map(t=>t.owner);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,o=own[T[k]],p=k*4;if(this.H[k]<W.WATER)continue;
+      if(o==='gpt'){const hatch=(i+j)%6<1;d[p]=150;d[p+1]=40;d[p+2]=32;d[p+3]=hatch?120:46}else if(o==='contested'){const hatch=(i-j+700)%9===0;d[p]=196;d[p+1]=122;d[p+2]=50;d[p+3]=hatch?70:30}}
+    g.putImageData(img,0,0);
+    // borders: runs of pixel edges where the territory changes; the front where the owner changes to or from the Wardens
+    const bord=[],front=[],sx=(W.X1-W.X0)/N,sz=(W.Z1-W.Z0)/N;
+    for(let j=0;j<N;j++)for(let i=0;i<N-1;i++){const a=T[j*N+i],b=T[j*N+i+1];if(a===b)continue;const e=(own[a]==='party')!==(own[b]==='party')?2:1;(e===2?front:bord).push([W.X0+(i+1)*sx,W.Z0+j*sz,W.X0+(i+1)*sx,W.Z0+(j+1)*sz])}
+    for(let j=0;j<N-1;j++)for(let i=0;i<N;i++){const a=T[j*N+i],b=T[(j+1)*N+i];if(a===b)continue;const e=(own[a]==='party')!==(own[b]==='party')?2:1;(e===2?front:bord).push([W.X0+i*sx,W.Z0+(j+1)*sz,W.X0+(i+1)*sx,W.Z0+(j+1)*sz])}
+    this.lines={bord:joinSegs(bord),front:joinSegs(front)};return cv},
+  // little inked symbols for forests, mountains and marsh, each with a level of detail so zoomed-out maps stay calm
+  makeGlyphs(W){const N=TW_N,L=[],Hh=this.H,B=this.B,sx=(W.X1-W.X0)/N,sz=(W.Z1-W.Z0)/N;
+    for(let j=4;j<N-4;j+=5)for(let i=4;i<N-4;i+=5){const jx=i+((NLGen.hash(i,j,W.seed,5)*4)|0)-2,jz=j+((NLGen.hash(j,i,W.seed,6)*4)|0)-2,k=jz*N+jx,b=TW_BIOMES[B[k]],h=Hh[k];if(h<W.WATER+.6)continue;
+      const x=W.X0+(jx+.5)*sx,z=W.Z0+(jz+.5)*sz;if(W.siteAt(x,z,10)||W.roadDist(x,z)<14)continue;const r=NLGen.hash(jx,jz,W.seed,7),lod=(i/5)%3===0&&(j/5)%3===0?0:(i/5)%2===0&&(j/5)%2===0?1:2;
+      if(b==='mount'&&h>24&&r<.4&&(i/5)%2===0)L.push({t:'peak',x,z,lod:lod?lod-1:0,s:.8+r*.6});
+      else if((b==='orchard'||b==='heath')&&r<(b==='orchard'?.55:.28))L.push({t:'tree',x,z,lod,s:.8+r*.4});
+      else if(b==='tundra'&&r<.3)L.push({t:'pine',x,z,lod,s:.8+r*.4});
+      else if(b==='marsh'&&r<.35)L.push({t:'tuft',x,z,lod,s:1})}
+    return L},
   fit(){const cv=$('towerMap'),d=Math.min(2,devicePixelRatio||1),w=Math.max(10,Math.round(cv.clientWidth*d)),h=Math.max(10,Math.round(cv.clientHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}this.dpr=d},
-  // world metres per canvas pixel and the mapping both ways
   mpp(){const W=NL.W,cv=$('towerMap');return Math.max(W.X1-W.X0,W.Z1-W.Z0)/Math.min(cv.width,cv.height)/this.zoom},
   toS(x,z){const cv=$('towerMap'),m=this.mpp();return[cv.width/2+(x-this.cx)/m,cv.height/2+(z-this.cz)/m]},
   toW(sx,sy){const cv=$('towerMap'),m=this.mpp();return[this.cx+(sx-cv.width/2)*m,this.cz+(sy-cv.height/2)*m]},
-  // keep the view on the map: at full zoom-out the whole world is centred, closer in it can be dragged edge to edge
-  clampView(){const W=NL.W,cv=$('towerMap');this.zoom=clamp(this.zoom,1,12);const m=this.mpp(),hw=cv.width*m/2,hh=cv.height*m/2,mx=(W.X0+W.X1)/2,mz=(W.Z0+W.Z1)/2;
+  clampView(){const W=NL.W,cv=$('towerMap');this.zoom=clamp(this.zoom,1,14);const m=this.mpp(),hw=cv.width*m/2,hh=cv.height*m/2,mx=(W.X0+W.X1)/2,mz=(W.Z0+W.Z1)/2;
     this.cx=hw*2>=W.X1-W.X0?mx:clamp(this.cx,W.X0+hw,W.X1-hw);this.cz=hh*2>=W.Z1-W.Z0?mz:clamp(this.cz,W.Z0+hh,W.Z1-hh)},
-  draw(){if(!this.on)return;this.fit();this.clampView();const W=NL.W,cv=$('towerMap'),g=cv.getContext('2d'),d=this.dpr||1;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120e0b';g.fillRect(0,0,cv.width,cv.height);
-    const[x0,y0]=this.toS(W.X0,W.Z0),[x1,y1]=this.toS(W.X1,W.Z1);
-    if(this.base){g.imageSmoothingEnabled=this.zoom<3;g.drawImage(this.base,x0,y0,x1-x0,y1-y0)}
-    else{g.fillStyle='#c9a45c';g.font=`${14*d}px Cinzel,serif`;g.textAlign='center';g.fillText('Charting the land\u2026',cv.width/2,cv.height/2)}
+  // ----- drawing -----
+  draw(){if(!this.on)return;this.fit();this.clampView();const W=NL.W,cv=$('towerMap'),g=cv.getContext('2d'),d=this.dpr||1,z=this.zoom;g.setTransform(1,0,0,1,0,0);
+    g.fillStyle='#2a2119';g.fillRect(0,0,cv.width,cv.height);const[x0,y0]=this.toS(W.X0,W.Z0),[x1,y1]=this.toS(W.X1,W.Z1);
+    if(!this.base){g.fillStyle='#e9dcb8';g.fillRect(x0,y0,x1-x0,y1-y0);g.fillStyle='#5a4630';g.font=`italic ${16*d}px Georgia,serif`;g.textAlign='center';g.fillText(`Inking the map\u2026 ${Math.round((this.progress||0)*100)}%`,cv.width/2,cv.height/2);return}
+    if(this.sig!==Ctrl.sig()||!this.wash){this.sig=Ctrl.sig();this.wash=this.makeWash(W)}
+    g.imageSmoothingEnabled=true;g.drawImage(this.base,x0,y0,x1-x0,y1-y0);g.drawImage(this.wash,x0,y0,x1-x0,y1-y0);
+    const vis=(x,z,p)=>{const[sx,sy]=this.toS(x,z);return sx>-p&&sy>-p&&sx<cv.width+p&&sy<cv.height+p};const ink='#3b2c1c';
+    // glyphs
+    const gs=d*Math.min(2.4,.9+z*.18),maxLod=z<2?0:z<4?1:2;g.lineWidth=Math.max(1,d*.9);
+    for(const q of this.glyphs){if(q.lod>maxLod||!vis(q.x,q.z,20))continue;const[sx,sy]=this.toS(q.x,q.z),s=gs*q.s;
+      if(q.t==='peak'){g.fillStyle='#e8dcbc';g.beginPath();g.moveTo(sx-7*s,sy+4*s);g.lineTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.closePath();g.fill();g.fillStyle='rgba(80,62,40,.45)';g.beginPath();g.moveTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.lineTo(sx+1*s,sy+4*s);g.closePath();g.fill();g.strokeStyle=ink;g.beginPath();g.moveTo(sx-7*s,sy+4*s);g.lineTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.stroke()}
+      else if(q.t==='tree'){g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy+3.5*s);g.lineTo(sx,sy+1*s);g.stroke();g.fillStyle='#7e8a4e';g.beginPath();g.arc(sx,sy-1*s,2.8*s,0,TAU);g.fill();g.stroke()}
+      else if(q.t==='pine'){g.fillStyle='#6d7a55';g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy-5*s);g.lineTo(sx+3*s,sy+2.5*s);g.lineTo(sx-3*s,sy+2.5*s);g.closePath();g.fill();g.stroke()}
+      else{g.strokeStyle='#4f6a4a';g.beginPath();for(const a of[-1,0,1]){g.moveTo(sx+a*1.6*s,sy+2*s);g.lineTo(sx+a*2.6*s,sy-2.5*s)}g.stroke()}}
+    // territory borders (dotted) and the front line (bold red)
+    const seg=(L)=>{g.beginPath();for(const s of L){const[a,b]=this.toS(s[0],s[1]),[c,e]=this.toS(s[2],s[3]);g.moveTo(a,b);g.lineTo(c,e)}g.stroke()};
+    g.strokeStyle='rgba(70,52,32,.55)';g.lineWidth=d*Math.min(1.6,.7+z*.1);g.setLineDash([2*d,3*d]);seg(this.lines.bord);g.setLineDash([]);
+    g.strokeStyle='rgba(170,36,28,.9)';g.lineWidth=d*Math.min(4,2+z*.2);seg(this.lines.front);
     // roads
-    g.strokeStyle='rgba(222,200,150,.55)';g.lineWidth=Math.max(1,.8*d*Math.sqrt(this.zoom));g.beginPath();for(const r of W.roads){r.pts.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)})}g.stroke();
-    // the selected territory
-    if(this.sel){const t=this.sel,[sx,sy]=this.toS(t.x,t.z);g.strokeStyle='#fff3d6';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,9*d,0,TAU);g.stroke()}
-    // sites
-    const lbl=this.zoom>=2.2;g.textAlign='center';g.font=`${11*d}px Cinzel,serif`;
-    for(const s of W.sites){const[sx,sy]=this.toS(s.x,s.z);if(sx<-20||sy<-20||sx>cv.width+20||sy>cv.height+20)continue;const r=d*(s.k==='spire'?7:s.k==='village'||s.k==='stronghold'||s.k==='waystone'||s.k==='home'?4.5:2.4);
-      g.lineWidth=1.2*d;g.strokeStyle='#120e0b';
-      if(s.k==='spire'){g.fillStyle='#f4f1ea';g.beginPath();g.moveTo(sx,sy-r*1.8);g.lineTo(sx+r*.7,sy+r);g.lineTo(sx-r*.7,sy+r);g.closePath();g.fill();g.stroke()}
-      else if(s.k==='waystone'){g.fillStyle='#5fd4c4';g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
-      else if(s.k==='stronghold'){g.fillStyle='#c23b3b';g.fillRect(sx-r,sy-r,r*2,r*2);g.strokeRect(sx-r,sy-r,r*2,r*2)}
-      else if(s.k==='home'||s.k==='gate'){g.fillStyle='#ffd27a';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill();g.stroke()}
-      else if(s.k==='village'){const bs=Burn.state(s);g.fillStyle=bs==='burning'?'#ff7a3a':bs==='ash'?'#57524c':bs==='saved'?'#ffd27a':'#efe3c4';if(bs==='threatened'||bs==='burning'){g.strokeStyle=bs==='burning'?'#ffd0a0':'#e07a52';g.lineWidth=2.2*d}g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx+r,sy+r);g.lineTo(sx-r,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
-      else{if(this.zoom<1.8)continue;g.fillStyle='rgba(30,24,20,.85)';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill()}
-      if(lbl&&(s.k==='village'||s.k==='stronghold'||s.k==='waystone'||s.k==='spire'||s.k==='home')){g.fillStyle='#f3e6c8';g.shadowColor='#000';g.shadowBlur=4*d;g.fillText(s.name,sx,sy-r-5*d);g.shadowBlur=0}}
-    // Wardens: this one as an arrow, friends as dots
-    const dot=(x,z,col,name)=>{const[sx,sy]=this.toS(x,z);g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.arc(sx,sy,4.5*d,0,TAU);g.fill();g.stroke();if(name){g.fillStyle='#bff3ea';g.fillText(name,sx,sy+15*d)}};
-    for(const a of remotes.values())if(a.w===1)dot(a.x,a.z,'#5fd4c4',lbl?a.name:'');
-    if(NLH.on){const[sx,sy]=this.toS(P.x,P.z),fx=Math.sin(P.r),fz=Math.cos(P.r),s=9*d;g.fillStyle='#ffd27a';g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx+fx*s,sy+fz*s);g.lineTo(sx-fz*s*.6-fx*s*.5,sy+fx*s*.6-fz*s*.5);g.lineTo(sx+fz*s*.6-fx*s*.5,sy-fx*s*.6-fz*s*.5);g.closePath();g.fill();g.stroke()}
-    // orders on the board, and the one being tracked
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),col={hunt:'#9fd36a',aid:'#8fc7ff',spy:'#c9a0ff',defend:'#ff5a4a',battle:'#ffd27a',rebuild:'#ffe6a0',stand:'#ff5a4a',tyrant:'#f4f1ea'}[m.k],r=6*d;
-      if(m.k==='battle'){const[ex,ey]=this.toS(m.ex,m.ez);g.strokeStyle='rgba(255,210,122,.8)';g.lineWidth=2.5*d;g.setLineDash([6*d,4*d]);g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([])}
-      g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r*.8,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r*.8,sy);g.closePath();g.fill();g.stroke();
-      if(Missions.track===m.id){g.strokeStyle='#fff3d6';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,r*1.9,0,TAU);g.stroke()}}
-    // compass
-    g.fillStyle='#c9a45c';g.font=`600 ${13*d}px Cinzel,serif`;g.textAlign='left';g.fillText('N \u2191',10*d,20*d)},
-  // the side column: the party, the clock, members and what happened lately
-  side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),left=CLOCK_MAX-c.clock;const el=$('towerSide');
-    const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the Northlands':'in Kindlewick');
-    if(c.won!=null){const R=Endgame.ruins(),d=R.filter(q=>q.done>=q.n).length;let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock">The war is won</div><div class="note">${R.length?(d<R.length?`${d} of ${R.length} burned villages raised again. Every house raised is XP.`:'Every village stands again. The north is yours.'):'No village burned. The north is yours.'}</div>`;
-      const L=Missions.list();h+=`<div class="rule"></div><div class="tw-k">Orders</div>`+(L.length?L.map(m=>`<div class="tw-o${Missions.track===m.id?' on':''}"><div><b class="tw-${m.k}">${esc(m.title)}</b><small>${m.who}</small></div><button class="btn ghost tw-tr" data-m="${m.id}">${Missions.track===m.id?'Tracking':'Track'}</button></div>`).join(''):'<p class="note">Nothing left to do but explore.</p>');
-      if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.hud();this.side();this.draw()})}return}
-    let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><!--o--><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
-    {const L=Missions.list(),hh=Burn.hours();h+=`<div class="rule"></div><div class="tw-k">Orders</div>`+(L.length?L.map(m=>`<div class="tw-o${Missions.track===m.id?' on':''}"><div><b class="tw-${m.k}">${esc(m.title)}</b><small>${m.who}${m.k==='spy'&&Missions.phase(m.id)?' \u00b7 dispatches taken':''}${m.k==='defend'?(m.warn?' \u00b7 lands in '+Math.max(1,Math.ceil((m.start-hh)*60))+' min':' \u00b7 '+Math.max(1,Math.ceil((m.start+CA_LEN-hh)*60))+' min left'):''}</small></div><button class="btn ghost tw-tr" data-m="${m.id}">${Missions.track===m.id?'Tracking':'Track'}</button></div>`).join(''):'<p class="note">No orders right now.</p>')}
-    {const W=NL.W,v=W.sites.filter(s=>s.k==='village'),burn=v.filter(s=>Burn.state(s)==='burning'),nx=v.filter(s=>Burn.state(s)==='threatened').sort((a,b)=>Burn.when(a)-Burn.when(b))[0],ash=v.filter(s=>Burn.state(s)==='ash').length,sv=v.filter(s=>Burn.state(s)==='saved').length;
-      h+=`<div class="rule"></div><div class="tw-k">The burning</div>`;
-      for(const s of burn)h+=`<div class="tw-m tw-fire"><span>${esc(s.name)} is burning</span><small>${Math.ceil(Burn.left(s)*60)} min left</small></div>`;
-      if(nx)h+=`<div class="tw-m"><span>Scouts at ${esc(nx.name)}</span><small>fire in ${fmtClock((Burn.when(nx)-Burn.hours())*3600)}</small></div>`;
-      h+=`<div class="tw-m"><span>Burned</span><small>${ash} of ${v.length}</small></div>`+(sv?`<div class="tw-m"><span>Saved</span><small>${sv}</small></div>`:'')}
-    if(this.sel){const t=this.sel,o=t.owner==='party'?'Held by the Wardens':t.owner==='contested'?'Contested':"G.P.T.'s land";h+=`<div class="rule"></div><div class="tw-sel"><b>${esc(t.name)}</b><br>${o} \u00b7 control ${Math.round(Ctrl.value(t))} of 100${NLH.on?` \u00b7 ${Math.round(Math.hypot(t.x-P.x,t.z-P.z))} m away`:''}</div>`}
-    if(vis)h+=`<div class="rule"></div><p class="note">You are fighting in the war of <b>${esc(c.name)}</b>. Your own party, ${esc(r.name)}, is untouched.</p><button class="btn pri" id="twJoin">Join this party</button>`;
-    else{const ms=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last);h+=`<div class="rule"></div><div class="tw-k">Members</div>`+ms.map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?(NLH.on?'in the Northlands':'in Kindlewick'):online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('')}
-    const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="rule"></div><div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('');
-    if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.hud();this.side();this.draw()})}const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}},
-  pick(sx,sy){const W=NL.W,[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1){this.sel=null}else this.sel=W.terrAt(x,z);this.draw();this.side()},
-  tick(){if(!this.on)return;if(this.sig!==Ctrl.sig()){this.sig=Ctrl.sig();this.base=null}if(!this.base&&!this.building)this.build();this.t=(this.t||0)+1;if(this.t%6===0){this.draw()}if(this.t%30===0)this.side()}};
-// pointer and wheel control of the map
-(function(){const cv=$('towerMap');let moved=0;
+    g.strokeStyle='rgba(110,76,44,.85)';g.lineWidth=d*Math.min(3,1.2+z*.2);g.setLineDash([5*d,3*d]);g.beginPath();for(const r of W.roads)r.pts.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)});g.stroke();g.setLineDash([]);
+    // labels never overlap: each claims a box, later ones that would collide are skipped
+    const boxes=[],claim=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return false;boxes.push([x,y,w,h]);return true};
+    const label=(txt,sx,sy,size,style,col,force)=>{g.font=`${style} ${size*d}px Georgia,serif`;const w=g.measureText(txt).width+6*d,h=size*d*1.25;if(!force&&!claim(sx-w/2,sy-h,w,h))return;if(force)claim(sx-w/2,sy-h,w,h);
+      g.textAlign='center';g.lineJoin='round';g.lineWidth=3.2*d;g.strokeStyle='rgba(240,230,200,.92)';g.strokeText(txt,sx,sy-h*.22);g.fillStyle=col;g.fillText(txt,sx,sy-h*.22)};
+    // sites, most important first so their names win the space
+    const order={spire:0,home:1,stronghold:2,village:3,waystone:4,gate:5},sites=W.sites.filter(s=>order[s.k]!=null||z>=3).sort((a,b)=>(order[a.k]??9)-(order[b.k]??9));
+    for(const s of sites){if(!vis(s.x,s.z,30))continue;const[sx,sy]=this.toS(s.x,s.z);this.icon(g,s,sx,sy,d);
+      const big=s.k==='spire'||s.k==='home'||s.k==='stronghold';if(big||(s.k==='village'&&z>=1.8)||(s.k==='waystone'&&z>=2.5)||z>=4)label(s.name,sx,sy-(big?13:9)*d,big?13:11.5,s.k==='spire'?'bold':'',s.k==='stronghold'?'#7a1e18':'#3b2c1c',big)}
+    // territory names, faint and spaced, once there is room for them
+    const siteNames=this.siteNames||(this.siteNames=new Set(W.sites.map(s=>s.name)));
+    if(z>=1.4)for(const t of W.terr){if(siteNames.has(t.name))continue;if(!vis(t.x,t.z,0))continue;const[sx,sy]=this.toS(t.x,t.z);g.save();label(t.name.toUpperCase().split('').join('\u200a'),sx,sy+8*d,10,'italic','rgba(70,52,32,.62)');g.restore()}
+    // orders
+    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),c=(TW_KIND[m.k]||['#333'])[0],tr=Missions.track===m.id;
+      if(m.k==='battle'){const[ex,ey]=this.toS(m.ex,m.ez);g.strokeStyle='rgba(176,138,46,.85)';g.lineWidth=2.5*d;g.setLineDash([6*d,4*d]);g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([])}
+      g.fillStyle=c;g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,(tr?8:6.5)*d,0,TAU);g.fill();g.stroke();g.beginPath();g.moveTo(sx-3*d,sy-5*d);g.lineTo(sx,sy);g.lineTo(sx+3*d,sy-5*d);g.fill();
+      if(tr){g.strokeStyle=c;g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,13*d+Math.sin(performance.now()/250)*2*d,0,TAU);g.stroke()}}
+    // Wardens
+    for(const a of remotes.values())if(a.w===1){const[sx,sy]=this.toS(a.x,a.z);g.fillStyle='#2f8f86';g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,5*d,0,TAU);g.fill();g.stroke();label(a.name||'Warden',sx,sy-7*d,11,'bold','#1f5f59',true)}
+    if(NLH.on){const[sx,sy]=this.toS(P.x,P.z),fx=Math.sin(P.r),fz=Math.cos(P.r),s=10*d;g.fillStyle='#c9302a';g.strokeStyle='#f6eed8';g.lineWidth=2.2*d;g.beginPath();g.moveTo(sx+fx*s,sy+fz*s);g.lineTo(sx-fz*s*.62-fx*s*.55,sy+fx*s*.62-fz*s*.55);g.lineTo(sx-fx*s*.2,sy-fz*s*.2);g.lineTo(sx+fz*s*.62-fx*s*.55,sy-fx*s*.62-fz*s*.55);g.closePath();g.stroke();g.fill();claim(sx-12*d,sy-12*d,24*d,24*d)}
+    this.compass(g,d);this.scale(g,d)},
+  icon(g,s,x,y,d){const ink='#3b2c1c';g.lineWidth=1.4*d;g.strokeStyle=ink;
+    if(s.k==='village'){const st=Burn.state(s),u=5*d;g.fillStyle=st==='ash'?'#8d857a':st==='burning'?'#e2783a':st==='saved'?'#f0cf72':'#f6eed8';
+      g.beginPath();g.moveTo(x-u,y+u*.8);g.lineTo(x-u,y-u*.2);g.lineTo(x,y-u*1.1);g.lineTo(x+u,y-u*.2);g.lineTo(x+u,y+u*.8);g.closePath();g.fill();g.stroke();
+      if(st==='burning'){g.fillStyle='#ffb347';g.beginPath();g.moveTo(x,y-u*2.4+Math.sin(performance.now()/120)*d);g.quadraticCurveTo(x+u*.8,y-u*1.2,x,y-u*.9);g.quadraticCurveTo(x-u*.8,y-u*1.2,x,y-u*2.4);g.fill()}
+      if(st==='threatened'){g.fillStyle='#a8322a';g.font=`bold ${10*d}px Georgia`;g.textAlign='center';g.fillText('!',x+u*1.4,y-u*.6)}
+      if(st==='ash'){g.strokeStyle='#3b2c1c';g.beginPath();g.moveTo(x-u*.6,y-u*.4);g.lineTo(x+u*.6,y+u*.5);g.stroke()}}
+    else if(s.k==='stronghold'){const dead=Heralds.dead(Heralds.key(s)),u=5.5*d;g.fillStyle=dead?'#9c9284':'#8a2a22';g.beginPath();g.rect(x-u,y-u*.6,u*2,u*1.4);g.fill();g.stroke();
+      for(const o of[-u,u-u*.7]){g.beginPath();g.rect(x+o,y-u*1.5,u*.7,u*1);g.fill();g.stroke()}if(dead){g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.moveTo(x-u,y-u);g.lineTo(x+u,y+u*.8);g.moveTo(x+u,y-u);g.lineTo(x-u,y+u*.8);g.stroke()}}
+    else if(s.k==='spire'){const u=7*d,won=Endgame.won();g.fillStyle=won?'#6b625a':'#1b1820';g.beginPath();g.moveTo(x-u*.8,y+u);g.lineTo(x-u*.2,won?y-u*.4:y-u*2.6);g.lineTo(x+u*.2,won?y-u*.1:y-u*2.6);g.lineTo(x+u*.8,y+u);g.closePath();g.fill();g.stroke();
+      if(!won){g.fillStyle='rgba(255,230,160,.9)';g.beginPath();g.arc(x,y-u*1.2,1.6*d,0,TAU);g.fill()}}
+    else if(s.k==='home'){const u=6*d;g.fillStyle='#f0cf72';g.beginPath();g.moveTo(x-u,y+u*.7);g.lineTo(x,y-u*.8);g.lineTo(x+u,y+u*.7);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(x,y-u*.8);g.lineTo(x,y-u*2);g.stroke();g.fillStyle='#c9302a';g.beginPath();g.moveTo(x,y-u*2);g.lineTo(x+u*.9,y-u*1.65);g.lineTo(x,y-u*1.3);g.fill()}
+    else if(s.k==='waystone'){const u=4*d;g.fillStyle='#5fb8ad';g.beginPath();g.moveTo(x-u*.6,y+u);g.lineTo(x-u*.4,y-u*1.3);g.lineTo(x+u*.4,y-u*1.5);g.lineTo(x+u*.6,y+u);g.closePath();g.fill();g.stroke()}
+    else if(s.k==='gate'){const u=4.5*d;g.fillStyle='#d8c79e';g.beginPath();g.rect(x-u,y-u,u*2,u*1.8);g.fill();g.stroke()}
+    else{g.fillStyle='rgba(59,44,28,.75)';g.beginPath();g.arc(x,y,2.4*d,0,TAU);g.fill()}},
+  compass(g,d){const x=34*d,y=40*d,r=20*d;g.save();g.translate(x,y);g.fillStyle='rgba(246,238,216,.85)';g.beginPath();g.arc(0,0,r*1.15,0,TAU);g.fill();g.strokeStyle='#3b2c1c';g.lineWidth=1.2*d;g.stroke();
+    for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.fillStyle=i===3?'#a8322a':'#3b2c1c';g.beginPath();g.moveTo(0,-r);g.lineTo(r*.22,0);g.lineTo(-r*.22,0);g.closePath();g.fill()}
+    g.restore();g.fillStyle='#a8322a';g.font=`bold ${12*d}px Georgia`;g.textAlign='center';g.fillText('N',x,y-r*1.25-2*d)},
+  scale(g,d){const cv=$('towerMap'),m=this.mpp(),want=110*d*m,opts=[50,100,250,500,1000,2000],len=opts.reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a),px=len/m,x=14*d,y=cv.height-18*d;
+    g.fillStyle='rgba(246,238,216,.85)';g.fillRect(x-6*d,y-16*d,px+40*d,24*d);g.strokeStyle='#3b2c1c';g.lineWidth=2*d;g.beginPath();g.moveTo(x,y);g.lineTo(x+px,y);g.moveTo(x,y-5*d);g.lineTo(x,y+3*d);g.moveTo(x+px,y-5*d);g.lineTo(x+px,y+3*d);g.stroke();
+    g.fillStyle='#3b2c1c';g.font=`${11*d}px Georgia`;g.textAlign='left';g.fillText(len>=1000?(len/1000)+' km':len+' m',x+px+5*d,y+4*d)},
+  // ----- reading the map: what is under the pointer -----
+  under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
+    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[x,y]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),dd=Math.hypot(x-sx,y-sy+10*d);if(dd<bd){bd=dd;best={m}}}
+    if(best)return best;const[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1)return null;return{t:W.terrAt(x,z)}},
+  describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
+    if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
+    if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Burning: ${Math.ceil(Burn.left(s)*60)} minutes left to save it`,ash:Endgame.won()?'Burned. It can be raised again.':'Burned to the ground',saved:'Saved from the flames',threatened:`Scouts circling: fire in ${fmtClock((Burn.when(s)-Burn.hours())*3600)}`,rebuilt:'Raised again'}[st]||'A village'}
+      else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here';else if(s.k==='waystone')line='A Waystone';
+      return`<b>${esc(s.name)}</b><br>${line} \u00b7 ${own(t)}`}
+    return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
+  showTip(sx,sy,u){const el=$('twTip');if(!u){this.hideTip();return}const k=$('towerMap').width/($('towerMap').getBoundingClientRect().width||1);el.innerHTML=this.describe(u);el.style.left=(sx/k+14)+'px';el.style.top=(sy/k+10)+'px';el.classList.remove('hidden')},
+  hideTip(){const el=$('twTip');if(el)el.classList.add('hidden')},
+  // a tap on the map: show what is there, and track it if it is an order
+  pick(sx,sy){if(!this.base)return null;const u=this.under(sx,sy);this.showTip(sx,sy,u);if(u&&u.m){Missions.track=u.m.id;Missions.manual=true;Missions.hud();this.side()}return u},
+  // ----- the side panel: Orders and Party -----
+  side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),el=$('towerSide');let h=`<div class="tw-tabs"><button data-tab="orders" class="${this.tab==='orders'?'on':''}">Orders</button><button data-tab="party" class="${this.tab==='party'?'on':''}">Party</button></div>`;
+    const left=CLOCK_MAX-c.clock,won=c.won!=null;
+    h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
+    if(this.tab==='orders'){const L=Missions.list();if(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
+      for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
+        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
+      const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
+    else{if(vis)h+=`<p class="note">You are fighting in <b>${esc(c.name)}</b>'s war.</p><button class="btn pri" id="twJoin">Join this party</button>`;
+      h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');
+      h+=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last).map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?'here':online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('');
+      const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')}
+    if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.tab=b.dataset.tab;this.side()});
+      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.manual=true;Missions.hud();this.side();this.draw()});
+      const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}}},
+  tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0)this.draw();if(this.t%30===0)this.side()}};
+// join pixel-edge segments that continue each other into longer lines (far fewer to draw)
+function joinSegs(S){const out=[];S.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const byStart=new Map();for(const s of S)byStart.set(s[0]+','+s[1],s);const used=new Set();
+  for(const s of S){if(used.has(s))continue;used.add(s);let cur=[...s];for(;;){const n=byStart.get(cur[2]+','+cur[3]);if(!n||used.has(n))break;const sameDir=(n[2]-n[0])*(cur[3]-cur[1])===(n[3]-n[1])*(cur[2]-cur[0]);if(!sameDir)break;used.add(n);cur[2]=n[2];cur[3]=n[3]}out.push(cur)}return out}
+// pointer and wheel control of the map, and the hover tooltip
+(function(){const cv=$('towerMap');let moved=0;const px=e=>{const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1);return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);Tower.drag={x:e.clientX,y:e.clientY};moved=0});
-  cv.addEventListener('pointermove',e=>{const d=Tower.drag;if(!d)return;const k=Tower.dpr||1,m=Tower.mpp();Tower.cx-=(e.clientX-d.x)*k*m;Tower.cz-=(e.clientY-d.y)*k*m;moved+=Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;Tower.clampView();Tower.draw()});
-  cv.addEventListener('pointerup',e=>{if(Tower.drag&&moved<6){const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1);Tower.pick((e.clientX-r.left)*k,(e.clientY-r.top)*k)}Tower.drag=null});
-  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1),sx=(e.clientX-r.left)*k,sy=(e.clientY-r.top)*k,[wx,wz]=Tower.toW(sx,sy);
-    Tower.zoom*=e.deltaY<0?1.2:1/1.2;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=wx-nx;Tower.cz+=wz-nz;Tower.clampView();Tower.draw()},{passive:false});
-  $('twIn').onclick=()=>{Tower.zoom*=1.5;Tower.clampView();Tower.draw()};$('twOut').onclick=()=>{Tower.zoom/=1.5;Tower.clampView();Tower.draw()};
-  $('twMe').onclick=()=>{if(NLH.on){Tower.cx=P.x;Tower.cz=P.z;Tower.zoom=Math.max(Tower.zoom,3)}else{const h=NL.W.sites.find(s=>s.k==='home');Tower.cx=h.x;Tower.cz=h.z;Tower.zoom=3}Tower.clampView();Tower.draw()};
-  $('twClose').onclick=()=>Tower.close();addEventListener('resize',()=>{if(Tower.on){Tower.fit();Tower.draw()}})})();
+  cv.addEventListener('pointermove',e=>{const d=Tower.drag;if(!d){if(e.pointerType==='mouse'&&Tower.base){const[sx,sy]=px(e);Tower.showTip(sx,sy,Tower.under(sx,sy))}return}
+    const k=cv.width/(cv.getBoundingClientRect().width||1),m=Tower.mpp();Tower.cx-=(e.clientX-d.x)*k*m;Tower.cz-=(e.clientY-d.y)*k*m;moved+=Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;Tower.hideTip();Tower.clampView();Tower.draw()});
+  cv.addEventListener('pointerup',e=>{if(Tower.drag&&moved<6){const[sx,sy]=px(e);Tower.pick(sx,sy)}Tower.drag=null});
+  cv.addEventListener('pointerleave',()=>Tower.hideTip());
+  cv.addEventListener('wheel',e=>{e.preventDefault();const[sx,sy]=px(e),[wx,wz]=Tower.toW(sx,sy);Tower.zoom*=e.deltaY<0?1.2:1/1.2;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=wx-nx;Tower.cz+=wz-nz;Tower.hideTip();Tower.draw()},{passive:false});
+  $('twIn').onclick=()=>{Tower.zoom*=1.5;Tower.draw()};$('twOut').onclick=()=>{Tower.zoom/=1.5;Tower.draw()};
+  $('twMe').onclick=()=>{if(NLH.on){Tower.cx=P.x;Tower.cz=P.z;Tower.zoom=Math.max(Tower.zoom,3)}else{const h=NL.W.sites.find(s=>s.k==='home');Tower.cx=h.x;Tower.cz=h.z;Tower.zoom=3}Tower.draw()};
+  $('twClose').onclick=()=>Tower.close();addEventListener('resize',()=>{if(Tower.on)Tower.draw()})})();
 
 /* the party screen on the title menu */
 const partyUI={
