@@ -47,6 +47,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     const fr=Ctrl.enemyFront(W);for(let i=0;i<2&&fr.length;i++){const t=fr.splice(Math.floor(R()*fr.length),1)[0];
       const camp=W.sites.find(s=>W.terrAt(s.x,s.z)===t&&['camp','watchpost','depot','ruin'].includes(s.k)),a=camp?{x:camp.x+1.6,z:camp.z+.4}:this.spot(W,t.x,t.z,R,70),b=this.spot(W,t.x,t.z,R,110);
       out.push({id:`spy-${E}-${t.id}`,k:'spy',t:t.id,x:a.x,z:a.z,sx:b.x,sz:b.z,lvl:lvl(t.z)+.2,title:`Spy op: ${t.name}`,who:'2 to 4 (companions fill seats)'})}
+    const bo=Battle.order(W,E,R);if(bo)out.push(bo);
     const ca=this.attack();if(ca)out.unshift(ca);
     this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
   // ----- counterattacks: start hours from the clock, quicker as it runs -----
@@ -61,17 +62,17 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     const ca=L.find(m=>m.k==='defend');if(ca&&!this.caSeen.has(ca.id)&&G.mode==='play'){this.caSeen.add(ca.id);callout(ca.warn?`G.P.T. marches on ${W.terr[ca.t].name}. The attack lands in ${Math.ceil((ca.start-Burn.hours())*60)} minutes.`:`G.P.T. is attacking ${W.terr[ca.t].name}!`)}
     // an attack nobody beat in time: the keeper of the clock marks the loss once (its id makes it count once anywhere)
     const h=Burn.hours();if(Net.mode==='solo'||Net.host)this.starts().forEach((s,i)=>{const id='ca-'+i,c=Party.cur();if(h>=s+CA_LEN&&h<s+CA_LEN+3&&!this.done(id)&&(c.ca||{})[i]!=null){const t=W.terr[c.ca[i]];
-      Party.act({k:'done',id});if(t.owner==='party'||Ctrl.value(t)>0){Ctrl.push(t,-40);Party.note(`took back ground at ${t.name}`,{id:'lost-'+i,who:'G.P.T.'});if(G.mode==='play')toast(`G.P.T. took back ground at ${t.name}.`)}}});
+      Party.act({k:'done',id});if(t.owner==='party'||Ctrl.value(t)>0){Ctrl.push(t,Heralds.dead('certainty')?-25:-40);Party.note(`took back ground at ${t.name}`,{id:'lost-'+i,who:'G.P.T.'});if(G.mode==='play')toast(`G.P.T. took back ground at ${t.name}.`)}}});
     if(NLH.on)for(const m of L)this.need(m,W);
     for(const[k,g]of this.spawned)if(g.m.every(f=>f.gone&&!f.dead)){this.spawned.delete(k)}
     for(const[k,o]of this.props)if(this.done(o.mid)||this.phase(o.mid)>0||Math.hypot(o.x-P.x,o.z-P.z)>220){scene.remove(o.m);this.props.delete(k)}
     this.hud()},
   // spawn an order's enemies when this Warden is the nearest one to them (as with the land's own enemies)
   near(x,z,r){if(!NLH.on||Math.hypot(P.x-x,P.z-z)>r)return false;const d0=Math.hypot(P.x-x,P.z-z);for(const[id,a]of NLNet.north())if(Math.hypot(a.x-x,a.z-z)<d0-2||(Math.abs(Math.hypot(a.x-x,a.z-z)-d0)<=2&&id<Net.me))return false;return true},
-  need(m,W){const R=W.chunkRng(m.x|0,m.z|0,55),grp=(role,fn)=>{const k=m.id+':'+role;if(this.spawned.has(k))return;const g=fn();g.mission=m.id;g.role=role;g.id=k;for(const f of g.m)f.group=g;this.spawned.set(k,g)};
+  need(m,W){const R=W.chunkRng(m.x|0,m.z|0,55),grp=(role,fn)=>{const k=m.id+':'+role;if(this.spawned.has(k)||NLNet.takenBy(k))return;const g=fn();g.mission=m.id;g.role=role;g.id=k;for(const f of g.m)f.group=g;this.spawned.set(k,g)};
     if(m.k==='hunt'&&this.near(m.x,m.z,140))grp('prey',()=>spawnPack(m.beast,m.x,m.z,m.lvl,m.n,R));
     if(m.k==='aid'&&this.near(m.x,m.z,140))grp('raid',()=>spawnSquad(m.x,m.z,m.lvl,R,4));
-    if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5));if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6);return q})}
+    if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){const weak=Heralds.dead('certainty')?1:0;grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5-weak));if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6-weak);return q})}
     if(m.k==='spy'){const ph=this.phase(m.id);
       if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3));if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
       else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq})}},
@@ -87,9 +88,9 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   prompt(K){for(const o of this.props.values())if(Math.hypot(o.x-P.x,o.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Take the dispatches`,fn:()=>{Party.act({k:'prog',id:o.mid,ph:1});scene.remove(o.m);this.props.delete(o.mid);
       const m=this.list().find(q=>q.id===o.mid);callout(m?`Orders taken. Their officer rides through ${NL.W.terr[m.t].name}: strike him there.`:'Orders taken.');gainXP(60,P.x,P.y+2.4,P.z);this.cacheKey=''}};return null},
   // where the tracked order wants you to go next
-  target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
+  target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
   hud(){if(!NLH.on)return;const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
-    $('objHead').textContent=m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
-    $('objKey').textContent=m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
+    $('objHead').textContent=m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
     const T=this.target();$('objProg').textContent=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z))+' m':''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}

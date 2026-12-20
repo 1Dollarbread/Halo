@@ -29,7 +29,20 @@
 .tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
 .tw-l{font-size:14px;padding:3px 0}
 .tw-o{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.tw-o small{display:block;color:var(--dim)}.tw-o.on b{color:#fff3d6}.tw-tr{padding:4px 10px;min-width:0;font-size:13px}
-.tw-hunt{color:#bfe39a}.tw-aid{color:#b6dbff}.tw-spy{color:#dcc2ff}.tw-defend{color:#ff8a7a}.tw-fire span{color:#ff9a6a}.tw-sel{font-size:15px}
+.tw-hunt{color:#bfe39a}
+.boss{position:absolute;left:50%;bottom:calc(70px + var(--sab));transform:translateX(-50%);width:min(620px,70vw);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
+.boss-n{font:600 17px Cinzel,serif;letter-spacing:.08em;color:#f3e6c8;margin-bottom:4px}.boss-bar{height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(201,164,92,.6)}
+.boss-bar i{display:block;height:100%;background:linear-gradient(90deg,#7a1e22,#c2373a);transform-origin:0 50%;transition:transform .25s}.boss.warded .boss-bar{border-color:#cfe0ff;box-shadow:0 0 8px #9fc0ff}.boss.warded .boss-bar i{background:linear-gradient(90deg,#5a6a8a,#a8bde0)}
+.touchui .boss{bottom:auto;top:calc(160px + var(--sat));width:min(420px,56vw)}
+@media (orientation:portrait){.touchui .boss{top:calc(304px + var(--sat));width:88vw}}.tw-battle{color:#ffd27a}
+/* the battle bar fits the gap between the health bars (left) and the objective card (right) */
+.battle{position:absolute;left:50%;top:calc(38px + var(--sat));transform:translateX(-50%);width:clamp(210px,calc(100vw - 730px),460px);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
+.bt-n{font:600 14px Cinzel,serif;letter-spacing:.1em;color:#f3e6c8}.bt-l{font-size:13px;color:#e8dcc0;margin-top:4px}
+.bt-bar{position:relative;height:10px;margin-top:5px;background:linear-gradient(90deg,#3a1418,#7a2028);border:1px solid rgba(255,210,122,.5)}.bt-bar i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#8a6a30,#ffd27a)}
+.bt-bar b{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;left:50%;background:#fff3d6;box-shadow:0 0 6px #ffd27a}
+#btVote{pointer-events:auto;margin-top:6px;padding:5px 12px;font-size:13px}
+@media (max-width:1100px){.bt-l{font-size:11px}.bt-n{font-size:12px}}
+@media (orientation:portrait) and (max-width:640px){.battle{top:calc(304px + var(--sat));width:88vw}}.tw-aid{color:#b6dbff}.tw-spy{color:#dcc2ff}.tw-defend{color:#ff8a7a}.tw-fire span{color:#ff9a6a}.tw-sel{font-size:15px}
 @media (max-height:520px) and (orientation:landscape){.panel.tower h2,.tower .hint{display:none}.tw-mapbox,.tw-side{max-height:calc(100vh - 140px)}.tw-side{flex-basis:240px}}
 @media (max-width:760px),(orientation:portrait){.tw-body{flex-direction:column}.tw-mapbox{width:100%;max-height:none;flex:none}.tw-side{flex:none;max-height:none}}
 .xpb{width:180px;height:3px;margin:4px 0 0 2px;background:rgba(0,0,0,.45)}.xpb i{display:block;height:100%;background:linear-gradient(90deg,#c9a45c,#ffe0a0);transform-origin:0 50%;transform:scaleX(0);transition:transform .4s}
@@ -572,6 +585,8 @@ claude-share,claude-people{display:inline-flex}
   <div class="obj hidden" id="obj"><div class="oh" id="objHead">Trial of the Lantern</div><div class="ot" id="objText"></div><div class="ok" id="objKey"></div><div class="op" id="objProg"></div></div>
   <div class="party" id="party"></div>
   <div class="clock" id="clock"></div>
+  <div class="boss hidden" id="boss"><div class="boss-n" id="bossN"></div><div class="boss-bar"><i id="bossFill"></i></div></div>
+  <div class="battle hidden" id="battle"><div class="bt-n" id="btName"></div><div class="bt-bar"><i id="btGold"></i><b id="btMark"></b></div><div class="bt-l" id="btLine"></div><button class="btn ghost hidden" id="btVote">Vote to retreat (V)</button></div>
   <div class="prompt hidden" id="prompt"></div>
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
@@ -581,7 +596,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>M</kbd> map <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>M</kbd> map <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 

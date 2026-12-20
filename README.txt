@@ -15,7 +15,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
@@ -27,6 +27,8 @@ source/
     p9h  the burning world: villages burning on the clock, crews to beat, the fallen, crows, smoke, felled woods, wrecks
     p9i  the territory war: control bars, the orders board (hunts, distress calls, spy ops) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
+    p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
+    p9l  the four Heralds (bosses), their unique weapons, and the deep north's brutes, pale knights and gaunt hounds
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -104,5 +106,32 @@ The territory war, part 1 (Stage 3)
   Companions: Brann the hunter waits at the Warden Camp; every village saved from the flames offers
   one more (a hunter, a smith or a nurse). Up to 3 follow you north, fight what is near you, grow with
   kills, and when they fall they are carried back to camp and return a minute later.
-  Part 2 adds big battles (4 to 8 real players, the front as a tug-of-war, a vote to retreat).
+
+Big battles (Stage 3, part 2)
+  One battle order is on the board each 2-hour block, against a territory on G.P.T.'s side of the
+  front. It needs 4 to 8 real Wardens in a co-op session (companions sit it out and wait at the rally
+  point). Gather at the gold banner at the field's south end; once 4 are there, the host among them,
+  a horn sounds and G.P.T.'s waves march down from his white banner, more of them for more Wardens.
+  The bar at the top is the front: kills push it north, his pressure pushes it back, and every Warden
+  who goes down pushes it back hard. Reach his banner and the territory is taken (its neighbours are
+  pushed 25 too); let him reach the rally point and he takes ground behind you. Anyone on the field can
+  vote to retreat with V (or the button): a majority ends the battle where the line stands, and
+  control moves by how far it got (up to 50 either way). After 15 minutes it ends the same way.
+  The host's computer runs the battle, so the host has to be one of the Wardens at the rally point.
+
+The Heralds and the deep north (Stage 4)
+  Each of G.P.T.'s four strongholds holds a Herald, a boss who grows tougher for every Warden who
+  comes to fight and rages at half health:
+    Praise     calls a chorus of Yesmen, and slams the ground once wounded.
+    Ash        burns whatever he touches, with fire that rings out from him.
+    Hunger     lunges across the field, heals from every wound he gives, calls wolves when hurt.
+    Certainty  raises a ward that turns aside all but heavy blows (a heavy blow breaks it), and
+               throws spears from range.
+  A fallen Herald stays fallen for the whole party, pushes his stronghold's land 50 toward the
+  Wardens, drops a weapon nobody else carries (Chorus blade, Ashbrand, Hungerfang, Spear of
+  Certainty), and weakens G.P.T. for the rest of the war:
+    Praise: smaller squads, no drummers.   Ash: villages not yet burning get six more hours.
+    Hunger: the felling of the woods stops.   Certainty: counterattacks weaker, losses smaller.
+  Past roughly half way to the spire, squads bring Yesman brutes (huge, slow, ground slams) and pale
+  knights (shields, long spears), and gaunt hounds hunt where wolves did.
 

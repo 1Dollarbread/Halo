@@ -29,14 +29,16 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   at(s){if(s._bat!==undefined)return s._bat;const W=NL.W,t=W.terrAt(s.x,s.z);if(s.k!=='village'||t.gen==='party')return s._bat=null;
     const fd=Math.max(0,-430-s.z),j=NLGen.hash(s.x|0,s.z|0,W.seed|0,71);return s._bat=clamp(1.5+fd/3570*42+(j-.5)*5,1,47.5)},
   // saved in the party's record, or saved here by a guest and still on its way to the host
+  // when a village catches fire: its hour, or 6 hours later if the Herald of Ash fell before it started burning
+  when(s){const a=this.at(s);if(a==null)return null;const d=Heralds.deadAt('ash');return d!=null&&d<a?a+6:a},
   isSaved(s){const v=Party.cur().saved;return !!(v&&v.includes(s.id))||Party.sv.has(s.id)},
-  state(s){const a=this.at(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
+  state(s){const a=this.when(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
     // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
     const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
   // clock hours left before a burning village falls
-  left(s){return Math.max(0,this.at(s)+BURN_LEN-this.hours())},
+  left(s){return Math.max(0,this.when(s)+BURN_LEN-this.hours())},
   // the Herald of Hunger fells the woods around his stronghold, wider every hour
-  felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,r=150+this.hours()*45;
+  felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,hh=Heralds.deadAt('hunger'),r=150+Math.min(this.hours(),hh==null?1e9:hh)*45;
     const dx=x-g.x,dz=z-g.z;if(dx*dx+dz*dz>r*r)return false;return W.terrAt(x,z).owner!=='party'},
   // ----- every few seconds: state changes, news and rebuilding what changed -----
   update(rdt){if(!NL.W)return;const W=NL.W;if(this.lastSeed!==W.seed){this.lastSeed=W.seed;this.prev.clear();for(const s of W.sites)delete s._bat}

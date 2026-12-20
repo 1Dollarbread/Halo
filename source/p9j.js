@@ -32,13 +32,14 @@ class Mate{
       emit(P.x,P.y+1,P.z,{n:24,c:[.6,2.4,1.4],sp:1.6,up:1.6,life:.9,size:.14,grav:.5});popNum(P.x,P.y+2.2,P.z,'+'+add,'teal');Snd.cure();this.act='diag';this.actT=0}
     if(this.act==='diag'&&this.actT>.9)this.act='idle';
     if(this.atk){const D=PA[this.atk];if(!this.hit&&this.actT>=(D?D.win:.3)){this.hit=true;const f=this.tgt;if(f&&!f.dead&&!f.gone&&Math.hypot(f.x-this.x,f.z-this.z)<this.K.reach+1.5){if(this.K.wpn==='bow')shoot(this,f);else this.strike(f)}}if(this.actT>=(D?D.dur:.7)){this.atk=null;this.act='idle'}}
-    const f=this.foe();
+    // big battles are for real Wardens: companions wait at the rally point
+    const field=Battle.onField(),rp=field&&Battle.rally(),f=field?null:this.foe();
     if(f){const dx=f.x-this.x,dz=f.z-this.z,d=Math.hypot(dx,dz)||1;face=Math.atan2(dx,dz);
       if(d>this.K.reach*.9){tx=dx/d*spd;tz=dz/d*spd}else if(this.K.wpn==='bow'&&d<5){tx=-dx/d*spd*.6;tz=-dz/d*spd*.6}
       if(!this.atk&&this.cd<=0&&d<=this.K.reach){this.atk='l1';this.act='l1';this.actT=0;this.hit=false;this.tgt=f;this.cd=this.K.cd*(.85+Math.random()*.3)}}
     else{// follow a little behind you, each at their own place
-      const a=P.r+Math.PI+(i-1)*.55,gx=P.x+Math.sin(a)*2.8,gz=P.z+Math.cos(a)*2.8,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
-      if(el>45){this.x=gx;this.z=gz}else if(el>.8){const s=Math.min(spd*(el>8?1.3:1),el*2.5);tx=ex/el*s;tz=ez/el*s;face=Math.atan2(ex,ez)}else face=P.r}
+      const a=P.r+Math.PI+(i-1)*.55,gx=rp?rp.x+(i-1)*2:P.x+Math.sin(a)*2.8,gz=rp?rp.z+3:P.z+Math.cos(a)*2.8,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
+      if(el>45&&!rp){this.x=gx;this.z=gz}else if(el>.8){const s=Math.min(spd*(el>8?1.3:1),el*2.5);tx=ex/el*s;tz=ez/el*s;face=Math.atan2(ex,ez)}else face=P.r}
     for(const m of Comp.live)if(m!==this&&!m.down){const ox=this.x-m.x,oz=this.z-m.z,od=Math.hypot(ox,oz);if(od<1&&od>1e-3){tx+=ox/od*2;tz+=oz/od*2}}
     this.vx=damp(this.vx,tx,9,dt);this.vz=damp(this.vz,tz,9,dt);this.x+=this.vx*dt;this.z+=this.vz*dt;NL.collide(this,.4);this.y=H(this.x,this.z);this.sp=Math.hypot(this.vx,this.vz)/4.3;
     if(face!=null)this.r=dampAng(this.r,face,10,dt);this.pose(dt,time)}

@@ -13,7 +13,7 @@ const WPN={
   torch:{n:'Torch',dmg:.7,reach:-.2,arc:1,st:.85,dur:22,burn:.55},
   cleaver:{n:'Bone cleaver',dmg:1.2,reach:-.2,arc:1.05,st:1.1,dur:28,bleed:.2}};
 const WPN_MAX=5;
-function wpnMesh(t){const g=new THREE.Group();g.rotation.x=Math.PI/2;g.position.y=-.03;
+function wpnMesh(t){const g=new THREE.Group();g.rotation.x=Math.PI/2;g.position.y=-.03;{const u=uniqueMesh(t,g);if(u)return u}
   if(t==='warden'){const b=makeBlade();b.rotation.x=0;b.position.y=0;g.add(b);return g}
   if(t==='fists')return g;
   const L=[];const wood='#6b4b33',iron='#8d9094',dark='#4a4a4c';

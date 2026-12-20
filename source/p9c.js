@@ -50,6 +50,7 @@ class Foe{
       if(D.wpn){const w=wpnMesh(D.wpn);this.rig.R.hand.add(w);this.rig.weapon=w}
       if(D.shield){const s=propMesh([part(cyl(.34,.34,.06,10),'#5e5248',{r:[Math.PI/2,0,0]}),part(cyl(.1,.1,.08,8),'#b9b3a6',{p:[0,0,.03],r:[Math.PI/2,0,0]}),part(box(.5,.04,.07),'#d9d2c2',{p:[0,0,.04]})]);s.position.set(.05,-.05,.12);this.rig.L.hand.add(s)}
       if(D.drum){const d=propMesh([part(cyl(.2,.2,.26,10),'#7d2c2a',{r:[0,0,Math.PI/2]}),part(cyl(.21,.21,.03,10),'#e8e0cc',{p:[.13,0,0],r:[0,0,Math.PI/2]})]);d.position.set(0,-.1,.15);this.rig.L.hand.add(d)}}
+    if(D.beast&&D.scale)this.rig.root.scale.setScalar(D.scale);
     this.rig.root.position.set(x,this.y,z);scene.add(this.rig.root);
     this.mats=[];this.rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!this.mats.includes(o.material)){o.material=o.material.clone();this.mats.push(o.material)}});
     this.bar=foeBar();FOES.push(this)}
@@ -57,6 +58,8 @@ class Foe{
   // struck by the Warden (or a remote Warden's swing on this screen when local is false)
   hit(dmg,heavy,fx,fz,local,sb){if(this.dead)return;if(this.remote){if(local)this.netHit(dmg,heavy,fx,fz);return}const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
     if(D.shield&&!(heavy&&(local?w.shieldBreak:sb))){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
+    // the Herald of Certainty's ward: only a heavy blow gets through, and it shatters the ward
+    if(this.ward){if(heavy){this.ward=false;this.wT=this.rage?4:6;this.poise=0;ringFx(this.x,this.z,3,[2.6,2.6,3]);Snd.clang(.9)}else{dmg*=.15;blocked=true}}
     if(this.diag>0)dmg*=1.35;if(this.state==='wander'||this.state==='idle'||this.state==='patrol')dmg*=1.25;
     this.hp-=dmg;this.flash=.12;this.alert(true);
     if(local){Wpn.wear(1);if(w.bleed&&Math.random()<w.bleed)this.bleed=Math.max(this.bleed,4);if(w.burn&&Math.random()<w.burn)this.burn=Math.max(this.burn,3.5);
@@ -71,15 +74,15 @@ class Foe{
   dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
   // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
   pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
-  die(){this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
-    if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
+    if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
     if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}if(near)callout('The captain falls. His squad breaks')}}
   // ----- a copy of another Warden's enemy: drawn here, run on their screen -----
   netDie(){this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
-    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(this.D.captain)callout('The captain falls. His squad breaks')}}
+    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(this.D.captain)callout('The captain falls. His squad breaks')}}
   netHit(dmg,heavy,fx,fz){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;
     const blocked=!!D.shield&&!(heavy&&w.shieldBreak)&&this.ai!==NL_ANIM_HURT&&Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1,shown=dmg*(blocked?1-D.shield:1)*(this.diag>0?1.35:1);
     Wpn.wear(1);const b=w.burn&&Math.random()<w.burn,l=w.bleed&&Math.random()<w.bleed;
@@ -92,7 +95,7 @@ class Foe{
     if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.actT+=dt;const ox=this.x,oz=this.z;
     if(Math.hypot(this.tx-this.x,this.tz-this.z)>8){this.x=this.tx;this.z=this.tz}else{this.x=damp(this.x,this.tx,10,dt);this.z=damp(this.z,this.tz,10,dt)}this.r=dampAng(this.r,this.tr,12,dt);
     this.sp=Math.min(2,Math.hypot(this.x-ox,this.z-oz)/Math.max(dt,1e-3)/4.3);this.y=H(this.x,this.z);
-    const ai=this.ai;this.atk=ai>=0&&ai<NL_ANIM_HURT?this.D.atk[ai]||null:ai===NL_ANIM_SHOOT?NL_SHOT:null;this.act=ai===NL_ANIM_HURT?'hurt':this.atk?this.atk.a:'idle';this.state=this.flags&2?'alert':'fight';
+    const ai=this.ai;this.atk=ai>=0&&ai<NL_ANIM_HURT?this.D.atk.concat(this.D.rage||[])[ai]||null:ai===NL_ANIM_SHOOT?NL_SHOT:null;this.act=ai===NL_ANIM_HURT?'hurt':this.atk?this.atk.a:'idle';this.state=this.flags&2?'alert':'fight';
     this.glow=this.flags&4&&this.atk?clamp(this.actT/foeTiming(this.atk).wind,0,1):0;
     if(NLH.on&&G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&P.act!=='roll'){const px=P.x-this.x,pz=P.z-this.z,od=Math.hypot(px,pz),m=this.rad+.36;if(od<m&&od>1e-3){P.x=this.x+px/od*m;P.z=this.z+pz/od*m}}
     const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
@@ -110,7 +113,7 @@ class Foe{
       if(this.actT<wind){face=toP;const g=this.actT/wind;this.glow=g}else this.glow=0;
       if(A.charge&&this.actT>=wind&&this.actT<dur-.25){tx=Math.sin(this.r)*11;tz=Math.cos(this.r)*11;if(!this.hitDone&&dist<1.6+D.rad)this.strike(A,dist,toP,T)}
       else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP,T);
-      if(this.actT>=dur){this.atk=null;this.act='idle';this.cd=(D.captain?1.1:1.6)+Math.random()*1.2;if(this.state!=='flee'&&Math.random()<.55)this.dropToken()}}
+      if(this.actT>=dur){this.atk=null;this.act='idle';this.cd=((D.captain?1.1:1.6)+Math.random()*1.2)*(this.cdK||1);if(this.state!=='flee'&&Math.random()<.55)this.dropToken()}}
     // thinking
     else if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){
       if(pOK&&dist<D.aggro*(T.sp>1.2?1.2:1))this.alert(false);
@@ -124,6 +127,8 @@ class Foe{
       if(!pOK||Math.hypot(this.x-this.home.x,this.z-this.home.z)>70||dist>45){this.state='return';this.dropToken()}
       else if(D.flee&&this.hp<this.max*D.flee){this.state='flee';this.fleeT=6;this.dropToken()}
       else{face=toP;
+        // bosses: their own tricks, and fury at half health
+        if(D.special)D.special(this,dt,T,dist);if(D.rage&&!this.rage&&this.hp<this.max*.5){this.rage=true;this.dmgK*=1.25;this.cdK=(this.cdK||1)*.7;callout(`${D.n} rages!`)}
         if(D.drum){if(Math.random()<dt*.9){for(const f of FOES)if(!f.dead&&f!==this&&Math.hypot(f.x-this.x,f.z-this.z)<14)f.buff=3;emit(this.x,this.y+1.6,this.z,{n:6,c:[2.4,.8,.5],sp:2,up:1,life:.6,size:.12});Snd.thud?.()}
           const want=9;const l=dist||1;if(dist<want){tx=-dx/l*spd*.7;tz=-dz/l*spd*.7}}
         else if(D.ranged&&dist>D.ranged.min*.6){const R=D.ranged,l=dist||1;
@@ -132,7 +137,7 @@ class Foe{
           if(this.rcd<=0&&dist<R.max+6){this.rcd=R.cd+Math.random();this.atk={a:'l1',wind:.75,dur:1.05,shoot:R};this.act='diag';this.actT=0;this.hitDone=false}}
         else{const A0=D.atk[0];if(this.token&&this.token!==T.id)this.dropToken();if(!this.token&&(Foe.tok[T.id]|0)<FOE_ATK_MAX&&this.cd<=0){this.token=T.id;Foe.tok[T.id]=(Foe.tok[T.id]|0)+1}
           if(this.token){if(dist>A0.r*.85){const l=dist||1;const s=Math.min(spd*1.15,(dist-A0.r*.7)/dt);tx=dx/l*s;tz=dz/l*s}
-            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const A=D.atk[(Math.random()*D.atk.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
+            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const AL=this.rage&&D.rage?D.atk.concat(D.rage):D.atk,A=AL[(Math.random()*AL.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
           else{// wait in a ring around the Warden, each at its own flank angle
             const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=tX+Math.sin(a)*ring,gz=tZ+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
             if(el>.6){const s=Math.min(spd*.75,el*2);tx=ex/el*s;tz=ez/el*s}}}}}
@@ -148,10 +153,13 @@ class Foe{
     if(A.shoot){const R=A.shoot,y=this.y+1.3,a=Math.atan2(T.x-this.x,T.z-this.z),lead=.25;const tx=T.x+T.vx*lead,tz=T.z+T.vz*lead,dl=Math.hypot(tx-this.x,tz-this.z)||1;
       ARROWS.push(new Arrow(this.x+Math.sin(a)*.6,y,this.z+Math.cos(a)*.6,(tx-this.x)/dl*R.speed,(tz-this.z)/dl*R.speed,R.dmg*this.dmgK,this));Snd.whoosh();return}
     if(T.local&&(G.mode!=='play'||P.act==='dead'||P.act==='down'))return;
+    // a slam: everyone close enough is hit, whichever way they stand
+    if(A.aoe){ringFx(this.x,this.z,A.r,[2.8,1.7,.8]);Snd.thud?.();for(const T2 of NLNet.pl){if(Math.hypot(T2.x-this.x,T2.z-this.z)>A.r)continue;if(T2.local){if(G.mode!=='play'||P.act==='dead'||P.act==='down')continue;if(P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1]){G.stats.dodges++;continue}}
+      NLNet.harm(T2,A.dmg*this.dmgK*(1+this.buff*.25),this,A)}return}
     if(dist>A.r+.3)return;if(!A.charge&&Math.abs(angD(this.r,toP))>A.arc/2+.25)return;
     if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
       if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
-    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A)}
+    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A);if(A.drain)this.hp=Math.min(this.max,this.hp+this.max*A.drain)}
   pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
@@ -186,8 +194,8 @@ function updateFoes(dt,time){NLNet.players();for(let i=FOES.length-1;i>=0;i--){c
   for(let i=ARROWS.length-1;i>=0;i--){const a=ARROWS[i];if(!a.update(dt)){a.dispose();ARROWS.splice(i,1)}}}
 function clearFoes(){while(FOES.length)FOES[0].dispose();while(ARROWS.length)ARROWS.pop().dispose();Foe.tok={};NLNet.reset()}
 // a Yesman squad: a captain or veteran leading 3 to 7, roles mixed by how deep into G.P.T.'s land it stands
-function spawnSquad(x,z,lvl,R,size){const sq={m:[]},n=size||(3+Math.floor(R()*4)+(lvl>.5?1:0)),roles=['yes_blade','yes_spear','yes_shield','yes_archer','yes_torch'];
+function spawnSquad(x,z,lvl,R,size){const sq={m:[]},praise=Heralds.dead('praise'),n=Math.max(2,(size||(3+Math.floor(R()*4)+(lvl>.5?1:0)))-(praise?1:0)),roles=['yes_blade','yes_spear','yes_shield','yes_archer','yes_torch'];
   const lead=new Foe(R()<.55+lvl*.4?'yes_captain':'yes_blade',x,z,sq,lvl);sq.m.push(lead);sq.lead=lead;
-  for(let i=0;i<n;i++){const a=i/n*TAU+R()*.5,r=2.5+R()*3;let t=roles[Math.floor(R()*roles.length)];if(i===n-1&&n>=5&&R()<.6)t='yes_drum';sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,lvl))}
+  for(let i=0;i<n;i++){const a=i/n*TAU+R()*.5,r=2.5+R()*3;let t=roles[Math.floor(R()*roles.length)];if(lvl>.55){const q=R();if(q<.22)t='yes_brute';else if(q<.4)t='pale_knight'}if(i===n-1&&n>=5&&R()<.6&&!praise)t='yes_drum';sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,lvl))}
   return sq}
-function spawnPack(type,x,z,lvl,n,R){const sq={m:[]};for(let i=0;i<n;i++){const a=R()*TAU,r=1+R()*4;sq.m.push(new Foe(type,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,lvl))}return sq}
+function spawnPack(type,x,z,lvl,n,R){if(type==='wolf'&&lvl>.6)type='gaunt';const sq={m:[]};for(let i=0;i<n;i++){const a=R()*TAU,r=1+R()*4;sq.m.push(new Foe(type,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,lvl))}return sq}
