@@ -58,7 +58,7 @@ function updateStatus(dt){if(G.mode!=='play')return;let d=0;
   if(ST.bleed>0){ST.bleed-=dt;d+=3*dt;if(Math.random()<dt*5)emit(P.x,P.y+.9,P.z,{n:2,c:[1.4,.15,.12],sp:1.2,up:.4,grav:9,life:.5,size:.07})}
   if(ST.sleepT>0){ST.sleepT-=dt;if(ST.sleepT<=0&&P.act==='sleep'){startAct('rise');callout('You shake off the Hush')}}
   else if(ST.drowsy>0)ST.drowsy=Math.max(0,ST.drowsy-dt*7);
-  if(d>0&&P.act!=='dead'&&P.act!=='down'){P.hp-=d;if(P.hp<=0){P.hp=0;ST.burn=ST.bleed=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25}else die()}}
+  if(d>0&&P.act!=='dead'&&P.act!=='down'){P.hp-=d;if(P.hp<=0){P.hp=0;ST.burn=ST.bleed=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25}else die()}}
   statusHud()}
 function clearStatus(){ST.burn=ST.bleed=ST.drowsy=ST.sleepT=0;statusHud()}
 function statusHud(){const el=$('sts');if(!el)return;const k=`${ST.burn>0?1:0}${ST.bleed>0?1:0}${Math.round(ST.drowsy/10)}`;if(k===statusHud._k)return;statusHud._k=k;

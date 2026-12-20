@@ -225,7 +225,7 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
-  if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
+  if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
 function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse',NLH.on?'You wake at the Warden Camp. Your weapons are still with you.':'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
 function respawnPlayer(msg){const S=stats(),sp=NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg&&!NLH.on)showArea('Lantern Square',true)}
@@ -298,7 +298,7 @@ function updatePlayer(dt){
   interact(dt)}
 function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   if(Dlg.on){if(input.use)Dlg.advance();input.use=0;setPrompt('');return}
-  let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
+  let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
   if(!downAlly&&P.act!=='down'){const gp=NLH.on?NL.prompt(K):nlGatePrompt(K);if(gp){if(input.use&&(P.act==='idle'||P.act==='hurt')){input.use=0;gp.fn()}input.use=0;setPrompt(gp.t);return}}

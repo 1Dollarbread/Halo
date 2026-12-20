@@ -2110,7 +2110,7 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
-  if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
+  if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
 function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse',NLH.on?'You wake at the Warden Camp. Your weapons are still with you.':'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
 function respawnPlayer(msg){const S=stats(),sp=NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg&&!NLH.on)showArea('Lantern Square',true)}
@@ -2183,7 +2183,7 @@ function updatePlayer(dt){
   interact(dt)}
 function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   if(Dlg.on){if(input.use)Dlg.advance();input.use=0;setPrompt('');return}
-  let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
+  let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
   if(!downAlly&&P.act!=='down'){const gp=NLH.on?NL.prompt(K):nlGatePrompt(K);if(gp){if(input.use&&(P.act==='idle'||P.act==='hurt')){input.use=0;gp.fn()}input.use=0;setPrompt(gp.t);return}}
@@ -2442,7 +2442,7 @@ function updateStatus(dt){if(G.mode!=='play')return;let d=0;
   if(ST.bleed>0){ST.bleed-=dt;d+=3*dt;if(Math.random()<dt*5)emit(P.x,P.y+.9,P.z,{n:2,c:[1.4,.15,.12],sp:1.2,up:.4,grav:9,life:.5,size:.07})}
   if(ST.sleepT>0){ST.sleepT-=dt;if(ST.sleepT<=0&&P.act==='sleep'){startAct('rise');callout('You shake off the Hush')}}
   else if(ST.drowsy>0)ST.drowsy=Math.max(0,ST.drowsy-dt*7);
-  if(d>0&&P.act!=='dead'&&P.act!=='down'){P.hp-=d;if(P.hp<=0){P.hp=0;ST.burn=ST.bleed=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25}else die()}}
+  if(d>0&&P.act!=='dead'&&P.act!=='down'){P.hp-=d;if(P.hp<=0){P.hp=0;ST.burn=ST.bleed=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25}else die()}}
   statusHud()}
 function clearStatus(){ST.burn=ST.bleed=ST.drowsy=ST.sleepT=0;statusHud()}
 function statusHud(){const el=$('sts');if(!el)return;const k=`${ST.burn>0?1:0}${ST.bleed>0?1:0}${Math.round(ST.drowsy/10)}`;if(k===statusHud._k)return;statusHud._k=k;
@@ -2504,8 +2504,8 @@ class Foe{
     this.bar=foeBar();FOES.push(this)}
   get rad(){return this.D.rad}
   // struck by the Warden (or a remote Warden's swing on this screen when local is false)
-  hit(dmg,heavy,fx,fz,local){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
-    if(D.shield&&!(heavy&&w.shieldBreak)){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
+  hit(dmg,heavy,fx,fz,local,sb){if(this.dead)return;if(this.remote){if(local)this.netHit(dmg,heavy,fx,fz);return}const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
+    if(D.shield&&!(heavy&&(local?w.shieldBreak:sb))){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
     if(this.diag>0)dmg*=1.35;if(this.state==='wander'||this.state==='idle'||this.state==='patrol')dmg*=1.25;
     this.hp-=dmg;this.flash=.12;this.alert(true);
     if(local){Wpn.wear(1);if(w.bleed&&Math.random()<w.bleed)this.bleed=Math.max(this.bleed,4);if(w.burn&&Math.random()<w.burn)this.burn=Math.max(this.burn,3.5);
@@ -2517,15 +2517,37 @@ class Foe{
     if(this.hp<=0)this.die()}
   alert(loud){if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){this.state='alert';this.stT=0;if(this.D.captain||loud)this.callSquad()}}
   callSquad(){if(!this.squad)return;for(const m of this.squad.m)if(m!==this&&!m.dead&&(m.state==='idle'||m.state==='patrol'||m.state==='return')){m.state='alert';m.stT=-Math.random()*.4}}
-  dropToken(){if(this.token){this.token=false;Foe.tokens=Math.max(0,Foe.tokens-1)}}
+  dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
+  // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
+  pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
   die(){this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
-    NL.onKill(this);
-    if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
-    if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}callout('The captain falls. His squad breaks')}}
-  update(dt,time){
+    const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
+    if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
+    if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}if(near)callout('The captain falls. His squad breaks')}}
+  // ----- a copy of another Warden's enemy: drawn here, run on their screen -----
+  netDie(){this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+    if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
+    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(this.D.captain)callout('The captain falls. His squad breaks')}}
+  netHit(dmg,heavy,fx,fz){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;
+    const blocked=!!D.shield&&!(heavy&&w.shieldBreak)&&this.ai!==NL_ANIM_HURT&&Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1,shown=dmg*(blocked?1-D.shield:1)*(this.diag>0?1.35:1);
+    Wpn.wear(1);const b=w.burn&&Math.random()<w.burn,l=w.bleed&&Math.random()<w.bleed;
+    NLNet.send(this.owner,'hit',{f:this.fid,d:Math.round(dmg*10)/10,h:heavy?1:0,x:rnd1(fx),z:rnd1(fz),s:w.shieldBreak?1:0,g:this.diag>0?1:0,b:b?1:0,l:l?1:0});
+    this.flash=.12;popNum(this.x,this.y+2.1*(D.scale||1),this.z,Math.round(shown),blocked?'':this.diag>0?'teal big':heavy?'big':'');
+    if(blocked){Snd.clang(.7);emit(this.x-dx/d*.5,this.y+1.1,this.z-dz/d*.5,{n:10,c:[3,2.2,1.2],sp:3,up:1,life:.4,size:.08,grav:6})}
+    else{Snd.straw(heavy,.8);emit(this.x-dx/d*.3,this.y+1.1,this.z-dz/d*.3,{n:heavy?14:8,c:D.beast?[1.2,.25,.2]:[1.6,1.5,1.4],sp:heavy?3.6:2.6,up:1.2,life:.6,size:.11,grav:8})}}
+  netUpdate(dt,time){
+    if(this.dead){this.deadT+=dt;this.pose(dt,time);if(this.deadT>5)this.rig.root.position.y-=dt*.6;return this.deadT<7.5}
+    if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.actT+=dt;const ox=this.x,oz=this.z;
+    if(Math.hypot(this.tx-this.x,this.tz-this.z)>8){this.x=this.tx;this.z=this.tz}else{this.x=damp(this.x,this.tx,10,dt);this.z=damp(this.z,this.tz,10,dt)}this.r=dampAng(this.r,this.tr,12,dt);
+    this.sp=Math.min(2,Math.hypot(this.x-ox,this.z-oz)/Math.max(dt,1e-3)/4.3);this.y=H(this.x,this.z);
+    const ai=this.ai;this.atk=ai>=0&&ai<NL_ANIM_HURT?this.D.atk[ai]||null:ai===NL_ANIM_SHOOT?NL_SHOT:null;this.act=ai===NL_ANIM_HURT?'hurt':this.atk?this.atk.a:'idle';this.state=this.flags&2?'alert':'fight';
+    this.glow=this.flags&4&&this.atk?clamp(this.actT/foeTiming(this.atk).wind,0,1):0;
+    if(NLH.on&&G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&P.act!=='roll'){const px=P.x-this.x,pz=P.z-this.z,od=Math.hypot(px,pz),m=this.rad+.36;if(od<m&&od>1e-3){P.x=this.x+px/od*m;P.z=this.z+pz/od*m}}
+    const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
+  update(dt,time){if(this.remote)return this.netUpdate(dt,time);
     if(this.dead){this.deadT+=dt;this.pose(dt,time);if(this.deadT>5){this.rig.root.position.y-=dt*.6}return this.deadT<7.5}
-    const D=this.D,dx=P.x-this.x,dz=P.z-this.z,dist=Math.hypot(dx,dz),toP=Math.atan2(dx,dz),pOK=G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&NLH.on;
+    const D=this.D,T=this.pick(),tX=T?T.x:this.x+999,tZ=T?T.z:this.z,dx=tX-this.x,dz=tZ-this.z,dist=Math.hypot(dx,dz),toP=Math.atan2(dx,dz),pOK=!!T,meOK=G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&NLH.on;
     this.stT+=dt;this.actT+=dt;if(this.cd>0)this.cd-=dt;if(this.rcd>0)this.rcd-=dt;if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.poise=Math.min(D.poise,this.poise+dt*6);
     if(this.burn>0){this.burn-=dt;this.hp-=5*dt;if(Math.random()<dt*10)emit(this.x,this.y+.6+Math.random(),this.z,{n:1,c:[3.4,1.3,.35],sp:.3,up:1.5,grav:-1.5,life:.5,size:.15})}
     if(this.bleed>0){this.bleed-=dt;this.hp-=3*dt}
@@ -2535,12 +2557,12 @@ class Foe{
     if(this.act==='hurt'){if(this.actT>.42){this.act='idle'}}
     else if(this.atk){const A=this.atk,{wind,dur}=foeTiming(A);
       if(this.actT<wind){face=toP;const g=this.actT/wind;this.glow=g}else this.glow=0;
-      if(A.charge&&this.actT>=wind&&this.actT<dur-.25){tx=Math.sin(this.r)*11;tz=Math.cos(this.r)*11;if(!this.hitDone&&dist<1.6+D.rad)this.strike(A,dist,toP)}
-      else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP);
+      if(A.charge&&this.actT>=wind&&this.actT<dur-.25){tx=Math.sin(this.r)*11;tz=Math.cos(this.r)*11;if(!this.hitDone&&dist<1.6+D.rad)this.strike(A,dist,toP,T)}
+      else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP,T);
       if(this.actT>=dur){this.atk=null;this.act='idle';this.cd=(D.captain?1.1:1.6)+Math.random()*1.2;if(this.state!=='flee'&&Math.random()<.55)this.dropToken()}}
     // thinking
     else if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){
-      if(pOK&&dist<D.aggro*(P.sp>1.2?1.2:1))this.alert(false);
+      if(pOK&&dist<D.aggro*(T.sp>1.2?1.2:1))this.alert(false);
       else{const hx=this.home.x-this.x,hz=this.home.z-this.z,hd=Math.hypot(hx,hz);
         if(this.state==='return'){if(hd<3){this.state='idle';this.hp=Math.min(this.max,this.hp+this.max*.5)}else{tx=hx/hd*spd*.7;tz=hz/hd*spd*.7;face=Math.atan2(hx,hz)}}
         else if(D.sleeper||this.state==='patrol'||(this.stT>4&&Math.random()<dt*.3)){if(!this.wp||Math.hypot(this.wp.x-this.x,this.wp.z-this.z)<1.2||this.stT>9){const a=Math.random()*TAU,r=Math.random()*(D.sleeper?6:9);this.wp={x:this.home.x+Math.sin(a)*r,z:this.home.z+Math.cos(a)*r};this.stT=0}
@@ -2557,11 +2579,11 @@ class Foe{
           if(dist<R.min){tx=-dx/l*spd*.6;tz=-dz/l*spd*.6}else if(dist>R.max){tx=dx/l*spd*.8;tz=dz/l*spd*.8}
           else{const s=Math.sin(time*.6+this.id)>0?1:-1;tx=-dz/l*spd*.35*s;tz=dx/l*spd*.35*s}
           if(this.rcd<=0&&dist<R.max+6){this.rcd=R.cd+Math.random();this.atk={a:'l1',wind:.75,dur:1.05,shoot:R};this.act='diag';this.actT=0;this.hitDone=false}}
-        else{const A0=D.atk[0];if(!this.token&&Foe.tokens<FOE_ATK_MAX&&this.cd<=0){this.token=true;Foe.tokens++}
+        else{const A0=D.atk[0];if(this.token&&this.token!==T.id)this.dropToken();if(!this.token&&(Foe.tok[T.id]|0)<FOE_ATK_MAX&&this.cd<=0){this.token=T.id;Foe.tok[T.id]=(Foe.tok[T.id]|0)+1}
           if(this.token){if(dist>A0.r*.85){const l=dist||1;const s=Math.min(spd*1.15,(dist-A0.r*.7)/dt);tx=dx/l*s;tz=dz/l*s}
             if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const A=D.atk[(Math.random()*D.atk.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
           else{// wait in a ring around the Warden, each at its own flank angle
-            const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=P.x+Math.sin(a)*ring,gz=P.z+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
+            const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=tX+Math.sin(a)*ring,gz=tZ+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
             if(el>.6){const s=Math.min(spd*.75,el*2);tx=ex/el*s;tz=ez/el*s}}}}}
     // separation from other foes
     for(const f of FOES){if(f===this||f.dead)continue;const ox=this.x-f.x,oz=this.z-f.z,od=Math.hypot(ox,oz),m=this.rad+f.rad+.15;if(od<m&&od>1e-3){tx+=ox/od*3;tz+=oz/od*3}}
@@ -2569,16 +2591,16 @@ class Foe{
     if(face!=null&&!(this.atk&&this.atk.charge&&this.actT>=(this.atk.wind||.5)))this.r=dampAng(this.r,face,this.atk?14:8,dt);
     this.x+=this.vx*dt;this.z+=this.vz*dt;NL.collide(this,this.rad);this.y=H(this.x,this.z);this.sp=Math.hypot(this.vx,this.vz)/4.3;
     // keep the Warden out of the enemy's body
-    if(pOK){const ox=P.x-this.x,oz=P.z-this.z,od=Math.hypot(ox,oz),m=this.rad+.36;if(od<m&&od>1e-3&&P.act!=='roll'){P.x=this.x+ox/od*m;P.z=this.z+oz/od*m}}
+    if(meOK){const ox=P.x-this.x,oz=P.z-this.z,od=Math.hypot(ox,oz),m=this.rad+.36;if(od<m&&od>1e-3&&P.act!=='roll'){P.x=this.x+ox/od*m;P.z=this.z+oz/od*m}}
     const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
-  strike(A,dist,toP){this.hitDone=true;const D=this.D;
-    if(A.shoot){const R=A.shoot,y=this.y+1.3,a=Math.atan2(P.x-this.x,P.z-this.z),lead=.25;const tx=P.x+P.vx*lead,tz=P.z+P.vz*lead,dl=Math.hypot(tx-this.x,tz-this.z)||1;
+  strike(A,dist,toP,T){this.hitDone=true;const D=this.D;if(!T)return;
+    if(A.shoot){const R=A.shoot,y=this.y+1.3,a=Math.atan2(T.x-this.x,T.z-this.z),lead=.25;const tx=T.x+T.vx*lead,tz=T.z+T.vz*lead,dl=Math.hypot(tx-this.x,tz-this.z)||1;
       ARROWS.push(new Arrow(this.x+Math.sin(a)*.6,y,this.z+Math.cos(a)*.6,(tx-this.x)/dl*R.speed,(tz-this.z)/dl*R.speed,R.dmg*this.dmgK,this));Snd.whoosh();return}
-    if(G.mode!=='play'||P.act==='dead'||P.act==='down')return;
+    if(T.local&&(G.mode!=='play'||P.act==='dead'||P.act==='down'))return;
     if(dist>A.r+.3)return;if(!A.charge&&Math.abs(angD(this.r,toP))>A.arc/2+.25)return;
-    const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
-    if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
-    takeDamage(A.dmg*this.dmgK*(1+this.buff*.25),this.x,this.z);if(A.burn)applyStatus('burn',A.burn);if(A.bleed)applyStatus('bleed',A.bleed);if(A.drowsy)applyStatus('drowsy',A.drowsy)}
+    if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
+      if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
+    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A)}
   pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
@@ -2594,21 +2616,24 @@ class Foe{
     const show=!this.dead&&(this.hp<this.max||(P.lock&&P.lock.o===this))&&Math.hypot(this.x-P.x,this.z-P.z)<30;
     if(show){_v.set(this.x,this.y+2.35*(this.D.scale||1),this.z).project(camera);if(_v.z<1){this.bar.style.display='block';this.bar.style.left=((_v.x*.5+.5)*innerWidth)+'px';this.bar.style.top=((-_v.y*.5+.5)*innerHeight)+'px';this.bar.firstChild.style.transform=`scaleX(${clamp(this.hp/this.max,0,1)})`}else this.bar.style.display='none'}
     else if(this.bar.style.display!=='none')this.bar.style.display='none'}
-  dispose(){this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
-Foe.n=0;Foe.tokens=0;
+  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
+Foe.n=0;Foe.tok={};
+const NL_SHOT={a:'l1',wind:.75,dur:1.05};
+function arrowGeo(){return Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})]))}
 // enemy swings wind up about twice as long as the Warden's, so every one can be seen and rolled through
 function foeTiming(A){const b=PA[A.a];if(!b)return{wind:A.wind??.4,dur:A.dur??.8};const wind=A.wind??(b.win*2.2+.15);return{wind,dur:A.dur??(b.dur+wind-b.win)}}
 function foeBar(){const el=document.createElement('div');el.className='fbar';el.innerHTML='<i></i>';el.style.display='none';$('nums').appendChild(el);return el}
 class Arrow{constructor(x,y,z,vx,vz,dmg,from){this.x=x;this.y=y;this.z=z;this.vx=vx;this.vz=vz;this.vy=1.2;this.dmg=dmg;this.t=0;
-  this.m=new THREE.Mesh(Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})])),M.flat);scene.add(this.m)}
+  this.m=new THREE.Mesh(arrowGeo(),M.flat);scene.add(this.m)}
   update(dt){this.t+=dt;this.vy-=6*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;this.m.position.set(this.x,this.y,this.z);this.m.lookAt(this.x+this.vx,this.y+this.vy,this.z+this.vz);
     if(this.t>2.5||this.y<H(this.x,this.z))return false;
     const dx=P.x-this.x,dz=P.z-this.z,dy=this.y-(P.y+.8);if(dx*dx+dz*dz<.5*.5&&Math.abs(dy)<.9&&P.act!=='dead'&&P.act!=='down'){
-      const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];if(!inv){takeDamage(this.dmg,this.x-this.vx,this.z-this.vz)}return false}return true}
+      const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];if(!inv){takeDamage(this.dmg,this.x-this.vx,this.z-this.vz)}return false}
+    for(const T of NLNet.pl){if(T.local)continue;const ex=T.x-this.x,ez=T.z-this.z;if(ex*ex+ez*ez<.55*.55&&this.y<H(T.x,T.z)+1.9){NLNet.harm(T,this.dmg,{x:this.x-this.vx,z:this.z-this.vz},null);return false}}return true}
   dispose(){scene.remove(this.m)}}
-function updateFoes(dt,time){for(let i=FOES.length-1;i>=0;i--){const f=FOES[i];if(!f.update(dt,time))f.dispose()}
+function updateFoes(dt,time){NLNet.players();for(let i=FOES.length-1;i>=0;i--){const f=FOES[i];if(!f.update(dt,time))f.dispose()}
   for(let i=ARROWS.length-1;i>=0;i--){const a=ARROWS[i];if(!a.update(dt)){a.dispose();ARROWS.splice(i,1)}}}
-function clearFoes(){while(FOES.length)FOES[0].dispose();while(ARROWS.length)ARROWS.pop().dispose();Foe.tokens=0}
+function clearFoes(){while(FOES.length)FOES[0].dispose();while(ARROWS.length)ARROWS.pop().dispose();Foe.tok={};NLNet.reset()}
 // a Yesman squad: a captain or veteran leading 3 to 7, roles mixed by how deep into G.P.T.'s land it stands
 function spawnSquad(x,z,lvl,R,size){const sq={m:[]},n=size||(3+Math.floor(R()*4)+(lvl>.5?1:0)),roles=['yes_blade','yes_spear','yes_shield','yes_archer','yes_torch'];
   const lead=new Foe(R()<.55+lvl*.4?'yes_captain':'yes_blade',x,z,sq,lvl);sq.m.push(lead);sq.lead=lead;
@@ -2623,11 +2648,11 @@ function spawnPack(type,x,z,lvl,n,R){const sq={m:[]};for(let i=0;i<n;i++){const 
    Kindlewick's own builders (trees, rocks, cottages, gates) dress the squares, borrowing the shared batches. */
 const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Set(),stash:null,water:null,spire:null,lastArea:'',busy:false,
   CH:64,RES:2,
-  world(){if(!save.nl.seed){save.nl.seed=(Math.floor(Math.random()*4294967295)>>>0)||1;persist()}if(!this.W||this.W.seed!==save.nl.seed)this.W=NLGen.make(save.nl.seed);return this.W},
+  world(){const s=NLNet.worldSeed();if(!this.W||this.W.seed!==s)this.W=NLGen.make(s);return this.W},
   markKindlewick(before){this.kw=scene.children.filter(o=>!before.has(o))},
   canEnter(){return !!(save.ch1&&(save.ch1.done||Tut.i>=TI.done))},
   // ---------- entering and leaving ----------
-  enter(){if(this.on||this.busy)return;if(Net.mode!=='solo'){callout('The Northlands open for co-op in the next update. Play them solo for now.');return}
+  enter(){if(this.on||this.busy)return;if(NLNet.coop()&&!NLNet.worldSeed()){callout("Waiting to hear the host's world. Try again in a moment.");return}
     this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doEnter()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
   doEnter(){const W=this.world();this.on=true;NLH.on=true;
@@ -2639,7 +2664,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const s=W.spawn;P.x=s.x;P.z=s.z+18;P.r=Math.PI;P.vx=P.vz=0;P.lock=null;$('reticle').classList.add('hidden');camS.yaw=P.r+Math.PI;camS.init=false;clearStatus();
     this.stream(true);P.y=H(P.x,P.z);save.nl.visits=(save.nl.visits|0)+1;persist();this.lastArea='';
     this.objective();
-    showBanner('The Northlands',`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
+    showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
   doExit(){for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
@@ -2676,11 +2701,11 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const keep=nlBorrow();try{
       for(const s of W.sites)if(s.x>=x0&&s.x<x0+CH&&s.z>=z0&&s.z<z0+CH)nlSite(s,W,c);
       nlFlora(c,W,R)}finally{nlReturn(keep,c)}
-    c.spawned=false;
+    c.spawned=false;c.mine=false;
     return c},
   unload(k,all){const c=this.ch.get(k);if(!c)return;for(const m of c.meshes){scene.remove(m);m.geometry.dispose()}
     for(const ch of c.chim){const i=W_.chimneys.indexOf(ch);if(i>=0)W_.chimneys.splice(i,1)}
-    for(const f of FOES.slice())if(f.chunk===k&&(all||f.dead||!(f.state==='fight'||f.state==='alert'||f.state==='flee')||Math.hypot(f.x-P.x,f.z-P.z)>60))f.dispose();
+    for(const f of FOES.slice())if(!f.remote&&f.chunk===k&&(all||f.dead||!(f.state==='fight'||f.state==='alert'||f.state==='flee')||NLNet.nearest(f.x,f.z)>60))f.dispose();
     this.ch.delete(k)},
   near(x,z){const out=[],ci=Math.floor(x/this.CH),cj=Math.floor(z/this.CH);for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){const c=this.ch.get(this.key(i,j));if(c)out.push(c)}return out},
   // ---------- collisions ----------
@@ -2696,8 +2721,8 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- combat glue ----------
   targets(L){for(const f of FOES)if(!f.dead&&Math.hypot(f.x-P.x,f.z-P.z)<32)L.push({t:'f',o:f,x:f.x,z:f.z,rad:f.rad,y:1.2*(f.D.scale||1)})},
   diagnose(x,z){let n=0;for(const f of FOES)if(!f.dead&&Math.hypot(f.x-x,f.z-z)<16){f.diag=10;n++}callout(n?`Weak points revealed on ${n} ${n===1?'enemy':'enemies'}`:'No one hostile nearby');Snd.cure();return true},
-  onKill(f){const r=Math.round(f.D.xp*(1+f.lvl));save.remedy+=r;popNum(f.x,f.y+2.4,f.z,'+'+r+' remedy','');
-    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
+  onKill(f,pay){if(pay){const r=Math.round(f.D.xp*(1+f.lvl));save.remedy+=r;popNum(f.x,f.y+2.4,f.z,'+'+r+' remedy','')}
+    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);if(pay)callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
   dropItem(t,d,x,z){const g=wpnMesh(t);g.rotation.set(0,Math.random()*TAU,Math.PI/2);g.scale.setScalar(1.15);const holder=new THREE.Group();holder.add(g);holder.position.set(x,H(x,z)+.18,z);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.6,1.2,.6),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));halo.scale.setScalar(1.3);halo.position.y=.25;holder.add(halo);
     scene.add(holder);this.items.push({t,d:Math.max(1,Math.round(d)),x,z,g:holder,born:performance.now()})},
@@ -2713,14 +2738,14 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- each frame ----------
   update(rdt,dt,time){this.stream(false);this.spawnT=(this.spawnT||0)-rdt;if(this.spawnT<=0){this.spawnT=.4;this.population()}
     if(this.water){this.water.position.x=Math.round(P.x/50)*50;this.water.position.z=Math.round(P.z/50)*50}
-    updateFoes(dt,time);
+    updateFoes(dt,time);NLNet.update(dt);
     for(const it of this.items){it.g.children[0].rotation.y+=rdt*.8;it.g.position.y=H(it.x,it.z)+.2+Math.sin(time*2+it.x)*.06}
     if(this.items.length>40){const o=this.items.shift();scene.remove(o.g)}
     for(const f of W_.flames)if(Math.random()<.6&&(f.x-P.x)**2+(f.z-P.z)**2<3600)emit(f.x,f.y,f.z,{n:1,c:[3.2,1.3,.4],sp:.25,up:1.1,grav:1.4,life:.9,size:.13,spread:.25});
     if(G.mode==='play'){const a=this.area();if(a!==this.lastArea){this.lastArea=a;showArea(a,true)}}},
-  population(){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),alive=FOES.filter(f=>!f.dead).length;
-    for(const f of FOES.slice()){if(f.dead)continue;const d=Math.hypot(f.x-P.x,f.z-P.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
-    if(alive>=NL_FOE_CAP)return;for(const c of this.ch.values()){if(c.spawned)continue;if(Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj))>2)continue;c.spawned=true;nlSpawns(c,this.W);if(FOES.length>=NL_FOE_CAP)break}},
+  population(){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),own=()=>FOES.filter(f=>!f.dead&&!f.remote).length,alive=own();
+    for(const f of FOES.slice()){if(f.dead||f.remote)continue;const d=NLNet.nearest(f.x,f.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
+    if(alive>=NL_FOE_CAP)return;for(const c of this.ch.values()){if(c.spawned)continue;if(Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj))>2)continue;if(!NLNet.maySpawn(c))continue;c.spawned=true;c.mine=true;nlSpawns(c,this.W);if(own()>=NL_FOE_CAP)break}},
   buildSpire(){const W=this.W,s=W.spire,g=new THREE.Group(),dark=new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.08,.11),fog:false}),glow=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.4,1.1),fog:false});
     let y=0,w=46;for(let i=0;i<16;i++){const h=lerp(30,16,i/15),m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.82),dark);m.position.y=y+h/2;m.rotation.y=i*.34;g.add(m);
       for(let k=0;k<3;k++){const sl=new THREE.Mesh(new THREE.BoxGeometry(w*.06,h*.4,.6),glow);const a=k/3*TAU+i;sl.position.set(Math.sin(a)*w*.45,y+h*.5,Math.cos(a)*w*.45);sl.rotation.y=a;g.add(sl)}y+=h*.92;w*=.86}
@@ -2786,6 +2811,82 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
 // Kindlewick's north gate: once the Trial is done, it leads to the Northlands
 function nlGatePrompt(K){if(Math.abs(P.x)>4.5||P.z>-VR+6||P.z<-VR-2)return null;if(!NL.canEnter())return null;return{t:`<kbd>${K}</kbd>Pass through the north gate`,fn:()=>NL.enter()}}
 
+/* ===================== the Northlands together =====================
+   Everyone walks the same world: the session uses the host's seed (kept if the host changes).
+   Each Warden runs the enemies nearest to them: a square's enemies are spawned by whichever Warden in the Northlands
+   stands closest to it, and that Warden keeps running them until they are left far behind by everyone. Each Warden
+   sends copies of their own enemies (about ten times a second) to the others, who draw them and send their hits back.
+   Damage is sent to the Warden it lands on, whose own screen has the last word on dodges. Loot and remedy are rolled
+   on each Warden's own screen, so everyone near a kill is paid. */
+const NL_ANIM_HURT=8,NL_ANIM_SHOOT=9,FOE_TYPES=Object.keys(FOE_DEF),NL_NEAR=120;
+const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],taken:new Map(),pl:[],flip:0,auth:'',
+  coop(){return Net.mode!=='solo'},
+  // the world for this session: a guest uses the host's seed, a solo Warden or the host their own
+  worldSeed(){if(this.coop()&&!Net.host)return this.seed;if(!save.nl.seed){save.nl.seed=(Math.floor(Math.random()*4294967295)>>>0)||1;persist()}
+    if(!this.coop())return save.nl.seed;if(!this.seed)this.seed=save.nl.seed;return this.seed},
+  // Wardens in the same area as this one (both north, or both in Kindlewick)
+  same(a){return (a.w===1)===NLH.on},
+  north(){const L=[];if(this.coop())for(const[id,a]of remotes)if(a.w===1)L.push([id,a]);return L},
+  // every Warden in the Northlands that enemies may target, this one first; refreshed once a frame
+  players(){const L=[];if(NLH.on&&G.mode==='play'&&P.act!=='dead'&&P.act!=='down')L.push({id:'me',local:true,x:P.x,z:P.z,vx:P.vx,vz:P.vz,sp:P.sp,act:P.act,t:P.actT});
+    for(const[id,a]of this.north())if(a.act!=='dead'&&a.act!=='down'&&a.hp>0)L.push({id,local:false,x:a.x,z:a.z,vx:a.vx||0,vz:a.vz||0,sp:a.sp||0,act:a.act,t:a.t});return this.pl=L},
+  // distance from a point to the nearest Warden in the Northlands, fallen or not (used to keep or drop enemies)
+  nearest(x,z){let d=NLH.on?Math.hypot(P.x-x,P.z-z):1e9;for(const[,a]of this.north())d=Math.min(d,Math.hypot(a.x-x,a.z-z));return d},
+  // may this Warden spawn a square's enemies? Only the closest Warden does, and never one someone else already has
+  maySpawn(c){if(!this.coop())return true;const cx=c.x0+NL.CH/2,cz=c.z0+NL.CH/2,d0=Math.hypot(P.x-cx,P.z-cz);
+    for(const[id,a]of this.north()){const d=Math.hypot(a.x-cx,a.z-cz);if(d<d0-2||(Math.abs(d-d0)<=2&&id<Net.me))return false}
+    for(const ks of this.taken.values())if(ks.has(c.k))return false;return true},
+  send(to,k,data){this.evs.push(Object.assign({q:++this.seq,to,k,at:performance.now()},data))},
+  // damage to a Warden: applied here if it is ours, sent to its owner otherwise
+  harm(T,d,f,A){if(T.local){takeDamage(d,f.x,f.z);if(A){if(A.burn)applyStatus('burn',A.burn);if(A.bleed)applyStatus('bleed',A.bleed);if(A.drowsy)applyStatus('drowsy',A.drowsy)}return}
+    this.send(T.id,'dmg',{d:Math.round(d*10)/10,x:rnd1(f.x),z:rnd1(f.z),r:A&&A.r?rnd1(A.r+1.8):0,b:A&&A.burn||0,l:A&&A.bleed||0,w:A&&A.drowsy||0})},
+  // what this Warden adds to their network state
+  out(s){s.w=NLH.on?1:0;if(Net.host&&this.coop())s.ns=this.worldSeed();
+    const now=performance.now();this.evs=this.evs.filter(e=>now-e.at<1600);if(this.evs.length)s.ev=this.evs.slice(-40).map(({at,...e})=>e);
+    if(!NLH.on||!this.coop())return;const others=this.north();if(!others.length)return;
+    s.sc=[...NL.ch.values()].filter(c=>c.spawned&&c.mine).map(c=>c.k);
+    if((this.flip=(this.flip+1)%2))return; // enemies go out every other send, about ten times a second
+    const near=f=>others.some(([,a])=>Math.hypot(a.x-f.x,a.z-f.z)<NL_NEAR);
+    s.nf=FOES.filter(f=>!f.remote&&near(f)).slice(0,48).map(f=>[f.id,FOE_TYPES.indexOf(f.type),rnd1(f.x),rnd1(f.z),rnd1(f.r,2),Math.max(0,Math.round(f.hp/f.max*100)),
+      f.atk?(f.atk.shoot?NL_ANIM_SHOOT:f.D.atk.indexOf(f.atk)):f.act==='hurt'?NL_ANIM_HURT:-1,rnd1(f.actT,2),(f.dead?1:0)|(f.state==='alert'?2:0)|(f.glow>.05?4:0),Math.round(f.lvl*100)]);
+    s.na=ARROWS.filter(a=>near(a)).slice(0,16).map(a=>[rnd1(a.x),rnd1(a.y),rnd1(a.z),rnd1(a.vx),rnd1(a.vy),rnd1(a.vz)])},
+  // read everyone else's state
+  in(peers){if(!this.coop())return;const live=new Set();
+    for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0}
+      if(s.h===1&&s.ns&&!Net.host)this.seed=s.ns;
+      if(Array.isArray(s.ev)){const last=this.last.get(p.id)||0;let mx=last;for(const e of s.ev){if(!e||e.q<=last)continue;if(e.q>mx)mx=e.q;if(e.to===Net.me)this.handle(e,p.id)}this.last.set(p.id,mx)}
+      const north=s.w===1&&NLH.on;
+      this.taken.set(p.id,new Set(north&&Array.isArray(s.sc)?s.sc:[]));
+      if(north&&Array.isArray(s.nf))this.snapshot(p.id,s.nf);
+      if(north&&Array.isArray(s.na))this.arrowSnap(p.id,s.na);else if(!north)this.arrowSnap(p.id,[])}
+    for(const id of[...this.taken.keys()])if(!live.has(id)){this.taken.delete(id);this.arrowSnap(id,[])}
+    if(NLH.on){// two Wardens spawned the same square at once: the one with the lower id keeps it
+      for(const c of NL.ch.values())if(c.spawned&&c.mine)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(c.k)){for(const f of FOES.slice())if(!f.remote&&f.chunk===c.k&&!f.dead)f.dispose();c.spawned=false;c.mine=false}}
+    // copies whose owner left or stopped sending fade out
+    const now=performance.now();for(const[k,f]of this.proxies)if(!live.has(f.owner)||now-f.seenAt>1500){f.dispose();this.proxies.delete(k)}},
+  handle(e,from){
+    if(e.k==='dmg'){if(!NLH.on||P.act==='dead'||P.act==='down'||G.mode!=='play')return;
+      // this screen has the last word: a roll in time, or having already stepped out of reach, is a dodge
+      const rolled=P.act==='roll'&&P.actT>PA.roll.inv[0]-.12&&P.actT<PA.roll.inv[1]+.12,away=e.r&&Math.hypot(P.x-e.x,P.z-e.z)>e.r;
+      if(rolled||away){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
+      takeDamage(+e.d||0,+e.x||P.x,+e.z||P.z);if(e.b)applyStatus('burn',e.b);if(e.l)applyStatus('bleed',e.l);if(e.w)applyStatus('drowsy',e.w)}
+    else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);
+      f.hit(clamp(+e.d||0,0,400),!!e.h,+e.x||f.x,+e.z||f.z,false,!!e.s);if(e.b)f.burn=Math.max(f.burn,3.5);if(e.l)f.bleed=Math.max(f.bleed,4)}}},
+  // copies of another Warden's enemies
+  snapshot(owner,list){const now=performance.now();
+    for(const v of list){if(!Array.isArray(v))continue;const[fid,ti,x,z,r,hp,ai,at,fl,lv]=v,type=FOE_TYPES[ti];if(!type||!isFinite(x)||!isFinite(z))continue;const key=owner+':'+fid;let f=this.proxies.get(key);
+      if(!f){if(fl&1)continue;f=new Foe(type,x,z,null,clamp((lv|0)/100,0,3));f.remote=true;f.owner=owner;f.fid=fid;f.r=r||0;this.proxies.set(key,f)}
+      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;
+      if(ai!==f.ai||Math.abs((f.actT||0)-at)>.3){f.actT=+at||0}f.ai=ai;
+      if(fl&1&&!f.dead)f.netDie()}},
+  arrowSnap(owner,list){let A=this.arrows.filter(a=>a.owner===owner);
+    while(A.length>list.length){const a=A.pop();scene.remove(a.m);this.arrows.splice(this.arrows.indexOf(a),1)}
+    list.forEach((v,i)=>{let a=A[i];if(!a){a={owner,m:new THREE.Mesh(arrowGeo(),M.flat)};scene.add(a.m);this.arrows.push(a);A.push(a)}[a.x,a.y,a.z,a.vx,a.vy,a.vz]=v})},
+  update(dt){for(const a of this.arrows){a.vy-=6*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;a.m.position.set(a.x,a.y,a.z);a.m.lookAt(a.x+a.vx,a.y+a.vy,a.z+a.vz)}},
+  // is any other Warden here to revive this one?
+  ally(){for(const a of remotes.values())if(this.same(a))return true;return false},
+  reset(){for(const f of this.proxies.values())f.dispose();this.proxies.clear();for(const a of this.arrows)scene.remove(a.m);this.arrows=[];this.taken.clear()}};
+
 /* ===================== networking =====================
    Shared village hub. Inside Claude the page uses the live room capability; elsewhere it falls back to
    PeerJS (WebRTC). Each Warden runs their own trial; positions, actions and looks are shared. */
@@ -2826,7 +2927,7 @@ function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(d
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -2838,9 +2939,12 @@ function netTick(dt){
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root)}
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
-  if(now-Net.lastSend>(Net.mode==='room'?66:50)){Net.lastSend=now;const st=myState(),js=JSON.stringify(st);if(js.length<3900||Net.mode==='p2p')netPublish(st)}
+  NLNet.in(peers);
+  if(now-Net.lastSend>(Net.mode==='room'?66:50)){Net.lastSend=now;const st=myState();let js=JSON.stringify(st);if(js.length>=3900&&Net.mode==='room'){delete st.nf;delete st.na;js=JSON.stringify(st)}if(js.length<3900||Net.mode==='p2p')netPublish(st)}
   if(Net.lobby&&G.mode!=='play')renderLobby(peers)}
 function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt;
+  // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
+  const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
   const D=PA[a.act];if(D&&D.win!=null&&!a.swung&&a.t>=D.win){a.swung=true;remoteSwing(a)}
   const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat},rdt,time);
   if(a.light){a.light.position.set(a.x,y+1.1,a.z);a.light.intensity=3+Math.sin(time*20)*.3}}}
@@ -2853,8 +2957,8 @@ function updateHUD(){
   const tn=String(P.tonic),rn=String(save.remedy);if($('tonicN').textContent!==tn)$('tonicN').textContent=tn;if($('remN').textContent!==rn)$('remN').textContent=rn;
   const lock=P.lock&&validLock();if(lock){_v.set(lock.x,H(lock.x,lock.z)+P.lock.y*.85,lock.z).project(camera);const r=$('reticle');r.style.left=((_v.x*.5+.5)*innerWidth)+'px';r.style.top=((-_v.y*.5+.5)*innerHeight)+'px'}
   const low=P.hp/S.hp<.3&&P.act!=='dead';if(low!==G.lowHp){G.lowHp=low;$('vig').style.opacity=low?.45:0}
-  let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
-    _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
+  let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}${NLNet.same(a)?'':a.w===1?' \u00b7 north':' \u00b7 village'}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
+    _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
   if(ph!==G.lastParty){G.lastParty=ph;$('party').innerHTML=ph}}
 function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on&&!NLH.on?(s.wp?s.wp():null):null;
   if(t&&Math.hypot(t.x-P.x,t.z-P.z)<3.2)t=null;

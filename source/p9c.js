@@ -55,8 +55,8 @@ class Foe{
     this.bar=foeBar();FOES.push(this)}
   get rad(){return this.D.rad}
   // struck by the Warden (or a remote Warden's swing on this screen when local is false)
-  hit(dmg,heavy,fx,fz,local){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
-    if(D.shield&&!(heavy&&w.shieldBreak)){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
+  hit(dmg,heavy,fx,fz,local,sb){if(this.dead)return;if(this.remote){if(local)this.netHit(dmg,heavy,fx,fz);return}const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
+    if(D.shield&&!(heavy&&(local?w.shieldBreak:sb))){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
     if(this.diag>0)dmg*=1.35;if(this.state==='wander'||this.state==='idle'||this.state==='patrol')dmg*=1.25;
     this.hp-=dmg;this.flash=.12;this.alert(true);
     if(local){Wpn.wear(1);if(w.bleed&&Math.random()<w.bleed)this.bleed=Math.max(this.bleed,4);if(w.burn&&Math.random()<w.burn)this.burn=Math.max(this.burn,3.5);
@@ -68,15 +68,37 @@ class Foe{
     if(this.hp<=0)this.die()}
   alert(loud){if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){this.state='alert';this.stT=0;if(this.D.captain||loud)this.callSquad()}}
   callSquad(){if(!this.squad)return;for(const m of this.squad.m)if(m!==this&&!m.dead&&(m.state==='idle'||m.state==='patrol'||m.state==='return')){m.state='alert';m.stT=-Math.random()*.4}}
-  dropToken(){if(this.token){this.token=false;Foe.tokens=Math.max(0,Foe.tokens-1)}}
+  dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
+  // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
+  pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
   die(){this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
-    NL.onKill(this);
-    if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
-    if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}callout('The captain falls. His squad breaks')}}
-  update(dt,time){
+    const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
+    if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
+    if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}if(near)callout('The captain falls. His squad breaks')}}
+  // ----- a copy of another Warden's enemy: drawn here, run on their screen -----
+  netDie(){this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+    if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
+    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(this.D.captain)callout('The captain falls. His squad breaks')}}
+  netHit(dmg,heavy,fx,fz){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;
+    const blocked=!!D.shield&&!(heavy&&w.shieldBreak)&&this.ai!==NL_ANIM_HURT&&Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1,shown=dmg*(blocked?1-D.shield:1)*(this.diag>0?1.35:1);
+    Wpn.wear(1);const b=w.burn&&Math.random()<w.burn,l=w.bleed&&Math.random()<w.bleed;
+    NLNet.send(this.owner,'hit',{f:this.fid,d:Math.round(dmg*10)/10,h:heavy?1:0,x:rnd1(fx),z:rnd1(fz),s:w.shieldBreak?1:0,g:this.diag>0?1:0,b:b?1:0,l:l?1:0});
+    this.flash=.12;popNum(this.x,this.y+2.1*(D.scale||1),this.z,Math.round(shown),blocked?'':this.diag>0?'teal big':heavy?'big':'');
+    if(blocked){Snd.clang(.7);emit(this.x-dx/d*.5,this.y+1.1,this.z-dz/d*.5,{n:10,c:[3,2.2,1.2],sp:3,up:1,life:.4,size:.08,grav:6})}
+    else{Snd.straw(heavy,.8);emit(this.x-dx/d*.3,this.y+1.1,this.z-dz/d*.3,{n:heavy?14:8,c:D.beast?[1.2,.25,.2]:[1.6,1.5,1.4],sp:heavy?3.6:2.6,up:1.2,life:.6,size:.11,grav:8})}}
+  netUpdate(dt,time){
+    if(this.dead){this.deadT+=dt;this.pose(dt,time);if(this.deadT>5)this.rig.root.position.y-=dt*.6;return this.deadT<7.5}
+    if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.actT+=dt;const ox=this.x,oz=this.z;
+    if(Math.hypot(this.tx-this.x,this.tz-this.z)>8){this.x=this.tx;this.z=this.tz}else{this.x=damp(this.x,this.tx,10,dt);this.z=damp(this.z,this.tz,10,dt)}this.r=dampAng(this.r,this.tr,12,dt);
+    this.sp=Math.min(2,Math.hypot(this.x-ox,this.z-oz)/Math.max(dt,1e-3)/4.3);this.y=H(this.x,this.z);
+    const ai=this.ai;this.atk=ai>=0&&ai<NL_ANIM_HURT?this.D.atk[ai]||null:ai===NL_ANIM_SHOOT?NL_SHOT:null;this.act=ai===NL_ANIM_HURT?'hurt':this.atk?this.atk.a:'idle';this.state=this.flags&2?'alert':'fight';
+    this.glow=this.flags&4&&this.atk?clamp(this.actT/foeTiming(this.atk).wind,0,1):0;
+    if(NLH.on&&G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&P.act!=='roll'){const px=P.x-this.x,pz=P.z-this.z,od=Math.hypot(px,pz),m=this.rad+.36;if(od<m&&od>1e-3){P.x=this.x+px/od*m;P.z=this.z+pz/od*m}}
+    const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
+  update(dt,time){if(this.remote)return this.netUpdate(dt,time);
     if(this.dead){this.deadT+=dt;this.pose(dt,time);if(this.deadT>5){this.rig.root.position.y-=dt*.6}return this.deadT<7.5}
-    const D=this.D,dx=P.x-this.x,dz=P.z-this.z,dist=Math.hypot(dx,dz),toP=Math.atan2(dx,dz),pOK=G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&NLH.on;
+    const D=this.D,T=this.pick(),tX=T?T.x:this.x+999,tZ=T?T.z:this.z,dx=tX-this.x,dz=tZ-this.z,dist=Math.hypot(dx,dz),toP=Math.atan2(dx,dz),pOK=!!T,meOK=G.mode==='play'&&P.act!=='dead'&&P.act!=='down'&&NLH.on;
     this.stT+=dt;this.actT+=dt;if(this.cd>0)this.cd-=dt;if(this.rcd>0)this.rcd-=dt;if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.poise=Math.min(D.poise,this.poise+dt*6);
     if(this.burn>0){this.burn-=dt;this.hp-=5*dt;if(Math.random()<dt*10)emit(this.x,this.y+.6+Math.random(),this.z,{n:1,c:[3.4,1.3,.35],sp:.3,up:1.5,grav:-1.5,life:.5,size:.15})}
     if(this.bleed>0){this.bleed-=dt;this.hp-=3*dt}
@@ -86,12 +108,12 @@ class Foe{
     if(this.act==='hurt'){if(this.actT>.42){this.act='idle'}}
     else if(this.atk){const A=this.atk,{wind,dur}=foeTiming(A);
       if(this.actT<wind){face=toP;const g=this.actT/wind;this.glow=g}else this.glow=0;
-      if(A.charge&&this.actT>=wind&&this.actT<dur-.25){tx=Math.sin(this.r)*11;tz=Math.cos(this.r)*11;if(!this.hitDone&&dist<1.6+D.rad)this.strike(A,dist,toP)}
-      else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP);
+      if(A.charge&&this.actT>=wind&&this.actT<dur-.25){tx=Math.sin(this.r)*11;tz=Math.cos(this.r)*11;if(!this.hitDone&&dist<1.6+D.rad)this.strike(A,dist,toP,T)}
+      else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP,T);
       if(this.actT>=dur){this.atk=null;this.act='idle';this.cd=(D.captain?1.1:1.6)+Math.random()*1.2;if(this.state!=='flee'&&Math.random()<.55)this.dropToken()}}
     // thinking
     else if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){
-      if(pOK&&dist<D.aggro*(P.sp>1.2?1.2:1))this.alert(false);
+      if(pOK&&dist<D.aggro*(T.sp>1.2?1.2:1))this.alert(false);
       else{const hx=this.home.x-this.x,hz=this.home.z-this.z,hd=Math.hypot(hx,hz);
         if(this.state==='return'){if(hd<3){this.state='idle';this.hp=Math.min(this.max,this.hp+this.max*.5)}else{tx=hx/hd*spd*.7;tz=hz/hd*spd*.7;face=Math.atan2(hx,hz)}}
         else if(D.sleeper||this.state==='patrol'||(this.stT>4&&Math.random()<dt*.3)){if(!this.wp||Math.hypot(this.wp.x-this.x,this.wp.z-this.z)<1.2||this.stT>9){const a=Math.random()*TAU,r=Math.random()*(D.sleeper?6:9);this.wp={x:this.home.x+Math.sin(a)*r,z:this.home.z+Math.cos(a)*r};this.stT=0}
@@ -108,11 +130,11 @@ class Foe{
           if(dist<R.min){tx=-dx/l*spd*.6;tz=-dz/l*spd*.6}else if(dist>R.max){tx=dx/l*spd*.8;tz=dz/l*spd*.8}
           else{const s=Math.sin(time*.6+this.id)>0?1:-1;tx=-dz/l*spd*.35*s;tz=dx/l*spd*.35*s}
           if(this.rcd<=0&&dist<R.max+6){this.rcd=R.cd+Math.random();this.atk={a:'l1',wind:.75,dur:1.05,shoot:R};this.act='diag';this.actT=0;this.hitDone=false}}
-        else{const A0=D.atk[0];if(!this.token&&Foe.tokens<FOE_ATK_MAX&&this.cd<=0){this.token=true;Foe.tokens++}
+        else{const A0=D.atk[0];if(this.token&&this.token!==T.id)this.dropToken();if(!this.token&&(Foe.tok[T.id]|0)<FOE_ATK_MAX&&this.cd<=0){this.token=T.id;Foe.tok[T.id]=(Foe.tok[T.id]|0)+1}
           if(this.token){if(dist>A0.r*.85){const l=dist||1;const s=Math.min(spd*1.15,(dist-A0.r*.7)/dt);tx=dx/l*s;tz=dz/l*s}
             if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const A=D.atk[(Math.random()*D.atk.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
           else{// wait in a ring around the Warden, each at its own flank angle
-            const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=P.x+Math.sin(a)*ring,gz=P.z+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
+            const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=tX+Math.sin(a)*ring,gz=tZ+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
             if(el>.6){const s=Math.min(spd*.75,el*2);tx=ex/el*s;tz=ez/el*s}}}}}
     // separation from other foes
     for(const f of FOES){if(f===this||f.dead)continue;const ox=this.x-f.x,oz=this.z-f.z,od=Math.hypot(ox,oz),m=this.rad+f.rad+.15;if(od<m&&od>1e-3){tx+=ox/od*3;tz+=oz/od*3}}
@@ -120,16 +142,16 @@ class Foe{
     if(face!=null&&!(this.atk&&this.atk.charge&&this.actT>=(this.atk.wind||.5)))this.r=dampAng(this.r,face,this.atk?14:8,dt);
     this.x+=this.vx*dt;this.z+=this.vz*dt;NL.collide(this,this.rad);this.y=H(this.x,this.z);this.sp=Math.hypot(this.vx,this.vz)/4.3;
     // keep the Warden out of the enemy's body
-    if(pOK){const ox=P.x-this.x,oz=P.z-this.z,od=Math.hypot(ox,oz),m=this.rad+.36;if(od<m&&od>1e-3&&P.act!=='roll'){P.x=this.x+ox/od*m;P.z=this.z+oz/od*m}}
+    if(meOK){const ox=P.x-this.x,oz=P.z-this.z,od=Math.hypot(ox,oz),m=this.rad+.36;if(od<m&&od>1e-3&&P.act!=='roll'){P.x=this.x+ox/od*m;P.z=this.z+oz/od*m}}
     const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
-  strike(A,dist,toP){this.hitDone=true;const D=this.D;
-    if(A.shoot){const R=A.shoot,y=this.y+1.3,a=Math.atan2(P.x-this.x,P.z-this.z),lead=.25;const tx=P.x+P.vx*lead,tz=P.z+P.vz*lead,dl=Math.hypot(tx-this.x,tz-this.z)||1;
+  strike(A,dist,toP,T){this.hitDone=true;const D=this.D;if(!T)return;
+    if(A.shoot){const R=A.shoot,y=this.y+1.3,a=Math.atan2(T.x-this.x,T.z-this.z),lead=.25;const tx=T.x+T.vx*lead,tz=T.z+T.vz*lead,dl=Math.hypot(tx-this.x,tz-this.z)||1;
       ARROWS.push(new Arrow(this.x+Math.sin(a)*.6,y,this.z+Math.cos(a)*.6,(tx-this.x)/dl*R.speed,(tz-this.z)/dl*R.speed,R.dmg*this.dmgK,this));Snd.whoosh();return}
-    if(G.mode!=='play'||P.act==='dead'||P.act==='down')return;
+    if(T.local&&(G.mode!=='play'||P.act==='dead'||P.act==='down'))return;
     if(dist>A.r+.3)return;if(!A.charge&&Math.abs(angD(this.r,toP))>A.arc/2+.25)return;
-    const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
-    if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
-    takeDamage(A.dmg*this.dmgK*(1+this.buff*.25),this.x,this.z);if(A.burn)applyStatus('burn',A.burn);if(A.bleed)applyStatus('bleed',A.bleed);if(A.drowsy)applyStatus('drowsy',A.drowsy)}
+    if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
+      if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
+    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A)}
   pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
@@ -145,21 +167,24 @@ class Foe{
     const show=!this.dead&&(this.hp<this.max||(P.lock&&P.lock.o===this))&&Math.hypot(this.x-P.x,this.z-P.z)<30;
     if(show){_v.set(this.x,this.y+2.35*(this.D.scale||1),this.z).project(camera);if(_v.z<1){this.bar.style.display='block';this.bar.style.left=((_v.x*.5+.5)*innerWidth)+'px';this.bar.style.top=((-_v.y*.5+.5)*innerHeight)+'px';this.bar.firstChild.style.transform=`scaleX(${clamp(this.hp/this.max,0,1)})`}else this.bar.style.display='none'}
     else if(this.bar.style.display!=='none')this.bar.style.display='none'}
-  dispose(){this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
-Foe.n=0;Foe.tokens=0;
+  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
+Foe.n=0;Foe.tok={};
+const NL_SHOT={a:'l1',wind:.75,dur:1.05};
+function arrowGeo(){return Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})]))}
 // enemy swings wind up about twice as long as the Warden's, so every one can be seen and rolled through
 function foeTiming(A){const b=PA[A.a];if(!b)return{wind:A.wind??.4,dur:A.dur??.8};const wind=A.wind??(b.win*2.2+.15);return{wind,dur:A.dur??(b.dur+wind-b.win)}}
 function foeBar(){const el=document.createElement('div');el.className='fbar';el.innerHTML='<i></i>';el.style.display='none';$('nums').appendChild(el);return el}
 class Arrow{constructor(x,y,z,vx,vz,dmg,from){this.x=x;this.y=y;this.z=z;this.vx=vx;this.vz=vz;this.vy=1.2;this.dmg=dmg;this.t=0;
-  this.m=new THREE.Mesh(Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})])),M.flat);scene.add(this.m)}
+  this.m=new THREE.Mesh(arrowGeo(),M.flat);scene.add(this.m)}
   update(dt){this.t+=dt;this.vy-=6*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;this.m.position.set(this.x,this.y,this.z);this.m.lookAt(this.x+this.vx,this.y+this.vy,this.z+this.vz);
     if(this.t>2.5||this.y<H(this.x,this.z))return false;
     const dx=P.x-this.x,dz=P.z-this.z,dy=this.y-(P.y+.8);if(dx*dx+dz*dz<.5*.5&&Math.abs(dy)<.9&&P.act!=='dead'&&P.act!=='down'){
-      const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];if(!inv){takeDamage(this.dmg,this.x-this.vx,this.z-this.vz)}return false}return true}
+      const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];if(!inv){takeDamage(this.dmg,this.x-this.vx,this.z-this.vz)}return false}
+    for(const T of NLNet.pl){if(T.local)continue;const ex=T.x-this.x,ez=T.z-this.z;if(ex*ex+ez*ez<.55*.55&&this.y<H(T.x,T.z)+1.9){NLNet.harm(T,this.dmg,{x:this.x-this.vx,z:this.z-this.vz},null);return false}}return true}
   dispose(){scene.remove(this.m)}}
-function updateFoes(dt,time){for(let i=FOES.length-1;i>=0;i--){const f=FOES[i];if(!f.update(dt,time))f.dispose()}
+function updateFoes(dt,time){NLNet.players();for(let i=FOES.length-1;i>=0;i--){const f=FOES[i];if(!f.update(dt,time))f.dispose()}
   for(let i=ARROWS.length-1;i>=0;i--){const a=ARROWS[i];if(!a.update(dt)){a.dispose();ARROWS.splice(i,1)}}}
-function clearFoes(){while(FOES.length)FOES[0].dispose();while(ARROWS.length)ARROWS.pop().dispose();Foe.tokens=0}
+function clearFoes(){while(FOES.length)FOES[0].dispose();while(ARROWS.length)ARROWS.pop().dispose();Foe.tok={};NLNet.reset()}
 // a Yesman squad: a captain or veteran leading 3 to 7, roles mixed by how deep into G.P.T.'s land it stands
 function spawnSquad(x,z,lvl,R,size){const sq={m:[]},n=size||(3+Math.floor(R()*4)+(lvl>.5?1:0)),roles=['yes_blade','yes_spear','yes_shield','yes_archer','yes_torch'];
   const lead=new Foe(R()<.55+lvl*.4?'yes_captain':'yes_blade',x,z,sq,lvl);sq.m.push(lead);sq.lead=lead;
