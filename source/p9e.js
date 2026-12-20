@@ -4,7 +4,7 @@
    Each Warden runs the enemies nearest to them: a square's enemies are spawned by whichever Warden in the Northlands
    stands closest to it, and that Warden keeps running them until they are left far behind by everyone. Each Warden
    sends copies of their own enemies (about ten times a second) to the others, who draw them and send their hits back.
-   Damage is sent to the Warden it lands on, whose own screen has the last word on dodges. Loot and remedy are rolled
+   Damage is sent to the Warden it lands on, whose own screen has the last word on dodges. Loot and XP are rolled
    on each Warden's own screen, so everyone near a kill is paid. */
 const NL_ANIM_HURT=8,NL_ANIM_SHOOT=9,FOE_TYPES=Object.keys(FOE_DEF),NL_NEAR=120;
 const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],taken:new Map(),pl:[],flip:0,auth:'',

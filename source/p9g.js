@@ -50,7 +50,7 @@ const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:n
       else if(s.k==='waystone'){g.fillStyle='#5fd4c4';g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
       else if(s.k==='stronghold'){g.fillStyle='#c23b3b';g.fillRect(sx-r,sy-r,r*2,r*2);g.strokeRect(sx-r,sy-r,r*2,r*2)}
       else if(s.k==='home'||s.k==='gate'){g.fillStyle='#ffd27a';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill();g.stroke()}
-      else if(s.k==='village'){g.fillStyle='#efe3c4';g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx+r,sy+r);g.lineTo(sx-r,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
+      else if(s.k==='village'){const bs=Burn.state(s);g.fillStyle=bs==='burning'?'#ff7a3a':bs==='ash'?'#57524c':bs==='saved'?'#ffd27a':'#efe3c4';if(bs==='threatened'||bs==='burning'){g.strokeStyle=bs==='burning'?'#ffd0a0':'#e07a52';g.lineWidth=2.2*d}g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx+r,sy+r);g.lineTo(sx-r,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
       else{if(this.zoom<1.8)continue;g.fillStyle='rgba(30,24,20,.85)';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill()}
       if(lbl&&(s.k==='village'||s.k==='stronghold'||s.k==='waystone'||s.k==='spire'||s.k==='home')){g.fillStyle='#f3e6c8';g.shadowColor='#000';g.shadowBlur=4*d;g.fillText(s.name,sx,sy-r-5*d);g.shadowBlur=0}}
     // Wardens: this one as an arrow, friends as dots
@@ -63,6 +63,11 @@ const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:n
   side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),left=CLOCK_MAX-c.clock;const el=$('towerSide');
     const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the Northlands':'in Kindlewick');
     let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
+    {const W=NL.W,v=W.sites.filter(s=>s.k==='village'),burn=v.filter(s=>Burn.state(s)==='burning'),nx=v.filter(s=>Burn.state(s)==='threatened').sort((a,b)=>Burn.at(a)-Burn.at(b))[0],ash=v.filter(s=>Burn.state(s)==='ash').length,sv=v.filter(s=>Burn.state(s)==='saved').length;
+      h+=`<div class="rule"></div><div class="tw-k">The burning</div>`;
+      for(const s of burn)h+=`<div class="tw-m tw-fire"><span>${esc(s.name)} is burning</span><small>${Math.ceil(Burn.left(s)*60)} min left</small></div>`;
+      if(nx)h+=`<div class="tw-m"><span>Scouts at ${esc(nx.name)}</span><small>fire in ${fmtClock((Burn.at(nx)-Burn.hours())*3600)}</small></div>`;
+      h+=`<div class="tw-m"><span>Burned</span><small>${ash} of ${v.length}</small></div>`+(sv?`<div class="tw-m"><span>Saved</span><small>${sv}</small></div>`:'')}
     if(this.sel){const t=this.sel,o=t.owner==='party'?'Held by the Wardens':t.owner==='contested'?'Contested':"G.P.T.'s land";h+=`<div class="rule"></div><div class="tw-sel"><b>${esc(t.name)}</b><br>${o}${NLH.on?` \u00b7 ${Math.round(Math.hypot(t.x-P.x,t.z-P.z))} m away`:''}</div>`}
     if(vis)h+=`<div class="rule"></div><p class="note">You are fighting in the war of <b>${esc(c.name)}</b>. Your own party, ${esc(r.name)}, is untouched.</p><button class="btn pri" id="twJoin">Join this party</button>`;
     else{const ms=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last);h+=`<div class="rule"></div><div class="tw-k">Members</div>`+ms.map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?(NLH.on?'in the Northlands':'in Kindlewick'):online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('')}

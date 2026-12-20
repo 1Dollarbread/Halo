@@ -25,7 +25,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
-  doExit(){Party.tripEnd();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
+  doExit(){Party.tripEnd();Burn.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
     this.on=false;NLH.on=false;for(const o of this.kw)o.visible=o.userData.nlVis!==false;
     if(this.stash){W_.chimneys.length=0;W_.chimneys.push(...this.stash.chim);W_.flames.length=0;W_.flames.push(...this.stash.flames);NPCS.forEach((n,i)=>n.hide=this.stash.hide[i]);DUM.forEach((d,i)=>d.root.visible=this.stash.dum[i]);this.stash=null}
     if(this.water)this.water.visible=false;if(this.spire)this.spire.visible=false;
@@ -34,6 +34,8 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   h(x,z){const c=this.ch.get(this.key(Math.floor(x/this.CH),Math.floor(z/this.CH)));if(c&&c.hg){const n=this.CH/this.RES,N=n+1,fx=clamp((x-c.x0)/this.RES,0,n-1e-4),fz=clamp((z-c.z0)/this.RES,0,n-1e-4),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=c.hg,a=g[j*N+i],b=g[j*N+i+1],cc=g[(j+1)*N+i],d=g[(j+1)*N+i+1];
       return u>=v?a+(b-a)*u+(d-b)*v:a+(cc-a)*v+(d-cc)*u}return this.W?this.W.h(x,z):0},
   key:(i,j)=>i+','+j,
+  // throw a square away and build it again (a village in it changed: caught fire, burned out, was saved)
+  rebuild(c){const{i,j,k}=c;if(!this.ch.has(k))return;this.unload(k,false);this.build(i,j)},
   // ---------- streaming ----------
   stream(sync){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),W=this.W,R=this.R,need=[];
     for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(i*this.CH>W.X1+this.CH||(i+1)*this.CH<W.X0-this.CH||j*this.CH>W.Z1+this.CH||(j+1)*this.CH<W.Z0-this.CH)continue;const d=(i-ci)*(i-ci)+(j-cj)*(j-cj);if(d>R*R+1)continue;const k=this.key(i,j);if(!this.ch.has(k))need.push([d,i,j,k])}
@@ -41,7 +43,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const t0=performance.now();for(const[d,i,j]of need){if(!sync&&performance.now()-t0>7)break;if(sync&&d>2)break;this.build(i,j)}
     for(const[k,c]of this.ch){const d=Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj));if(d>R+1)this.unload(k,false)}},
   build(i,j){const W=this.W,CH=this.CH,RES=this.RES,n=CH/RES,N=n+1,x0=i*CH,z0=j*CH,k=this.key(i,j),R=W.chunkRng(i,j,1);
-    const c={i,j,x0,z0,k,meshes:[],obs:[],box:[],chim:[],flames:[],foes:[],hg:null};this.ch.set(k,c);
+    const c={i,j,x0,z0,k,meshes:[],obs:[],box:[],chim:[],flames:[],foes:[],hg:null,bodies:[],crows:[],bst:new Map()};this.ch.set(k,c);
     // heights
     const hg=new Float32Array(N*N);for(let b=0;b<N;b++)for(let a=0;a<N;a++)hg[b*N+a]=W.h(x0+a*RES,z0+b*RES);
     // ground: two triangles a square, coloured by biome, slope, road and who holds the land
@@ -58,11 +60,12 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     // dressing, built with Kindlewick's own pieces into this square's batches
     const keep=nlBorrow();try{
       for(const s of W.sites)if(s.x>=x0&&s.x<x0+CH&&s.z>=z0&&s.z<z0+CH)nlSite(s,W,c);
-      nlFlora(c,W,R)}finally{nlReturn(keep,c)}
+      nlFlora(c,W,R);nlWrecks(c,W)}finally{nlReturn(keep,c)}
     c.spawned=false;c.mine=false;
     return c},
   unload(k,all){const c=this.ch.get(k);if(!c)return;for(const m of c.meshes){scene.remove(m);m.geometry.dispose()}
     for(const ch of c.chim){const i=W_.chimneys.indexOf(ch);if(i>=0)W_.chimneys.splice(i,1)}
+    for(const f of c.flames){const i=W_.flames.indexOf(f);if(i>=0)W_.flames.splice(i,1)}
     for(const f of FOES.slice())if(!f.remote&&f.chunk===k&&(all||f.dead||!(f.state==='fight'||f.state==='alert'||f.state==='flee')||NLNet.nearest(f.x,f.z)>60))f.dispose();
     this.ch.delete(k)},
   near(x,z){const out=[],ci=Math.floor(x/this.CH),cj=Math.floor(z/this.CH);for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){const c=this.ch.get(this.key(i,j));if(c)out.push(c)}return out},
@@ -79,14 +82,15 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- combat glue ----------
   targets(L){for(const f of FOES)if(!f.dead&&Math.hypot(f.x-P.x,f.z-P.z)<32)L.push({t:'f',o:f,x:f.x,z:f.z,rad:f.rad,y:1.2*(f.D.scale||1)})},
   diagnose(x,z){let n=0;for(const f of FOES)if(!f.dead&&Math.hypot(f.x-x,f.z-z)<16){f.diag=10;n++}callout(n?`Weak points revealed on ${n} ${n===1?'enemy':'enemies'}`:'No one hostile nearby');Snd.cure();return true},
-  onKill(f,pay){if(pay&&Party.trip)Party.trip.kills++;if(pay){const r=Math.round(f.D.xp*(1+f.lvl));save.remedy+=r;popNum(f.x,f.y+2.4,f.z,'+'+r+' remedy','')}
-    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);if(pay&&gl.lead&&Party.trip)Party.trip.squads++;if(pay)callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
+  onKill(f,pay){if(pay&&Party.trip)Party.trip.kills++;if(pay)gainXP(f.D.xp*(1+f.lvl),f.x,f.y+2.4,f.z);
+    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);if(gl.crew!=null)Burn.crewBeaten(gl.crew);if(pay&&gl.lead&&Party.trip)Party.trip.squads++;if(pay)callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
   dropItem(t,d,x,z){const g=wpnMesh(t);g.rotation.set(0,Math.random()*TAU,Math.PI/2);g.scale.setScalar(1.15);const holder=new THREE.Group();holder.add(g);holder.position.set(x,H(x,z)+.18,z);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.6,1.2,.6),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));halo.scale.setScalar(1.3);halo.position.y=.25;holder.add(halo);
     scene.add(holder);this.items.push({t,d:Math.max(1,Math.round(d)),x,z,g:holder,born:performance.now()})},
   // ---------- prompts ----------
   prompt(K){const W=this.W;if(!W)return null;let best=null,bd=2.2;for(const it of this.items){const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} ${esc(w.n)} <small>${best.d} / ${w.dur}</small>`,fn:()=>this.pick(best)}}
+    for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
     const hm=W.sites.find(s=>s.k==='home');if(hm&&Math.hypot(P.x-hm.x-9,P.z-hm.z+4)<3.4)return{t:`<kbd>${K}</kbd>Climb the Watchtower`,fn:()=>{Tower.open();if(Net.mode==='solo')G.paused=true}};
     return null},
@@ -100,7 +104,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     updateFoes(dt,time);NLNet.update(dt);
     for(const it of this.items){it.g.children[0].rotation.y+=rdt*.8;it.g.position.y=H(it.x,it.z)+.2+Math.sin(time*2+it.x)*.06}
     if(this.items.length>40){const o=this.items.shift();scene.remove(o.g)}
-    for(const f of W_.flames)if(Math.random()<.6&&(f.x-P.x)**2+(f.z-P.z)**2<3600)emit(f.x,f.y,f.z,{n:1,c:[3.2,1.3,.4],sp:.25,up:1.1,grav:1.4,life:.9,size:.13,spread:.25});
+    for(const f of W_.flames)if(Math.random()<.6&&(f.x-P.x)**2+(f.z-P.z)**2<6400)emit(f.x,f.y,f.z,{n:1,c:[3.2,1.3,.4],sp:.3,up:1.6,grav:1.4,life:1,size:.2,spread:.35});
     if(G.mode==='play'){const a=this.area();if(a!==this.lastArea){this.lastArea=a;showArea(a,true)}}},
   population(){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),own=()=>FOES.filter(f=>!f.dead&&!f.remote).length,alive=own();
     for(const f of FOES.slice()){if(f.dead||f.remote)continue;const d=NLNet.nearest(f.x,f.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
@@ -122,11 +126,28 @@ function nlFlora(c,W,R){const CH=NL.CH,x0=c.x0,z0=c.z0;
   const target=Math.round(dens[b0]*clamp(.35+patch*2.2,0,1.6));
   while(n<target&&tries<target*5){tries++;const x=x0+R()*CH,z=z0+R()*CH;if(W.roadDist(x,z)<5)continue;if(W.siteAt(x,z,6))continue;const h=W.h(x,z);if(h<W.WATER+.3)continue;
     const bio=W.biome(x,z),k=R(),s=.85+R()*.5;
-    if(bio==='orchard'){k<.72?oak(x,z,s,R):birch(x,z,s,R)}else if(bio==='heath'){k<.45?oak(x,z,s,R,['#8f8a3a','#a4782e','#6f7a36']):k<.8?birch(x,z,s,R):pine(x,z,s*1.1,R)}
-    else if(bio==='marsh'){k<.7?birch(x,z,s*.9,R):bush(x,z,.9+R()*.5,R)}else if(bio==='mount'){k<.75?pine(x,z,s*1.15,R):rock(x,z,.6+R()*1.2,R)}else{k<.55?pine(x,z,s*.9,R):rock(x,z,.5+R()*1.4,R)}
+    // each tree draws from its own random stream, so felling one (the Herald of Hunger's work) moves nothing else
+    const TR=W.chunkRng(Math.round(x*8),Math.round(z*8),3),fell=Burn.felled(x,z),T=(f,sc,...a)=>fell?stump(x,z,sc,TR):f(x,z,sc,TR,...a);
+    if(bio==='orchard'){k<.72?T(oak,s):T(birch,s)}else if(bio==='heath'){k<.45?T(oak,s,['#8f8a3a','#a4782e','#6f7a36']):k<.8?T(birch,s):T(pine,s*1.1)}
+    else if(bio==='marsh'){k<.7?T(birch,s*.9):bush(x,z,.9+TR()*.5,TR)}else if(bio==='mount'){k<.75?T(pine,s*1.15):rock(x,z,.6+TR()*1.2,TR)}else{k<.55?T(pine,s*.9):rock(x,z,.5+TR()*1.4,TR)}
     n++}
   for(let i=0,m=0;i<20&&m<(b0==='mount'||b0==='tundra'?7:3);i++){const x=x0+R()*CH,z=z0+R()*CH;if(W.roadDist(x,z)<4||W.siteAt(x,z,4))continue;rock(x,z,.3+R()*R()*1.4,R);m++}
   for(let i=0,m=0;i<20&&m<(b0==='orchard'||b0==='heath'?5:2);i++){const x=x0+R()*CH,z=z0+R()*CH;if(W.roadDist(x,z)<3||W.siteAt(x,z,3))continue;bush(x,z,.7+R()*.5,R);m++}}
+// G.P.T.'s roads fill with wrecks as the hours pass: each square on his side gets one at its own hour
+function nlWrecks(c,W){const CH=NL.CH,t=W.terrAt(c.x0+CH/2,c.z0+CH/2);if(t.owner==='party')return;const R=W.chunkRng(c.i,c.j,91);if(R()>=Burn.hours()/60)return;
+  for(let k=0;k<40;k++){const x=c.x0+4+R()*(CH-8),z=c.z0+4+R()*(CH-8);if(W.roadDist(x,z)>2.5||W.siteAt(x,z,5))continue;const r=R()*TAU,wx=x+Math.cos(r)*3.2,wz=z-Math.sin(r)*3.2;wreckCart(wx,wz,r,R);
+    const nb=Math.floor(R()*3);for(let i=0;i<nb;i++){const a=R()*TAU,bx=wx+Math.sin(a)*(2.2+R()),bz=wz+Math.cos(a)*(2.2+R());nlBody(c,`r${c.k}-${i}`,bx,bz,R()*TAU,R()<.5?'face':'arrows',Math.floor(R()*1e4),R)}return}}
+// one of the fallen (or their grave, once buried)
+function nlBody(c,id,x,z,r,kind,e,R){const buried=save.nl.buried.includes(id),m=buried?graveMesh(x,z,r):bodyMesh(x,z,r,kind,R);scene.add(m);c.meshes.push(m);if(!buried)c.bodies.push({id,x,z,r,m,e,chunk:c.k})}
+// a house on fire: flames along the roof slopes, scorched walls, thick smoke and a glow in every window
+function burnHouse(hx,hz,ry,o,R){const K=kit(BW,hx,hz,ry),jt=o.two?.28:0,rw=o.w+jt*2,rd=o.d+jt*2,yC=.3+(o.h1||2.7)+(o.two?2.3:0),rise=rd*.55;
+  // the roof runs along x and falls toward the front and back, so a point's height depends on its distance from the ridge
+  const roofY=pz=>yC+rise*(1-Math.min(1,Math.abs(pz)/(rd/2)));
+  for(let k=0;k<6;k++){const px=(R()-.5)*rw*.85,pz=(R()-.5)*rd*.9,py=roofY(pz)+.1,s=.55+R()*.4;
+    K.add(cone(s,1.4+R()*1.2,5),HC(3.6,1.25,.25),{p:[px,py+.6,pz]},BG);K.add(cone(s*.55,.9+R()*.6,5),HC(4.4,2.6,.8),{p:[px,py+.45,pz]},BG);
+    W_.flames.push(K.wp(px,py+.4,pz));W_.flames.push(K.wp(px,py+.9,pz));const p=K.wp(px,py+1.6,pz);W_.chimneys.push({x:p.x,y:p.y,z:p.z,rate:1})}
+  for(const sz of[-1,1])K.add(box(o.w*.9,1.2,.05),'#2a211c',{p:[0,.9,sz*(o.d/2+.03)],v:.15});
+  for(let k=0;k<2;k++){const px=(R()-.5)*o.w,pz=(R()<.5?-1:1)*(o.d/2+.7);K.add(cone(.45,1.2,5),HC(3.4,1.1,.25),{p:[px,.6,pz]},BG);W_.flames.push(K.wp(px,.5,pz))}}
 // one built site: a village, a camp, a ruin, a Waystone...
 function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
   // the Watchtower at the Warden Camp: four posts, a platform, a peaked roof and a ladder
@@ -138,10 +159,19 @@ function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
   const tent=(tx,tz,ry,col)=>{const K=kit(BW,tx,tz,ry);K.add(cone(1.5,2.2,4),col,{p:[0,1.1,0],r:[0,Math.PI/4,0],j:.05,v:.08});K.add(box(.6,1.1,.05),'#2a2420',{p:[0,.55,1.06]});K.circ(0,0,1.3)};
   const fire=(fx,fz)=>{const K=kit(BW,fx,fz,0);for(let i=0;i<7;i++){const a=i/7*TAU;K.add(dod(.18),PAL.stone,{p:[Math.sin(a)*.5,.06,Math.cos(a)*.5],j:.04})}K.add(ico(.22,0),HC(3,1.3,.4),{p:[0,.25,0]},BG);W_.flames.push(K.wp(0,.4,0))};
   const banner=(bx,bz)=>{const K=kit(BW,bx,bz,R()*TAU);K.add(cyl(.06,.07,4,6),PAL.timber,{p:[0,2,0]});K.add(box(.9,1.4,.04),'#eae5d8',{p:[.48,3.1,0],v:.04});K.add(box(.5,.08,.05),'#1b1a1d',{p:[.48,3.1,.03]});K.circ(0,0,.2)};
-  if(s.k==='village'){const n=3+Math.floor(R()*4),roofs=['thatch','slate','shingle','tile'];
-    for(let i=0;i<n;i++){const a=i/n*TAU+R()*.4,r=11+R()*9,hx=x+Math.sin(a)*r,hz=z+Math.cos(a)*r;
-      cottage(`nl${s.id}_${i}`,hx,hz,face(hx,hz,x,z),{seed:s.id*97+i*13,w:5+R()*1.4,d:4.2+R()*.8,two:R()<.25,roof:roofs[Math.floor(R()*4)],wf:[1.4],chim:R()<.5?1:-1,fl:R()<.6,smoke:.4})}
-    const K=kit(BW,x,z,0);K.add(cyl(1,1.1,.8,10),PAL.stone,{p:[0,.4,0],j:.04});K.add(cyl(.85,.85,.1,10),'#2d3a40',{p:[0,.78,0]});K.circ(0,0,1.15);lampPost(x+3,z+2,0)}
+  if(s.k==='village'){const n=3+Math.floor(R()*4),roofs=['thatch','slate','shingle','tile'],st=Burn.state(s),RR=W.chunkRng(s.id,7,13),lived=st==='safe'||st==='untouched'||st==='saved';c.bst.set(s.id,st);
+    for(let i=0;i<n;i++){const a=i/n*TAU+R()*.4,r=11+R()*9,hx=x+Math.sin(a)*r,hz=z+Math.cos(a)*r,ry=face(hx,hz,x,z);
+      const o={seed:s.id*97+i*13,w:5+R()*1.4,d:4.2+R()*.8,two:R()<.25,roof:roofs[Math.floor(R()*4)],wf:[1.4],chim:R()<.5?1:-1,fl:R()<.6,smoke:lived?.4:0};
+      if(st==='ash')ruinHouse(hx,hz,ry,RR,o.w,o.d);else{cottage(`nl${s.id}_${i}`,hx,hz,ry,o);if(st==='burning')burnHouse(hx,hz,ry,o,RR)}}
+    const K=kit(BW,x,z,0);K.add(cyl(1,1.1,.8,10),PAL.stone,{p:[0,.4,0],j:.04});K.add(cyl(.85,.85,.1,10),'#2d3a40',{p:[0,.78,0]});K.circ(0,0,1.15);
+    if(st!=='ash')lampPost(x+3,z+2,0);
+    // ash: the fallen, graves for those already buried, and crows
+    if(st==='ash'){const nb=3+Math.floor(RR()*4),kinds=['laid','face','burnt','arrows'];
+      for(let i=0;i<nb;i++){const a=RR()*TAU,r=i%2?4+RR()*4:22+RR()*5,bx=x+Math.sin(a)*r,bz=z+Math.cos(a)*r,br=RR()*TAU,kind=RR()<.08?'squirrels':kinds[Math.floor(RR()*4)],id=`v${s.id}-${i}`,e=Math.floor(RR()*1e4);
+        nlBody(c,id,bx,bz,br,kind,e,RR)}
+      for(let i=0;i<5;i++){const m=crowMesh();scene.add(m);c.meshes.push(m);c.crows.push({m,a:RR()*TAU,sp:(.35+RR()*.3)*(RR()<.5?1:-1),r:6+RR()*10,cx:x,cz:z,y:H(x,z)+9+RR()*6})}}
+    // saved: a Warden pennant by the well
+    if(st==='saved'){const B=kit(BW,x-2.5,z+2,0);B.add(cyl(.06,.07,4.2,6),PAL.timber,{p:[0,2.1,0]});B.add(box(1,1.3,.04),'#c9a45c',{p:[.52,3.4,0],v:.04});B.add(box(.12,.6,.05),'#7d2c2a',{p:[.52,3.4,.03]});B.circ(0,0,.2)}}
   else if(s.k==='camp'||s.k==='stronghold'){const n=s.k==='stronghold'?6:3;for(let i=0;i<n;i++){const a=i/n*TAU+R(),r=6+R()*5;tent(x+Math.sin(a)*r,z+Math.cos(a)*r,face(x+Math.sin(a)*r,z+Math.cos(a)*r,x,z),'#d8d2c4')}fire(x,z);banner(x+3,z-2);
     if(s.k==='stronghold'){for(let i=0;i<34;i++){const a=i/34*TAU;if(Math.abs(angD(a,0))<.25)continue;const px=x+Math.sin(a)*s.r*.75,pz=z+Math.cos(a)*s.r*.75,K=kit(BW,px,pz,a);K.add(rodGeo([0,-.5,0],[0,4.2,0],.32,.3,6),PAL.log,{v:.08});K.add(cone(.3,.6,6),PAL.log,{p:[0,4.5,0]});K.circ(0,0,.38)}
       for(let i=0;i<4;i++)banner(x+Math.sin(i*1.57)*9,z+Math.cos(i*1.57)*9)}}
@@ -165,7 +195,11 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
   for(const s of W.sites){if(!(s.x>=c.x0&&s.x<c.x0+CH&&s.z>=c.z0&&s.z<c.z0+CH))continue;
     if(s.k==='camp'||s.k==='depot'||s.k==='watchpost')grp(()=>spawnSquad(s.x+4,s.z+4,lvl,R));
     if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z,lvl+.2,R,6));grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
-    if(s.k==='village'&&terr.owner!=='party'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}}
+    if(s.k==='village'&&terr.owner!=='party'){const st=Burn.state(s);
+      if(st==='untouched'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
+      else if(st==='threatened'){grp(()=>spawnSquad(s.x+24,s.z-16,lvl,R,3));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
+      else if(st==='burning')grp(()=>{const q=spawnCrew(s.x+4,s.z+4,lvl,R);q.crew=s.id;return q});
+      else if(st==='ash'&&R()<.6)grp(()=>spawnPack('bandit',s.x+6,s.z+5,lvl,2+Math.floor(R()*2),R))}}
   const own=terr.owner,pSquad=own==='gpt'?.16+lvl*.2:own==='contested'?.12:.03;
   if(R()<pSquad){const p=spot();if(p)grp(()=>spawnSquad(p[0],p[1],lvl,R))}
   if((bio==='orchard'||bio==='heath'||bio==='tundra'||bio==='mount')&&R()<.1){const p=spot();if(p)grp(()=>spawnPack('wolf',p[0],p[1],lvl,2+Math.floor(R()*3),R))}

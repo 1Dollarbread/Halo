@@ -15,7 +15,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p9h.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
@@ -24,6 +24,7 @@ source/
     p9e  the Northlands in co-op: one shared world per session, each Warden runs the enemies nearest them
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
     p9g  the Watchtower war map, the party screen and the "while you were away" card
+    p9h  the burning world: villages burning on the clock, crews to beat, the fallen, crows, smoke, felled woods, wrecks
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -73,4 +74,15 @@ Sharing parties online (optional, free)
      then run  python3 build.py  and commit. These values are meant to be public; the rules are
      what protect the data. If Firebase can't be reached, the game quietly uses the local copy.
   The free plan allows 20,000 writes a day; even a busy evening for a party of 8 uses about a thousand.
+
+The burning world and XP (Stage 2)
+  Every village on G.P.T.'s side of the front burns at its own hour of the 50-hour clock, worked
+  out from the world seed: soonest near the front, last near the spire. Three hours before, Yesman
+  scouts circle it. Then a torch crew sets it alight and the party has 45 minutes of clock to beat
+  the crew: do it and the village is saved for the whole party, for good. Otherwise it turns to ash:
+  burnt shells, crows, and the fallen, who can be buried (E) for XP and whatever they carried.
+  The Herald of Hunger fells the woods around his stronghold wider every hour, and wrecks gather on
+  G.P.T.'s roads. The Watchtower shows what is burning, what is next and what is lost.
+  Remedy is gone: everything you do gives XP, and each level opens a screen to choose what to raise.
+  Old saves turn unspent remedy into XP. The Triage Lantern is now for resting, healing and respawning.
 

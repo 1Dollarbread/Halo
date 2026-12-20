@@ -5,7 +5,8 @@ let pr=null;
 const P={x:SPAWN.x,z:SPAWN.z,y:0,r:Math.PI,vx:0,vz:0,hp:100,st:100,fp:60,tonic:4,act:'idle',actT:0,combo:0,comboT:0,buf:null,bufT:0,hitDone:false,actDone:false,stDelay:0,lock:null,sp:0,chip:100,bleed:0,revT:0,revHold:0,revTarget:null,hitIds:new Map(),seat:.5,stepT:0,rollDir:0,hitSeq:0,hits:[]};
 function stats(){const a=save.attrs,m=raceMod(),dm=m.dmg||1;return{hp:Math.round((100+a.vit*14+(m.hp||0))*(m.hpMul||1)),st:Math.round((100+a.end*9)*(m.stMul||1)),fp:60+a.ins*10,light:(20+a.pre*3)*dm,heavy:(46+a.pre*6.5)*dm}}
 const maxTonic=()=>4+(raceMod().tonicExtra||0);
-const lvlCost=()=>Math.round(220*Math.pow(1.13,save.level-1));
+// XP for the next level (the same curve the old remedy costs used); about level 40 is the cap
+const LVL_MAX=40,xpNeed=l=>Math.round(220*Math.pow(1.13,(l||save.level)-1));
 const remotes=new Map();
 const diagPulse={t:-1,x:0,z:0};
 
@@ -204,8 +205,8 @@ const TUT_AFTER={
   lock:()=>bark('constance','Now the quintain. It does not miss and it does not tire. Roll through its arm, not away from it.',5.5),
   roll:()=>{P.tonic=Math.max(P.tonic,1);bark('constance','You took a knock or two. A Warden who will not tend themself tends no one. Drink.',5)},
   tonic:()=>bark('constance','Last lesson. The fevered dummy hides its sickness. Diagnose it, then strike what you find.',5.5),
-  diag:()=>{if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300;persist();popNum(P.x,P.y+2.5,P.z,'+300 remedy','big');Snd.cure()}
-    setTimeout(()=>Dlg.open(npcById('constance'),["There. You saw it before it could fool you. That is the whole of the work.","Take this remedy. Spend it at the Triage Lantern in the square; the light grows with the one who carries it.","Rest there, then go to Captain Isolde at the north gate. She has waited for a Warden longer than she will admit."],null,true),900)},
+  diag:()=>{if(!save.ch1.reward){save.ch1.reward=true;gainXP(300);popNum(P.x,P.y+2.5,P.z,'+300 XP','big');Snd.cure()}
+    setTimeout(()=>Dlg.open(npcById('constance'),["There. You saw it before it could fool you. That is the whole of the work.","Feel that? Every wound you close, every life you keep, makes you more than you were. When it gathers, choose what to grow.","Rest at the Triage Lantern in the square, then go to Captain Isolde at the north gate. She has waited for a Warden longer than she will admit."],null,true),900)},
   rest:()=>bark('constance','Captain Isolde is at the sealed north gate. Go on, Warden.',4.5),
   report:()=>{if(!save.spinGift){save.spinGift=true;save.spins=(save.spins|0)+3;persist();G.spinsEarned=true;setTimeout(()=>toast('Three race spins earned. Use them from Wardrobe and race on the title screen.'),5200)}}};
 function talkTo(n){const k=Tut.s.k;
@@ -218,7 +219,7 @@ function talkTo(n){const k=Tut.s.k;
     if(k==='done')return Dlg.open(n,["The gate holds. When the Keepers give the word, I will send for you."])}
   const sets=TALK[n.id];if(!sets)return;const L=sets[n.lineI%sets.length];n.lineI++;Dlg.open(n,L)}
 function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance.now()-G.stats.t0)/1000),mm=s=>Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s';
-  $('doneStats').innerHTML=[[mm(secs),'Time in the trial'],[G.stats.hits,'Strikes landed'],[G.stats.dodges,'Clean rolls'],[G.stats.deaths,'Collapses'],[save.remedy,'Remedy carried']].map(([v,l])=>`<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('');
+  $('doneStats').innerHTML=[[mm(secs),'Time in the trial'],[G.stats.hits,'Strikes landed'],[G.stats.dodges,'Clean rolls'],[G.stats.deaths,'Collapses'],[save.level,'Level reached']].map(([v,l])=>`<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('');
   $('doneNote').textContent=G.spinsEarned?'Three race spins earned. Use them from Wardrobe and race on the title screen.':'';G.spinsEarned=false;G.doneSecs=secs;show('doneWrap',true);releasePointer();Snd.cure()}
 
 /* ===================== combat, damage, death ===================== */
@@ -317,6 +318,16 @@ function openLantern(){const S=stats();P.hp=S.hp;P.fp=S.fp;P.st=S.st;P.tonic=max
   P.r=face(P.x,P.z,LANTERN.x,LANTERN.z);emit(LANTERN.x,H(LANTERN.x,LANTERN.z)+3.2,LANTERN.z,{n:40,c:[3,1.4,.6],sp:2,up:2,life:1.4,size:.28,grav:1});
   renderLantern();show('lanternWrap',true);releasePointer();G.paused=Net.mode==='solo';Tut.inc('rest')}
 function closeLantern(){show('lanternWrap',false);if(P.act==='rest'){P.act='idle';P.actT=0}G.paused=false}
-function renderLantern(){$('lvlN').textContent=save.level;$('lanRem').textContent=save.remedy;$('lvlCost').textContent=lvlCost();const can=save.remedy>=lvlCost();
-  $('attrList').innerHTML=ATTRS.map(a=>`<div class="attr"><div><b>${a.n}</b><small>${a.d}</small></div><span>${10+save.attrs[a.k]}</span><button class="plus" data-a="${a.k}" ${can?'':'disabled'} aria-label="Raise ${a.n}">+</button></div>`).join('')}
-$('attrList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=lvlCost();if(save.remedy<c)return;save.remedy-=c;save.attrs[b.dataset.a]++;save.level++;persist();const S=stats();P.hp=S.hp;P.fp=S.fp;P.st=S.st;Snd.cure();renderLantern()});
+function renderLantern(){$('lvlN').textContent=save.level;$('lanRem').textContent=`${save.xp|0} / ${xpNeed(save.level+(save.pts|0))}`;
+  $('attrList').innerHTML=ATTRS.map(a=>`<div class="attr"><div><b>${a.n}</b><small>${a.d}</small></div><span>${10+save.attrs[a.k]}</span></div>`).join('');show('lanGrow',(save.pts|0)>0)}
+/* ---------- XP and the level-up screen ----------
+   XP comes from fights, rescues, the fallen buried and villages saved. Each time it fills, a screen asks which
+   attribute to raise. Unchosen levels wait (the screen comes back when nothing else is open). */
+function gainXP(n,x,y,z){n=Math.round(n);if(!(n>0))return;save.xp=(save.xp|0)+n;if(x!=null)popNum(x,y,z,'+'+n+' XP','');
+  while(save.level+(save.pts|0)<LVL_MAX&&save.xp>=xpNeed(save.level+(save.pts|0))){save.xp-=xpNeed(save.level+(save.pts|0));save.pts=(save.pts|0)+1}persist()}
+function openLevelUp(){if(!((save.pts|0)>0))return;G.lvlOpen=true;renderLevelUp();show('lvlWrap',true);releasePointer();if(Net.mode==='solo')G.paused=true;Snd.bell()}
+function renderLevelUp(){$('luN').textContent=save.level+1;$('luMore').textContent=save.pts>1?`${save.pts} levels to choose`:'';
+  $('luList').innerHTML=ATTRS.map(a=>`<button class="luB" data-a="${a.k}"><b>${a.n}</b><small>${a.d}</small><span>${10+save.attrs[a.k]} → ${11+save.attrs[a.k]}</span></button>`).join('')}
+$('luList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!((save.pts|0)>0))return;save.attrs[b.dataset.a]++;save.level++;save.pts--;persist();
+  const S=stats();P.hp=S.hp;P.fp=S.fp;P.st=S.st;Snd.cure();emit(P.x,P.y+1,P.z,{n:30,c:[3,2,.8],sp:2.5,up:2,life:1,size:.16,grav:1});
+  if(save.pts>0)renderLevelUp();else{show('lvlWrap',false);G.lvlOpen=false;if(Net.mode==='solo'&&!anyPanel())G.paused=false;canvas.focus()}if(!$('lanternWrap').classList.contains('hidden'))renderLantern()});

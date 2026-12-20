@@ -66,7 +66,8 @@ function updateHUD(){
   const S=stats(),bw=b=>Math.min(Math.max(180,innerWidth*.62),b);
   $('hpBar').style.width=bw(150+S.hp*1.3)+'px';$('fpBar').style.width=bw(110+S.fp*1.4)+'px';$('stBar').style.width=bw(120+S.st*1.3)+'px';
   $('hpFill').style.transform=`scaleX(${clamp(P.hp/S.hp,0,1)})`;$('hpChip').style.transform=`scaleX(${clamp(P.chip/S.hp,0,1)})`;$('fpFill').style.transform=`scaleX(${clamp(P.fp/S.fp,0,1)})`;$('stFill').style.transform=`scaleX(${clamp(P.st/S.st,0,1)})`;
-  const tn=String(P.tonic),rn=String(save.remedy);if($('tonicN').textContent!==tn)$('tonicN').textContent=tn;if($('remN').textContent!==rn)$('remN').textContent=rn;
+  const tn=String(P.tonic),rn='Lv '+save.level+((save.pts|0)>0?' +':'');if($('tonicN').textContent!==tn)$('tonicN').textContent=tn;if($('remN').textContent!==rn)$('remN').textContent=rn;
+  $('xpFill').style.transform=`scaleX(${clamp((save.xp|0)/xpNeed(save.level+(save.pts|0)),0,1)})`;
   const lock=P.lock&&validLock();if(lock){_v.set(lock.x,H(lock.x,lock.z)+P.lock.y*.85,lock.z).project(camera);const r=$('reticle');r.style.left=((_v.x*.5+.5)*innerWidth)+'px';r.style.top=((-_v.y*.5+.5)*innerHeight)+'px'}
   const low=P.hp/S.hp<.3&&P.act!=='dead';if(low!==G.lowHp){G.lowHp=low;$('vig').style.opacity=low?.45:0}
   let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}${NLNet.same(a)?'':a.w===1?' \u00b7 north':' \u00b7 village'}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
@@ -114,7 +115,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -154,12 +155,12 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
 function show(id,on){$(id).classList.toggle('hidden',!on)}
 function togglePause(){if(G.mode!=='play')return;const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
 $('pResume').onclick=()=>togglePause();
-$('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300}Tut.set(TI.done);toast('Trial skipped.')};
+$('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
 $('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=true};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
-$('lanClose').onclick=()=>closeLantern();
+$('lanClose').onclick=()=>closeLantern();$('lanGrow').onclick=()=>{closeLantern();openLevelUp()};
 $('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};
 $('mWard').onclick=()=>{Snd.init();Creator.open('title')};
 $('mPrologue').onclick=()=>{Snd.init();netLeave();Net.lobby=false;Intro.start()};
@@ -207,7 +208,7 @@ function startGame(kind,wake){
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
   setTimeout(()=>{if(G.mode==='play')awayCard()},kind==='coop'?4000:900);
   canvas.focus()}
-function toTitle(){if(Tower.on)Tower.close();show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
 function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',NL.canEnter());if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
@@ -292,7 +293,9 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Tower.tick()}
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Tower.tick();
+    // a level waiting to be chosen opens its screen as soon as nothing else is in the way
+    if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}

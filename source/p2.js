@@ -57,9 +57,12 @@ function polyDist(x,z,L){let m=1e9;for(let i=0;i<L.length-1;i++){const d=segDist
 const SAVE_KEY='hallowed-ward.save.v1';
 const QUAL_DEF=(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560)?0:1;
 const defCh1=()=>({tut:0,intro:false,reward:false,done:false,hits:0,dodges:0,t0:0});
-const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1(),nl:{seed:0,inv:[],cur:0,given:0,visits:0}});
+const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,xp:0,pts:0,xpv:1,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1(),nl:{seed:0,inv:[],cur:0,given:0,visits:0,buried:[]}});
 let save=defSave();
-function mergeSave(s){const d=defSave();Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{}),nl:Object.assign(d.nl,s.nl&&typeof s.nl==='object'?s.nl:{})});if(!Array.isArray(d.nl.inv))d.nl.inv=[];delete d.ch2;return d}
+function mergeSave(s){const d=defSave();Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{}),nl:Object.assign(d.nl,s.nl&&typeof s.nl==='object'?s.nl:{})});if(!Array.isArray(d.nl.inv))d.nl.inv=[];if(!Array.isArray(d.nl.buried))d.nl.buried=[];delete d.ch2;
+  // remedy became XP: an old save's unspent remedy is turned into XP, and any levels it fills wait to be chosen
+  if(!s.xpv){d.xp=(+d.xp||0)+(+d.remedy||0);d.remedy=0;d.xpv=1}d.xp=Math.max(0,+d.xp||0);d.pts=Math.max(0,d.pts|0);
+  while(d.level+d.pts<40&&d.xp>=Math.round(220*Math.pow(1.13,d.level+d.pts-1))){d.xp-=Math.round(220*Math.pow(1.13,d.level+d.pts-1));d.pts++}return d}
 function loadSave(extra){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object')save=mergeSave(s)}catch(e){}
   if(extra&&extra.save&&typeof extra.save==='object'){try{save=mergeSave(extra.save)}catch(e){}}

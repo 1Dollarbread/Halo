@@ -15,6 +15,7 @@
 
 .clock{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);font:600 14px Cinzel,serif;letter-spacing:.08em;color:#d9cba8;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;opacity:.8}
 .clock.run{color:#ffd27a;opacity:1}.clock.out{color:#ff9a7a}
+@media (orientation:portrait) and (max-width:640px){.clock{left:auto;right:calc(14px + var(--sar));transform:none;top:calc(96px + var(--sat));font-size:13px}}
 .panel.tower{width:min(1060px,100%)}
 .tw-body{display:flex;gap:16px;min-height:0}
 .tw-mapbox{position:relative;flex:1 1 auto;min-width:0;aspect-ratio:1/1;max-height:min(68vh,640px);background:#120e0b;border:1px solid rgba(201,164,92,.35)}
@@ -26,9 +27,14 @@
 .tw-h{font:600 18px Cinzel,serif;color:#f3e6c8}.tw-clock{font:700 34px/1.1 Cinzel,serif;color:#f0b27a;margin:4px 0}.tw-clock.out{color:#ff9a7a}
 .tw-k{font:600 12px Cinzel,serif;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin:6px 0}
 .tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
-.tw-l{font-size:14px;padding:3px 0}.tw-sel{font-size:15px}
+.tw-l{font-size:14px;padding:3px 0}.tw-fire span{color:#ff9a6a}.tw-sel{font-size:15px}
 @media (max-height:520px) and (orientation:landscape){.panel.tower h2,.tower .hint{display:none}.tw-mapbox,.tw-side{max-height:calc(100vh - 140px)}.tw-side{flex-basis:240px}}
 @media (max-width:760px),(orientation:portrait){.tw-body{flex-direction:column}.tw-mapbox{width:100%;max-height:none;flex:none}.tw-side{flex:none;max-height:none}}
+.xpb{width:180px;height:3px;margin:4px 0 0 2px;background:rgba(0,0,0,.45)}.xpb i{display:block;height:100%;background:linear-gradient(90deg,#c9a45c,#ffe0a0);transform-origin:0 50%;transform:scaleX(0);transition:transform .4s}
+.luList{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.luB{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--ink);background:rgba(201,164,92,.08);border:1.5px solid rgba(201,164,92,.45);font:inherit}
+.luB:hover,.luB:focus-visible{background:rgba(201,164,92,.2);border-color:#f0b27a}.luB b{font:600 18px Cinzel,serif;color:#f3e6c8}.luB small{color:#9a8b70;font-size:14px}.luB span{font:700 18px Cinzel,serif;color:#f0b27a}
+@media (max-width:480px){.luList{grid-template-columns:1fr}}
 </style>
 <style>
 /* Dark Apothecary. Every frame is a cut shape, never a rounded box: labels with stepped corners for panels,
@@ -470,7 +476,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="tw-body">
     <div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
       <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
-      <div class="tw-key"><span><i style="background:#c9a45c"></i>Wardens</span><span><i style="background:#e07a52"></i>Contested</span><span><i style="background:#78202a"></i>G.P.T.</span><span><i style="background:#ffd678;height:2px"></i>Front line</span></div></div>
+      <div class="tw-key"><span><i style="background:#c9a45c"></i>Wardens</span><span><i style="background:#e07a52"></i>Contested</span><span><i style="background:#78202a"></i>G.P.T.</span><span><i style="background:#ffd678;height:2px"></i>Front line</span><span><i style="background:#ff7a3a"></i>Burning</span><span><i style="background:#57524c"></i>Ash</span></div></div>
     <div class="tw-side" id="towerSide"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="twClose">Close</button><span class="note hint">M or Esc closes. Drag to move, scroll to zoom, click a territory to read it.</span></div>
@@ -501,12 +507,18 @@ claude-share,claude-people{display:inline-flex}
 
 <div class="wrap hidden" id="lanternWrap"><div class="panel" role="dialog" aria-labelledby="lanH"><div class="pin">
   <h2 id="lanH">Triage Lantern</h2>
-  <p>Wounds closed. Tonics refilled. Spend Remedy to grow stronger.</p>
-  <div class="row" style="justify-content:space-between"><span>Level <b class="disp" id="lvlN">1</b></span><span>Remedy <b class="disp" id="lanRem">0</b></span><span>Next level <b class="disp" id="lvlCost">0</b></span></div>
+  <p>Wounds closed. Tonics refilled. You grow by what you do out there: every fight, rescue and burial.</p>
+  <div class="row" style="justify-content:space-between"><span>Level <b class="disp" id="lvlN">1</b></span><span>XP <b class="disp" id="lanRem">0</b></span></div>
   <div class="rule"></div>
   <div id="attrList"></div>
   <div class="rule"></div>
-  <div class="row"><button class="btn pri" id="lanClose">Rise</button></div>
+  <div class="row"><button class="btn pri" id="lanClose">Rise</button><button class="btn hidden" id="lanGrow">Choose your growth</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="lvlWrap"><div class="panel" role="dialog" aria-labelledby="luH"><div class="pin">
+  <h2 id="luH">Level <span id="luN">2</span></h2>
+  <p>The light grows with the one who carries it. Choose what to raise. <span class="note" id="luMore"></span></p>
+  <div class="luList" id="luList"></div>
 </div></div></div>
 
 <div class="wrap hidden" id="pauseWrap"><div class="panel" role="dialog" aria-labelledby="pauH"><div class="pin">
@@ -547,9 +559,10 @@ claude-share,claude-people{display:inline-flex}
     <div class="vial"><div class="bar hp" id="hpBar"><b id="hpChip"></b><i id="hpFill"></i></div></div>
     <div class="vial"><div class="bar fp" id="fpBar"><i id="fpFill"></i></div></div>
     <div class="vial"><div class="bar st" id="stBar"><i id="stFill"></i></div></div>
+    <div class="xpb" title="XP to the next level"><i id="xpFill"></i></div>
     <div class="items">
       <span title="Tonic flasks"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="#3b1a12" stroke="#c9a45c" stroke-width="1.2"/><path d="M6.5 15a5.5 5.5 0 0 0 11 0z" fill="#e07a52"/></svg><span id="tonicN">4</span></span>
-      <span title="Remedy"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
+      <span title="Level"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
     </div>
     <div class="raceTag" id="raceTag"></div>
     <div class="sts" id="sts"></div>
