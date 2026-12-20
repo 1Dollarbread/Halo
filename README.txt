@@ -15,7 +15,12 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p7.js
+  p9a-p9d are Phase Two, Stage 0, the Northlands behind Kindlewick's north gate:
+    p9a  world generator: one seed builds the same map on every computer
+    p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
+    p9c  enemies: Yesman squads, captains, wolves, boars, sleepwalkers, bandits
+    p9b  the Northlands: entering and leaving, streaming the land in 64 m squares, sites, loot
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -26,3 +31,11 @@ archive/chapter-two/
   The removed second half, The Night of Falling Lights (p8a-p8d: night sky, launch cutscene,
   Prodrome fight, the Eight Symptoms and the shard vision). Not part of the game or the build.
   hooks-removed.diff shows every line taken out of source/ to unplug it, for reuse later.
+
+tests/gen.test.js
+  Checks the world generator: the same seed always builds the same world, and every world is
+  complete (spire, villages, Waystones, roads reaching everything). Run: node tests/gen.test.js
+
+Playing Stage 0
+  Finish the Trial of the Lantern, then walk to the north gate and press E (solo only for now).
+  Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.

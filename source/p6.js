@@ -100,7 +100,7 @@ class Dummy{
     else{takeDamage(12,this.x,this.z);Snd.straw(true,.8)}}}
 function buildDummies(){for(const[k,x,z]of DDEF)DUM.push(new Dummy(k,x,z))}
 function updateDummies(dt,time){for(const d of DUM)d.update(dt,time)}
-function diagnoseAt(x,z){let found=false;  for(const d of DUM)if(d.kind==='fever'&&d.root.visible&&Math.hypot(d.x-x,d.z-z)<14){d.diag=14;found=true}
+function diagnoseAt(x,z){if(NLH.on){NL.diagnose(x,z);G.stats.diag++;return}let found=false;  for(const d of DUM)if(d.kind==='fever'&&d.root.visible&&Math.hypot(d.x-x,d.z-z)<14){d.diag=14;found=true}
   G.stats.diag++;if(found){callout('Blight knot revealed');Snd.cure()}else{let best=null,bd=6;for(const n of NPCS){if(n.hide)continue;const dd=Math.hypot(n.x-x,n.z-z);if(dd<bd){bd=dd;best=n}}callout(best?`${best.name} is in good health`:'No blight here. Only honest straw and earth.')}}
 
 /* ===================== dialogue =====================
@@ -222,13 +222,13 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
   $('doneNote').textContent=G.spinsEarned?'Three race spins earned. Use them from Wardrobe and race on the title screen.':'';G.spinsEarned=false;G.doneSecs=secs;show('doneWrap',true);releasePointer();Snd.cure()}
 
 /* ===================== combat, damage, death ===================== */
-function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});return L}
+function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
-function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse','The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
-function respawnPlayer(msg){const S=stats();P.x=SPAWN.x;P.z=SPAWN.z;P.r=face(SPAWN.x,SPAWN.z,12,16);P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg)showArea('Lantern Square',true)}
+function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse',NLH.on?'You wake at the Warden Camp. Your weapons are still with you.':'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
+function respawnPlayer(msg){const S=stats(),sp=NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg&&!NLH.on)showArea('Lantern Square',true)}
 function revivePlayer(){P.act='idle';P.actT=0;P.hp=stats().hp*.45;Snd.heal();toast('Revived')}
 
 /* ===================== player ===================== */
@@ -242,8 +242,8 @@ function tryAct(a){
   if(busy&&!cancelable){P.buf=a;P.bufT=.35;return false}
   if(P.act==='hurt'&&P.actT<.25){P.buf=a;P.bufT=.3;return false}
   if(P.st<=1&&a!=='tonic'&&a!=='diag')return false;
-  if(a==='atk'){let n='l1';if(cancelable||(P.combo&&P.comboT>0)){n=P.combo===1?'l2':P.combo===2?'l3':'l1'}P.combo=n==='l1'?1:n==='l2'?2:0;P.comboT=.9;startAct(n);P.st-=14;Snd.swing(false);return true}
-  if(a==='hvy'){startAct('hv');P.st-=32*(raceMod().heavyCost||1);P.combo=0;setTimeout(()=>Snd.swing(true),420);return true}
+  if(a==='atk'){let n='l1';if(cancelable||(P.combo&&P.comboT>0)){n=P.combo===1?'l2':P.combo===2?'l3':'l1'}P.combo=n==='l1'?1:n==='l2'?2:0;P.comboT=.9;startAct(n);P.st-=14*Wpn.def().st;Snd.swing(false);return true}
+  if(a==='hvy'){startAct('hv');P.st-=32*(raceMod().heavyCost||1)*Wpn.def().st;P.combo=0;setTimeout(()=>Snd.swing(true),420);return true}
   if(a==='roll'){startAct('roll');P.st-=22*(raceMod().rollCost||1);Snd.roll();const mv=moveVec();const ang=mv.l>.2?Math.atan2(mv.x,mv.z):P.r;P.r=ang;P.rollDir=ang;emit(P.x,P.y+.2,P.z,{n:10,c:[.9,.75,.55],sp:1.5,up:.5,life:.7,size:.45,grav:.5});return true}
   if(a==='tonic'){if(P.tonic<=0){callout('No tonic left. Rest at the Lantern to refill.');return false}startAct('drink');return true}
   if(a==='diag'){const c=25*(raceMod().diagCost||1);if(P.fp<c){callout('Not enough focus');return false}startAct('diag');P.fp-=c;return true}
@@ -251,9 +251,9 @@ function tryAct(a){
 function startAct(a){P.act=a;P.actT=0;P.hitDone=false;P.actDone=false}
 function moveVec(){let x=0,z=0;const k=input.keys;if(k.KeyW||k.ArrowUp)z+=1;if(k.KeyS||k.ArrowDown)z-=1;if(k.KeyA||k.ArrowLeft)x-=1;if(k.KeyD||k.ArrowRight)x+=1;x+=input.stick.x;z+=input.stick.y;const l=Math.min(1,Math.hypot(x,z));if(l<.08)return{x:0,z:0,l:0};
   const fx=-Math.sin(camS.yaw),fz=-Math.cos(camS.yaw),rx=Math.cos(camS.yaw),rz=-Math.sin(camS.yaw),n=Math.hypot(x,z);return{x:(fx*z+rx*x)/n*l,z:(fz*z+rz*x)/n*l,l}}
-function playerHits(heavy){const S=stats(),range=heavy?3.2:2.6,arc=heavy?1.9:2.3,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
+function playerHits(heavy){const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
   for(const t of targets()){const dx=t.x-P.x,dz=t.z-P.z,d=Math.hypot(dx,dz)||1e-3;if(d-t.rad>range)continue;if(Math.abs(angD(P.r,Math.atan2(dx,dz)))>arc/2&&d>t.rad+.6)continue;n++;
-    const m=raceMod();let dmg=(heavy?S.heavy:S.light)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1);const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
+    const m=raceMod();let dmg=(heavy?S.heavy:S.light)*WD.dmg*(heavy&&WD.heavy?WD.heavy:1)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1);const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
     D.hit(dmg,heavy,P.x,P.z,true);if(lk&&lk===D)lockHit=true}
   P.hitSeq++;P.hits.push([P.hitSeq,heavy?1:0]);if(P.hits.length>8)P.hits.shift();
   if(n){G.hitstop=heavy?.1:.05;G.trauma=Math.min(1,G.trauma+(heavy?.3:.14));P.fp=Math.min(S.fp,P.fp+3*n);G.stats.hits++;save.ch1.hits=(save.ch1.hits|0)+1;
@@ -293,7 +293,7 @@ function updatePlayer(dt){
   if(P.act==='idle'&&P.sp>.3){P.stepT-=dt*P.sp;if(P.stepT<=0){P.stepT=.42;Snd.step()}}
   collide(P,.36);
   for(const n of NPCS){if(n.hide)continue;const r=(n.id==='pip'?.28:.42)+.36,dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(d<r&&d>1e-3){P.x=n.x+dx/d*r;P.z=n.z+dz/d*r}}
-  const wr=Math.hypot(P.x,P.z);if(wr>150){P.x*=150/wr;P.z*=150/wr}
+  const wr=Math.hypot(P.x,P.z);if(wr>150&&!NLH.on){P.x*=150/wr;P.z*=150/wr}
   P.y=H(P.x,P.z);
   interact(dt)}
 function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
@@ -301,11 +301,12 @@ function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
+  if(!downAlly&&P.act!=='down'){const gp=NLH.on?NL.prompt(K):nlGatePrompt(K);if(gp){if(input.use&&(P.act==='idle'||P.act==='hurt')){input.use=0;gp.fn()}input.use=0;setPrompt(gp.t);return}}
   if(!downAlly&&P.act!=='down'){let best=null,bd=2.6;for(const n of NPCS){if(n.hide)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;best=n}}
     if(best){prompt=`<kbd>${K}</kbd>Talk to ${esc(best.name)}`;if(input.use&&(P.act==='idle'||P.act==='hurt')){P.vx=P.vz=0;talkTo(best)}}
-    else if(Math.hypot(P.x-LANTERN.x,P.z-LANTERN.z)<3.4){prompt=`<kbd>${K}</kbd>Rest at the Triage Lantern`;if(input.use&&P.act==='idle')openLantern()}}
+    else if(!NLH.on&&Math.hypot(P.x-LANTERN.x,P.z-LANTERN.z)<3.4){prompt=`<kbd>${K}</kbd>Rest at the Triage Lantern`;if(input.use&&P.act==='idle')openLantern()}}
   input.use=0;setPrompt(P.act==='rest'?'':prompt)}
-function validLock(){const l=P.lock;if(!l)return null;const t=l.o;if(!t||Math.hypot(t.x-P.x,t.z-P.z)>24){P.lock=null;$('reticle').classList.add('hidden');return null}return t}
+function validLock(){const l=P.lock;if(!l)return null;const t=l.o;if(!t||t.dead||Math.hypot(t.x-P.x,t.z-P.z)>24){P.lock=null;$('reticle').classList.add('hidden');return null}return t}
 function toggleLock(){if(P.lock){P.lock=null;$('reticle').classList.add('hidden');return}let best=null,bs=1e9;const v=new THREE.Vector3();
   for(const t of targets()){const d=Math.hypot(t.x-P.x,t.z-P.z);if(d>20)continue;v.set(t.x,H(t.x,t.z)+t.y,t.z).project(camera);if(v.z>1)continue;const s=Math.hypot(v.x,v.y)*8+d*.15;if(s<bs){bs=s;best=t}}
   if(best){P.lock=best;$('reticle').classList.remove('hidden')}else callout('Nothing to lock on to')}

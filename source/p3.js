@@ -107,7 +107,7 @@ function kitM(B,Mx){return{B,M:Mx,
   circ(lx,lz,r){const c=this.wp(lx,0,lz);addObs(c.x,c.z,r)}}}
 function kit(B,x,z,ry=0,y){return kitM(B,new THREE.Matrix4().makeRotationY(ry).setPosition(x,y??H(x,z),z))}
 const face=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);
-function collide(o,rad){
+function collide(o,rad){if(NLH.on){NL.collide(o,rad);return}
   for(let k=0;k<OBS.length;k++){const c=OBS[k],dx=o.x-c.x,dz=o.z-c.z,m=c.r+rad,d2=dx*dx+dz*dz;if(d2<m*m){const d=Math.sqrt(d2)||1e-3;o.x=c.x+dx/d*m;o.z=c.z+dz/d*m}}
   for(let k=0;k<BOX.length;k++){const b=BOX[k],dx=o.x-b.x,dz=o.z-b.z;if(Math.abs(dx)>b.hw+b.hd+rad+1||Math.abs(dz)>b.hw+b.hd+rad+1)continue;
     const lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz,cx=clamp(lx,-b.hw,b.hw),cz=clamp(lz,-b.hd,b.hd);let nx=lx-cx,nz=lz-cz,d=Math.hypot(nx,nz),px,pz;
@@ -119,7 +119,7 @@ function collide(o,rad){
   const r=Math.hypot(o.x,o.z),a=Math.atan2(o.x,o.z);
   if(Math.abs(r-VR)<rad+.38&&Math.abs(angD(a,0))>GATE_A){const t=r<VR?VR-rad-.38:VR+rad+.38;o.x*=t/r;o.z*=t/r}
 }
-function insideBox(x,y,z,pad){for(const b of BOX){if(y>b.top)continue;const dx=x-b.x,dz=z-b.z,lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz;if(Math.abs(lx)<b.hw+pad&&Math.abs(lz)<b.hd+pad)return true}return false}
+function insideBox(x,y,z,pad){if(NLH.on)return NL.inside(x,y,z,pad);for(const b of BOX){if(y>b.top)continue;const dx=x-b.x,dz=z-b.z,lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz;if(Math.abs(lx)<b.hw+pad&&Math.abs(lz)<b.hd+pad)return true}return false}
 
 /* ===================== terrain =====================
    Two height grids (fine inner, coarse outer). H() samples the exact triangles
@@ -138,7 +138,9 @@ function Hn(x,z){const r=Math.hypot(x,z);
   return h}
 const TG={};
 function gridH(G,x,z){const fx=clamp((x+G.ext)/G.cell,0,G.n-1e-4),fz=clamp((z+G.ext)/G.cell,0,G.n-1e-4);const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,N=G.n+1,a=G.h[j*N+i],b=G.h[j*N+i+1],c=G.h[(j+1)*N+i],d=G.h[(j+1)*N+i+1];return u>=v?a+(b-a)*u+(d-b)*v:a+(d-c)*u+(c-a)*v}
-function H(x,z){const I=TG.I;return(I&&Math.abs(x)<I.ext&&Math.abs(z)<I.ext)?gridH(I,x,z):gridH(TG.O,x,z)}
+// NLH: set while the Warden is in the Northlands (p9b); Kindlewick's ground and colliders sit idle meanwhile
+const NLH={on:false};
+function H(x,z){if(NLH.on)return NL.h(x,z);const I=TG.I;return(I&&Math.abs(x)<I.ext&&Math.abs(z)<I.ext)?gridH(I,x,z):gridH(TG.O,x,z)}
 function buildHeights(){
   const O={ext:192,cell:4};O.n=Math.round(O.ext*2/O.cell);const NO=O.n+1;O.h=new Float32Array(NO*NO);
   for(let j=0;j<NO;j++)for(let i=0;i<NO;i++)O.h[j*NO+i]=Hn(-O.ext+i*O.cell,-O.ext+j*O.cell);TG.O=O;

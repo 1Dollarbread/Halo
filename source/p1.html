@@ -369,6 +369,19 @@ claude-share,claude-people{display:inline-flex}
 @media (orientation:portrait) and (max-width:760px){#creator .crPanel{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;top:auto;bottom:calc(8px + var(--sab));height:57vh}.crHead{padding:16px 18px 4px}.crHead p{display:none}.crHint{bottom:auto;top:calc(16px + var(--sat))}}
 @media (max-height:500px){#creator .crPanel{top:calc(8px + var(--sat));bottom:calc(8px + var(--sab));width:min(420px,54vw)}.crHead{padding:14px 18px 2px}.crHead p{display:none}.crHead h2{font-size:20px}.crBody{padding:10px 14px}.crFoot{padding:8px 14px 12px}.itm img,.itm i{width:58px;height:58px}.grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.reel{height:128px}.reelMark{top:32px}.ri b{font-size:21px}.pin{--pv:18px;--ph:20px}}
 @media (orientation:portrait) and (max-width:640px){.touchui .obj{top:calc(196px + var(--sat))}.touchui #tMenu{top:calc(132px + var(--sat))}}
+/* Northlands: weapon, statuses, enemy health */
+.wpn{position:absolute;left:calc(18px + var(--sal));bottom:calc(18px + var(--sab));width:230px;font:600 13px Cinzel,serif;color:#f1e3c3;text-shadow:0 1px 3px #000;pointer-events:none}
+.wpn .wb{height:6px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.5);margin:5px 0 4px}.wpn .wb i{display:block;height:100%;background:#c9a45c;transform-origin:left;transition:transform .25s}
+.wpn .wd{display:flex;justify-content:space-between;align-items:center;font:500 12px "Cormorant Garamond",serif;color:#cdbf9f}
+.wpn .slots i{display:inline-block;width:16px;height:16px;margin-left:3px;border:1px solid rgba(201,164,92,.5);font:600 10px/15px Cinzel,serif;text-align:center;color:#cdbf9f}.wpn .slots i.on{background:rgba(201,164,92,.38);color:#fff}
+.sts{display:flex;gap:6px;margin-top:6px;min-height:0}.sts .s{position:relative;overflow:hidden;font:600 11px Cinzel,serif;letter-spacing:.06em;padding:2px 8px 3px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.14)}
+.sts .burn{color:#ffb070}.sts .bleed{color:#ff8a80}.sts .drowsy{color:#cfc8ff}.sts .drowsy b{position:absolute;left:0;bottom:0;height:2px;background:#cfc8ff}
+.fbar{position:absolute;width:56px;height:5px;margin:-2px 0 0 -28px;background:rgba(0,0,0,.65);border:1px solid rgba(0,0,0,.85);pointer-events:none}.fbar i{display:block;height:100%;background:#c8443a;transform-origin:left}
+#tSwap{right:calc(196px + var(--sar));bottom:calc(110px + var(--sab))}
+.touchui .wpn{left:50%;transform:translateX(-50%);bottom:calc(6px + var(--sab));width:190px}
+.touchui .sts{margin-left:62px}
+@media (max-height:500px){.touchui #tSwap{right:calc(236px + var(--sar));bottom:calc(126px + var(--sab))}}
+@media (orientation:portrait) and (max-width:640px){.touchui .wpn{left:calc(18px + var(--sal));transform:none;bottom:calc(172px + var(--sab));width:150px}.touchui #tSwap{right:calc(120px + var(--sar));bottom:calc(184px + var(--sab))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -484,18 +497,20 @@ claude-share,claude-people{display:inline-flex}
       <span title="Remedy"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
     </div>
     <div class="raceTag" id="raceTag"></div>
+    <div class="sts" id="sts"></div>
   </div>
   <div class="obj hidden" id="obj"><div class="oh" id="objHead">Trial of the Lantern</div><div class="ot" id="objText"></div><div class="ok" id="objKey"></div><div class="op" id="objProg"></div></div>
   <div class="party" id="party"></div>
   <div class="prompt hidden" id="prompt"></div>
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
+  <div class="wpn" id="wpn"><div class="wn" id="wpnN">Warden's blade</div><div class="wb"><i id="wpnFill"></i></div><div class="wd"><span id="wpnD"></span><span class="slots" id="wpnSlots"></span></div></div>
   <div class="reticle hidden" id="reticle"></div>
   <div class="nums" id="tags"></div>
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 
@@ -508,6 +523,7 @@ claude-share,claude-people{display:inline-flex}
   <button class="tb" id="tTonic" data-k="tonic">Tonic</button>
   <button class="tb" id="tLock" data-k="lock">Lock</button>
   <button class="tb" id="tUse" data-k="use">Use</button>
+  <button class="tb" id="tSwap" data-k="swap">Swap</button>
   <button class="tb" id="tMenu" data-k="menu" aria-label="Menu">II</button>
 </div>
 

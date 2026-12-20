@@ -69,7 +69,7 @@ function updateHUD(){
   let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
     _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
   if(ph!==G.lastParty){G.lastParty=ph;$('party').innerHTML=ph}}
-function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on?(s.wp?s.wp():null):null;
+function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on&&!NLH.on?(s.wp?s.wp():null):null;
   if(t&&Math.hypot(t.x-P.x,t.z-P.z)<3.2)t=null;
   if(t){_v.set(t.x,H(t.x,t.z)+(t.y||2.2),t.z).project(camera);let x=_v.x,y=_v.y;const behind=_v.z>1,m=.88;if(behind){x=-x;y=-Math.abs(y)-1}
     if(Math.abs(x)>m||Math.abs(y)>m){const k=m/Math.max(Math.abs(x),Math.abs(y));x*=k;y*=k}
@@ -132,6 +132,7 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
   if(G.mode==='intro'){if(e.code==='Escape'||e.code==='Enter')Intro.skip();return}
   if(G.mode!=='play')return;Snd.init();
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
+    case'KeyX':input.swap=1;break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
     case'Escape':case'KeyP':if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
@@ -193,7 +194,7 @@ function lobbyTick(){if(Net.lobby&&G.mode==='title'&&Net.mode!=='solo'){const no
 function startGame(kind,wake){
   show('coopWrap',false);show('title',false);show('hud',true);show('touch',isTouch);document.body.classList.toggle('touchui',isTouch);
   G.mode='play';G.paused=false;Net.started=kind==='coop';G.auth=kind!=='coop'||Net.host;G.run++;G.stats={t0:performance.now(),deaths:0,hits:0,dodges:0,diag:0};
-  Dlg.reset();if(pr.lookKey!==JSON.stringify(encLook(save.look)))rebuildPlayer();Tut.load();show('obj',true);respawnPlayer(false);camS.init=false;G.doneKind='';
+  Dlg.reset();if(pr.lookKey!==JSON.stringify(encLook(save.look)))rebuildPlayer();Wpn.dress();Wpn.hud(true);clearStatus();Tut.load();show('obj',true);respawnPlayer(false);camS.init=false;G.doneKind='';
   {const R0=RACES[save.look.race],t=$('raceTag');t.textContent=`${R0.n} \u00b7 ${RARITY[R0.r].n} \u00b7 ${R0.perk}`;t.style.setProperty('--rc',RARITY[R0.r].c)}
   if(wake){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.actT=0;P.seat=w.seat-H(w.x,w.z);camS.yaw=P.r+Math.PI*.78;camS.pitch=.2;
     setTimeout(()=>{if(G.mode==='play'&&P.act==='sit')startAct('wake')},1500);
@@ -201,7 +202,7 @@ function startGame(kind,wake){
   else showArea(areaAt(P.x,P.z),true);
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
   canvas.focus()}
-function toTitle(){G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+function toTitle(){if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
 function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true)}
 
 /* ===================== prologue =====================
@@ -260,7 +261,7 @@ function updateCamera(dt,time){
   camPos.set(camTarget.x+Math.sin(camS.yaw)*cp*dist,camTarget.y+Math.sin(camS.pitch)*dist,camTarget.z+Math.cos(camS.yaw)*cp*dist);
   // keep the camera out of walls and roofs: march from the Warden outward and stop before the first solid
   const steps=Math.ceil(dist/.25);for(let i=1;i<=steps;i++){const k=i/steps;_cl.lerpVectors(camTarget,camPos,k);if(insideBox(_cl.x,_cl.y,_cl.z,.18)){camPos.lerpVectors(camTarget,camPos,Math.max(1.25/dist,(i-1.5)/steps));break}}
-  for(const o of OBS){if(o.r<1.2)continue;const dx=camPos.x-o.x,dz=camPos.z-o.z,d=Math.hypot(dx,dz);if(d<o.r+.3&&d>1e-3){camPos.x=o.x+dx/d*(o.r+.3);camPos.z=o.z+dz/d*(o.r+.3)}}
+  for(const o of(NLH.on?NL.obsNear(camPos.x,camPos.z):OBS)){if(o.r<1.2)continue;const dx=camPos.x-o.x,dz=camPos.z-o.z,d=Math.hypot(dx,dz);if(d<o.r+.3&&d>1e-3){camPos.x=o.x+dx/d*(o.r+.3);camPos.z=o.z+dz/d*(o.r+.3)}}
   const gy=H(camPos.x,camPos.z)+.45;if(camPos.y<gy)camPos.y=gy;
   if(!camS.init){camera.position.copy(camPos);camS.init=true}
   camera.position.lerp(camPos,1-Math.exp(-14*dt));
@@ -286,21 +287,21 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an);updateRemotes(rdt,dt,time)}
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time)}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
   updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
   pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat},rdt,time);
   W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
-  updateTrail();updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
+  updateTrail();if(!NLH.on)updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);
   const fx=G.mode==='play'?P.x:camera.position.x,fz=G.mode==='play'?P.z:camera.position.z;
   W.sun.target.position.set(fx,H(fx,fz),fz);W.sun.target.updateMatrixWorld();W.sun.position.copy(W.sun.target.position).addScaledVector(SUN,120);
   grassU.uC.value.set(camera.position.x,0,camera.position.z);grassU.uP.value.set(P.x,0,P.z);if(W.motesU)W.motesU.uC.value.copy(camera.position);W.sky.position.copy(camera.position);
   if(G.mode==='play'){updateHUD();updateTags();updateWaypoint()}else{updateTags();$('wp').classList.add('hidden')}
   sunScreen.copy(SUN).multiplyScalar(1000).add(camera.position).project(camera);
-  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=sunScreen.z<1?clamp(facing*1.6-.3,0,1):0;
+  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(NLH.on?.35:1);
   grade.uniforms.uT.value=time%100;grade.uniforms.uLow.value=damp(grade.uniforms.uLow.value,G.mode==='play'&&P.hp/stats().hp<.3?1:0,3,rdt);
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
   Snd.music(G.mode==='intro'?'intro':G.mode==='play'||G.mode==='create'?'village':null);
@@ -315,14 +316,14 @@ async function boot(hotData){
   try{await Promise.race([document.fonts.load('700 66px Cinzel'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   buildTextures();
   bootMsg('Raising the sky',.18);await nextFrame();
-  resize0();buildSky();buildLights();buildMats();buildTerrain();
+  resize0();buildSky();buildLights();buildMats();const nlPre=new Set(scene.children);buildTerrain();
   bootMsg('Building Kindlewick',.36);await nextFrame();
   buildKindlewick();
   bootMsg('Sowing amber grass',.64);await nextFrame();
-  buildGrassField();buildGrass();buildParticles();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
+  buildGrassField();buildGrass();NL.markKindlewick(nlPre);nlColors();buildParticles();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
   bootMsg('Shaping the pills',.74);await nextFrame();await loadPillModel();
   bootMsg('Waking the villagers',.8);await nextFrame();
-  pr=buildWarden(save.look);scene.add(pr.root);
+  pr=buildWarden(save.look);scene.add(pr.root);Wpn.dress();Wpn.hud(true);
   W.pLight=new THREE.PointLight(new THREE.Color(1,.55,.3),4,9,2);scene.add(W.pLight);
   buildNPCs();buildDummies();buildTrail();respawnPlayer(false);
   bootMsg('Compiling shaders',.93);await nextFrame();

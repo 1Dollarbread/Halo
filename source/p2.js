@@ -54,9 +54,9 @@ function polyDist(x,z,L){let m=1e9;for(let i=0;i<L.length-1;i++){const d=segDist
 const SAVE_KEY='hallowed-ward.save.v1';
 const QUAL_DEF=(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560)?0:1;
 const defCh1=()=>({tut:0,intro:false,reward:false,done:false,hits:0,dodges:0,t0:0});
-const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1()});
+const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1(),nl:{seed:0,inv:[],cur:0,given:0,visits:0}});
 let save=defSave();
-function mergeSave(s){const d=defSave();Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{})});delete d.ch2;return d}
+function mergeSave(s){const d=defSave();Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{}),nl:Object.assign(d.nl,s.nl&&typeof s.nl==='object'?s.nl:{})});if(!Array.isArray(d.nl.inv))d.nl.inv=[];delete d.ch2;return d}
 function loadSave(extra){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object')save=mergeSave(s)}catch(e){}
   if(extra&&extra.save&&typeof extra.save==='object'){try{save=mergeSave(extra.save)}catch(e){}}
