@@ -15,7 +15,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
@@ -29,6 +29,7 @@ source/
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9l  the four Heralds (bosses), their unique weapons, and the deep north's brutes, pale knights and gaunt hounds
+    p9m  the end of the war: the Grand Plague Tyrant, the Last Stand, victory, and raising the burned villages
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -134,4 +135,18 @@ The Heralds and the deep north (Stage 4)
     Hunger: the felling of the woods stops.   Certainty: counterattacks weaker, losses smaller.
   Past roughly half way to the spire, squads bring Yesman brutes (huge, slow, ground slams) and pale
   knights (shields, long spears), and gaunt hounds hunt where wolves did.
+
+The end of the war (Stage 5)
+  The Grand Plague Tyrant waits at the foot of his spire ("Strike at the spire" on the Watchtower).
+  He can be fought any time, but every Herald still standing lends him strength, so the sensible road
+  runs through the strongholds first. He fights in three moods as his health falls: agreeable (a
+  chorus of Yesmen), certain (a ward only heavy blows break, and spear volleys) and hungry (fire,
+  feeding lunges, gaunt hounds). He also has a lot to say, all of it very helpful.
+  If the clock runs out first, the Last Stand begins at the Warden Camp: five waves (the Heralds still
+  alive join from the third), each to be beaten within five minutes or the camp is overrun and the
+  stand starts again, and then the Tyrant comes himself.
+  Beat him either way and the war is won: his spire comes down, every territory is the Wardens', the
+  Yesmen are gone (wild beasts remain), the clock stops, and a card sums up the war (Party > The war
+  shows it again). Then the epilogue: the burned villages can be raised again house by house (E at a
+  ruin), each one XP, until every village stands. After that the north is yours to explore.
 

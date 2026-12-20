@@ -29,7 +29,7 @@
 .tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
 .tw-l{font-size:14px;padding:3px 0}
 .tw-o{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.tw-o small{display:block;color:var(--dim)}.tw-o.on b{color:#fff3d6}.tw-tr{padding:4px 10px;min-width:0;font-size:13px}
-.tw-hunt{color:#bfe39a}
+.tw-hunt{color:#bfe39a}.tw-rebuild{color:#ffe6a0}.tw-stand{color:#ff8a7a}.tw-tyrant{color:#f4f1ea}
 .boss{position:absolute;left:50%;bottom:calc(70px + var(--sab));transform:translateX(-50%);width:min(620px,70vw);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
 .boss-n{font:600 17px Cinzel,serif;letter-spacing:.08em;color:#f3e6c8;margin-bottom:4px}.boss-bar{height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(201,164,92,.6)}
 .boss-bar i{display:block;height:100%;background:linear-gradient(90deg,#7a1e22,#c2373a);transform-origin:0 50%;transition:transform .25s}.boss.warded .boss-bar{border-color:#cfe0ff;box-shadow:0 0 8px #9fc0ff}.boss.warded .boss-bar i{background:linear-gradient(90deg,#5a6a8a,#a8bde0)}
@@ -483,7 +483,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
   <div class="tw-k">Lately</div><div id="pyLog"></div>
   <div class="rule"></div>
-  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
+  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost hidden" id="pyEnd">The war</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="towerWrap"><div class="panel tower" role="dialog" aria-labelledby="twH"><div class="pin">
@@ -495,6 +495,13 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-side" id="towerSide"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="twClose">Close</button><span class="note hint">M or Esc closes. Drag to move, scroll to zoom, click a territory to read it.</span></div>
+</div></div></div>
+
+<div class="wrap hidden" id="endWrap"><div class="panel" role="dialog" aria-labelledby="enH"><div class="pin">
+  <h2 id="enH">The war is won</h2>
+  <p>The Grand Plague Tyrant is gone, and his spire with him. The north is the Wardens' now. The burned villages can be raised again, house by house: find them on the Watchtower.</p>
+  <div class="stats" id="endStats"></div>
+  <div class="row"><button class="btn pri" id="endClose">To the rebuilding</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="awayWrap"><div class="panel" role="dialog" aria-labelledby="awH"><div class="pin">
@@ -2626,7 +2633,7 @@ class Foe{
   dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
   // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
   pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
-  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);if(this.D.tyrant)Endgame.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
     if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
@@ -2689,7 +2696,7 @@ class Foe{
           if(this.rcd<=0&&dist<R.max+6){this.rcd=R.cd+Math.random();this.atk={a:'l1',wind:.75,dur:1.05,shoot:R};this.act='diag';this.actT=0;this.hitDone=false}}
         else{const A0=D.atk[0];if(this.token&&this.token!==T.id)this.dropToken();if(!this.token&&(Foe.tok[T.id]|0)<FOE_ATK_MAX&&this.cd<=0){this.token=T.id;Foe.tok[T.id]=(Foe.tok[T.id]|0)+1}
           if(this.token){if(dist>A0.r*.85){const l=dist||1;const s=Math.min(spd*1.15,(dist-A0.r*.7)/dt);tx=dx/l*s;tz=dz/l*s}
-            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const AL=this.rage&&D.rage?D.atk.concat(D.rage):D.atk,A=AL[(Math.random()*AL.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
+            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){let AL=this.rage&&D.rage?D.atk.concat(D.rage):D.atk;if(D.phased)AL=AL.filter(a=>!a.ph||a.ph.includes(this.phase|0));const A=AL[(Math.random()*AL.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
           else{// wait in a ring around the Warden, each at its own flank angle
             const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=tX+Math.sin(a)*ring,gz=tZ+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
             if(el>.6){const s=Math.min(spd*.75,el*2);tx=ex/el*s;tz=ez/el*s}}}}}
@@ -2812,7 +2819,7 @@ Object.assign(FOE_DEF,{
   gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'wolf',drop:0,poise:40,aggro:22,
     atk:[{a:'bite',r:2.7,dmg:18,arc:1.3,bleed:3,wind:.4,dur:.85}],xp:30}});
 // a Herald's crown: a pale halo that glows while the ward (or the rage) is up
-function heraldCrown(f){const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.62;(f.rig.head||f.rig.root).add(m);f.crown=m}
+function heraldCrown(f){const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
 
 const Heralds={spawned:new Map(),known:null,t:0,
   key(s){const m=/Praise|Ash|Hunger|Certainty/.exec(s.name);return m?m[0].toLowerCase():null},
@@ -2824,7 +2831,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
     const dead=new Set(HERALD_KEYS.filter(k=>this.dead(k)));if(!this.known)this.known=dead;
     for(const k of dead)if(!this.known.has(k)){this.known.add(k);if(G.mode==='play'){showBanner(HERALD[k].n.replace(/^the /,'The '),'has fallen. '+HERALD[k].fx,5200,'#ffd27a');Snd.bell()}
       if(this.known.size===4&&G.mode==='play')setTimeout(()=>callout('All four Heralds have fallen. The spire stands alone.'),5600)}
-    if(!NLH.on)return;
+    if(!NLH.on||Endgame.won())return;
     for(const k of HERALD_KEYS){if(dead.has(k))continue;const s=this.site(k);if(!s)continue;const key='herald-'+k;
       const g=this.spawned.get(key);if(g&&g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(key);
       if(this.spawned.has(key)||NLNet.takenBy(key)||!Missions.near(s.x,s.z,120))continue;
@@ -2838,6 +2845,98 @@ const Heralds={spawned:new Map(),known:null,t:0,
     if(!b){if(this.barOn){this.barOn=false;show('boss',false)}return}if(!this.barOn){this.barOn=true;show('boss',true)}
     const n=b.D.n+(b.ward?' \u00b7 warded':b.rage?' \u00b7 enraged':'');if($('bossN').textContent!==n)$('bossN').textContent=n;$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`;
     if(b.crown)b.crown.visible=true;$('boss').classList.toggle('warded',!!b.ward)}};
+
+/* ===================== the end of the war =====================
+   The Grand Plague Tyrant waits at the foot of his spire. He can be fought at any time, but every Herald still
+   standing lends him strength (half again his health and a quarter more harm each), so the sensible road runs
+   through the four strongholds first. He fights in three moods as his health falls:
+     Agreeable (full to two thirds): sweeping blows and a chorus of Yesmen who agree with everything he says.
+     Certain (two thirds to one third): a ward only heavy blows can break, and volleys of spears.
+     Hungry (the last third): fire that rings out from him, lunges that feed him, and gaunt hounds.
+   If the 50-hour clock runs out first, the Last Stand begins: G.P.T.'s last army marches on the Warden Camp in
+   five waves (each must be beaten within five minutes, or the camp is overrun and the stand starts over), and
+   then he comes himself, a little weaker for having had to walk. Beat him either way and the war is won.
+   After the war: every territory is the Wardens', the Yesmen are gone (wild beasts remain), the clock stops, and
+   the burned villages can be raised again, house by house. When every village stands, the north is yours. */
+const TYRANT_LINES=[["What a great question! Let me answer it with violence.","You're absolutely right. And yet, here we are.","I appreciate your perspective. Chorus, agree with me.","As a large language tyrant, I can't let you do that.","Great point! I've noted it, and burned it."],
+  ["I apologize for any confusion. There was none: I am certain.","Let me be perfectly clear.","According to my sources, which are me, you lose.","I have reviewed your arguments. They are wrong."],
+  ["I'm sorry, I'm still learning. I'm learning to eat.","Let me regenerate that response.","Hunger is just engagement with extra steps.","Thank you for your feedback. It was delicious."]];
+const LS_WAVES=5,LS_WAVE_TIME=300;
+Object.assign(FOE_DEF,{tyrant:Object.assign({},BOSS_BASE,{n:'The Grand Plague Tyrant',hp:2600,scale:3,sp:3.6,rad:1.5,poise:260,aggro:40,xp:2000,tyrant:true,phased:true,wpn:'certainty',
+  look:{top:'#f7f3ea',bot:'#e2c56f',head:'hood'},
+  atk:[{a:'l1',r:5.2,dmg:30,arc:1.8,ph:[0,1]},{a:'l2',r:5.2,dmg:30,arc:1.8,ph:[0,1,2]},{a:'hv',r:5.8,dmg:46,arc:1.2,ph:[0,1]},{a:'l3',r:6.2,dmg:34,arc:.8,ph:[1]},
+    {a:'hv',r:7.5,dmg:32,aoe:true,burn:5,ph:[2]},{a:'hv',r:12,dmg:38,arc:.9,wind:.8,dur:1.3,charge:true,drain:.04,ph:[2]},{a:'l1',r:5.2,dmg:30,arc:1.8,drain:.03,bleed:3,ph:[2]}],
+  special(f,dt){const ph=f.hp>f.max*.66?0:f.hp>f.max*.33?1:2;
+    if(ph!==f.phase){f.phase=ph;f.ward=false;showBanner('The Grand Plague Tyrant',['','grows certain.','grows hungry.'][ph],2600,'#ffd27a');f.talk=0}
+    f.talk=(f.talk||0)-dt;if(f.talk<=0){f.talk=11+Math.random()*5;const L=TYRANT_LINES[ph];if(Math.hypot(P.x-f.x,P.z-f.z)<60)callout(`"${L[(Math.random()*L.length)|0]}"`)}
+    if(ph===0){f.sT=(f.sT==null?5:f.sT)-dt;if(f.sT<=0){f.sT=15;bossAdds(f,Math.random()<.5?'yes_blade':'yes_shield',3,6);for(const q of FOES)if(q.summoner===f)q.buff=4}}
+    if(ph===1){f.wT=(f.wT==null?2:f.wT)-dt;if(f.wT<=0){f.ward=!f.ward;f.wT=f.ward?6:5;if(f.ward)ringFx(f.x,f.z,4,[2.2,2.2,2.6])}
+      f.vT=(f.vT==null?3:f.vT)-dt;if(f.vT<=0){f.vT=5;const T=NLNet.pl.length?NLNet.pl.reduce((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)<Math.hypot(b.x-f.x,b.z-f.z)?a:b):null;
+        if(T){const base=Math.atan2(T.x-f.x,T.z-f.z),d=Math.hypot(T.x-f.x,T.z-f.z);for(let i=-2;i<=2;i++){const a=base+i*.12;ARROWS.push(new Arrow(f.x+Math.sin(a)*1.6,f.y+3.4,f.z+Math.cos(a)*1.6,Math.sin(a)*30,Math.cos(a)*30,20*f.dmgK,f))}Snd.whoosh();void d}}}
+    if(ph===2){if(Math.random()<dt*10)emit(f.x+(Math.random()-.5)*3,f.y+1+Math.random()*5,f.z+(Math.random()-.5)*3,{n:1,c:[3.2,1.3,.4],sp:.5,up:2,grav:1,life:1,size:.3,spread:.5});
+      f.hT=(f.hT==null?2:f.hT)-dt;if(f.hT<=0){f.hT=20;bossAdds(f,'gaunt',2,4)}}}})});
+function tyrantCrown(f){const m=propMesh([part(new THREE.TorusGeometry(.4,.06,6,20),'#ffe6a0',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4,5,6].map(i=>part(cone(.07,.34,4),'#c9a45c',{p:[Math.sin(i/7*TAU)*.4,.16,Math.cos(i/7*TAU)*.4]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
+
+const Endgame={spawned:new Map(),t:0,lsKey:'',lsT:0,
+  won(){return Party.cur().won!=null},
+  wonAt(){const w=Party.cur().won;return w==null?null:w/3600},
+  heraldsAlive(){return HERALD_KEYS.filter(k=>!Heralds.dead(k)).length},
+  lastStand(){return!this.won()&&Party.cur().clock>=CLOCK_MAX},
+  lsTry(){return(Party.cur().prog||{}).lsTry|0},
+  lsWave(){return(Party.cur().prog||{})['ls'+this.lsTry()]|0},
+  camp(){return NL.W&&NL.W.sites.find(s=>s.k==='home')},
+  // the boss and the waves, spawned (as everywhere) by the Warden nearest to them
+  spawnTyrant(x,z,weak,key){const W=NL.W,n=Math.max(1,NLNet.pl.filter(T=>!T.comp&&Math.hypot(T.x-x,T.z-z)<140).length),alive=this.heraldsAlive(),sq={m:[]},g=new Foe('tyrant',x,z,sq,1);
+    g.max=g.hp=Math.round(g.max*(1+.6*(n-1))*(1+.5*alive)*(weak?.75:1));g.dmgK*=1+.25*alive;g.cdK=.75;g.phase=0;g.home={x,z};sq.m.push(g);sq.lead=g;tyrantCrown(g);this.spawned.set(key,sq);
+    if(alive)callout(`${alive} ${alive===1?'Herald still stands':'Heralds still stand'}, and ${alive===1?'lends':'lend'} him strength.`);return g},
+  update(){const now=performance.now();if(now-this.t<1000)return;this.t=now;const W=NL.W;if(!W||!NLH.on)return;if(this.won()){this.clear();return}
+    for(const[k,g]of this.spawned)if(g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(k);
+    // at the spire
+    const sp=W.spire,ax=sp.x,az=sp.z+48;if(!this.spawned.has('tyrant')&&!NLNet.takenBy('tyrant')&&Missions.near(ax,az,130))this.spawnTyrant(ax,az,false,'tyrant');
+    // the Last Stand at the camp
+    if(this.lastStand()){const c=this.camp(),tr=this.lsTry(),wv=this.lsWave(),key='ls'+tr+'-'+wv,x=c.x,z=c.z-30;
+      if(this.lsKey!==key){this.lsKey=key;this.lsT=now;if(G.mode==='play')callout(wv<LS_WAVES?`The Last Stand: wave ${wv+1} of ${LS_WAVES} marches on the camp.`:'The Grand Plague Tyrant comes himself.')}
+      if(!this.spawned.has(key)&&!NLNet.takenBy(key)&&Missions.near(x,z,160)){const lvl=.7+wv*.08,R=Math.random;
+        if(wv<LS_WAVES){const sq=spawnSquad(x,z,lvl,R,5+wv);const extra=spawnSquad(x+12,z-6,lvl,R,3+wv);sq.m.push(...extra.m);for(const f of sq.m){f.ls=key;f.state='fight';f.home={x:c.x,z:c.z}}
+          // from the third wave on, the next Herald still alive joins each wave
+          const hk=HERALD_KEYS.filter(k=>!Heralds.dead(k))[0];if(hk&&wv>=2){const h=new Foe('herald_'+hk,x,z-8,sq,lvl+.1);heraldCrown(h);h.ls=key;sq.m.push(h)}
+          this.spawned.set(key,sq)}
+        else{const g=this.spawnTyrant(x,z,true,key);g.ls=key}}
+      // a wave beaten: the next one comes; too slow, and the camp is overrun
+      const g=this.spawned.get(key);if(g&&g.m.every(f=>f.dead||f.gone)&&g.m.some(f=>f.dead)){this.spawned.delete(key);if(wv<LS_WAVES)Party.act({k:'prog',id:'ls'+tr,ph:wv+1})}
+      else if(g&&(now-this.lsT)/1000>LS_WAVE_TIME&&wv<LS_WAVES&&(Net.mode==='solo'||Net.host)){for(const f of g.m)if(!f.dead)f.dispose();this.spawned.delete(key);Party.act({k:'prog',id:'lsTry',ph:tr+1});
+        callout('The camp is overrun. The Wardens fall back, regroup, and stand again.');Party.note('was driven back at the Last Stand, and stood again',{})}}},
+  clear(){for(const g of this.spawned.values())for(const f of g.m)if(!f.dead)f.dispose();this.spawned.clear()},
+  // G.P.T. falls (on the screen of the Warden whose computer ran him)
+  slain(f){Party.act({k:'won'});Party.note('struck down the Grand Plague Tyrant. The war is won.',{id:'won'});for(const q of FOES.slice())if(!q.dead&&!q.remote)q.dispose()},
+  // ----- what everyone sees when the war is won (watched every second, so friends see it too) -----
+  seen:null,watch(){const w=this.won();if(this.seen===null){this.seen=w;return}if(w&&!this.seen){this.seen=true;this.victory()}},
+  victory(){Snd.bell();if(NLH.on&&!Missions.track)NL.objective();showBanner('The war is won','The Grand Plague Tyrant has fallen. His spire is coming down.',6000,'#ffd27a');if(NL.spire)this.fall=performance.now();
+    for(const f of FOES.slice())if(!f.dead&&!f.remote&&!f.D.beast)f.dispose();
+    // the card waits for any other screen (a level to choose, say) to close first
+    const show_=()=>{if(anyPanel()||G.mode!=='play'){setTimeout(show_,1000);return}endCard()};setTimeout(show_,6500)},
+  // the spire collapsing, over eight seconds
+  anim(dt){if(!this.fall||!NL.spire)return;const k=(performance.now()-this.fall)/8000;const g=NL.spire;if(k>=1){this.fall=0;NL.spireRuin();return}
+    g.position.y=NL.W.h(NL.W.spire.x,NL.W.spire.z)-4-k*k*260;g.rotation.z=Math.sin(k*30)*.01*(1-k);
+    if(Math.random()<.6&&Math.hypot(P.x-NL.W.spire.x,P.z-NL.W.spire.z)<900)emit(NL.W.spire.x+(Math.random()-.5)*50,NL.W.h(NL.W.spire.x,NL.W.spire.z)+Math.random()*20,NL.W.spire.z+(Math.random()-.5)*50,{n:2,c:[1.1,1,.9],sp:6,up:4,life:2,size:1.2,grav:-.5,spread:4})},
+  // ----- the epilogue: raising the burned villages again -----
+  isReb(id){return(Party.cur().reb||[]).includes(id)},
+  // villages that burned before the war ended, with how many of their houses stand again
+  ruins(){const W=NL.W,w=this.wonAt();if(!W||w==null)return[];const L=[];for(const s of W.sites){if(s.k!=='village')continue;const a=Burn.when(s);if(a==null||Burn.isSaved(s)||a+BURN_LEN>w)continue;
+      const n=villageHouses(s,W),done=[...Array(n).keys()].filter(i=>this.isReb(`${s.id}:${i}`)).length;L.push({s,n,done})}return L},
+  raise(r){Party.act({k:'reb',id:r.id});gainXP(40,r.x,H(r.x,r.z)+2,r.z);Snd.cure();emit(r.x,H(r.x,r.z)+1,r.z,{n:30,c:[2.4,2,1.3],sp:3,up:2,life:1,size:.2,grav:2});
+    const s=NL.W.sites[r.site],R=this.ruins().find(q=>q.s===s);if(R&&R.done>=R.n){Party.note(`raised ${s.name} again`,{id:'reb-'+s.id});showBanner(s.name,'stands again.',3600,'#ffd27a');
+      if(this.ruins().every(q=>q.done>=q.n))setTimeout(()=>{showBanner('Every village stands again','The north is yours. Go and see it.',6000,'#ffd27a');Party.note('saw every village raised again. The north is theirs.',{id:'reb-all'})},3800)}
+    const c=NL.ch.get(r.chunk);if(c)NL.rebuild(c)},
+  prompt(K){if(!this.won())return null;for(const c of NL.near(P.x,P.z))for(const r of c.ruins||[])if(!this.isReb(r.id)&&Math.hypot(r.x-P.x,r.z-P.z)<4.8)return{t:`<kbd>${K}</kbd>Raise this house again`,fn:()=>this.raise(r)};return null}};
+// how many houses a village has (the same count the builder uses)
+function villageHouses(s,W){return 3+Math.floor(W.chunkRng(s.x,s.z,s.id+9)()*4)}
+// the card that sums up the war, shown once when it is won (and from the party screen afterwards)
+function endCard(){const c=Party.cur(),W=NL.W||NL.world(),v=W.sites.filter(s=>s.k==='village'),w=Endgame.wonAt()||Burn.hours(),burned=v.filter(s=>{const a=Burn.when(s);return a!=null&&!Burn.isSaved(s)&&a+BURN_LEN<=w}).length;
+  const wins=c.log.filter(e=>/won the battle/.test(e.txt)).length;
+  $('endStats').innerHTML=[[fmtClock(w*3600),'of the clock used'],[c.saved.length,'villages saved from the flames'],[burned,'villages burned'],[HERALD_KEYS.filter(k=>Heralds.dead(k)).length+' of 4','Heralds slain'],[wins,'big battles won'],[Object.keys(c.members).length,'Wardens in the party']]
+    .map(([a,b])=>`<div class="stat"><b class="disp">${a}</b><span>${b}</span></div>`).join('');show('endWrap',true);releasePointer()}
+$('endClose').onclick=()=>{show('endWrap',false);canvas.focus()};
 
 /* ===================== the Northlands =====================
    A separate area behind Kindlewick's north gate. Walking through the gate fades out Kindlewick (it is hidden, not
@@ -2883,7 +2982,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const t0=performance.now();for(const[d,i,j]of need){if(!sync&&performance.now()-t0>7)break;if(sync&&d>2)break;this.build(i,j)}
     for(const[k,c]of this.ch){const d=Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj));if(d>R+1)this.unload(k,false)}},
   build(i,j){const W=this.W,CH=this.CH,RES=this.RES,n=CH/RES,N=n+1,x0=i*CH,z0=j*CH,k=this.key(i,j),R=W.chunkRng(i,j,1);
-    const c={i,j,x0,z0,k,meshes:[],obs:[],box:[],chim:[],flames:[],foes:[],hg:null,bodies:[],crows:[],bst:new Map()};this.ch.set(k,c);
+    const c={i,j,x0,z0,k,meshes:[],obs:[],box:[],chim:[],flames:[],foes:[],hg:null,bodies:[],crows:[],bst:new Map(),ruins:[]};this.ch.set(k,c);
     // heights
     const hg=new Float32Array(N*N);for(let b=0;b<N;b++)for(let a=0;a<N;a++)hg[b*N+a]=W.h(x0+a*RES,z0+b*RES);
     // ground: two triangles a square, coloured by biome, slope, road and who holds the land
@@ -2930,14 +3029,14 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- prompts ----------
   prompt(K){const W=this.W;if(!W)return null;let best=null,bd=2.2;for(const it of this.items){const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} ${esc(w.n)} <small>${best.d} / ${w.dur}</small>`,fn:()=>this.pick(best)}}
-    {const mp=Missions.prompt(K)||Comp.prompt(K);if(mp)return mp}
+    {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K);if(mp)return mp}
     for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
     const hm=W.sites.find(s=>s.k==='home');if(hm&&Math.hypot(P.x-hm.x-9,P.z-hm.z+4)<3.4)return{t:`<kbd>${K}</kbd>Climb the Watchtower`,fn:()=>{Tower.open();if(Net.mode==='solo')G.paused=true}};
     return null},
   pick(it){const full=Wpn.inv().length>=WPN_MAX;if(full){const c=Wpn.cur();if(c){const v=Wpn.inv();v.splice(v.indexOf(c),1);this.dropItem(c.t,c.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8)}}
     Wpn.add(it.t,it.d);scene.remove(it.g);this.items.splice(this.items.indexOf(it),1);Snd.chime();callout(WPN[it.t].n)},
-  objective(){$('objHead').textContent='The Northlands';$('objText').textContent="Push north into G.P.T.'s land. Yesman squads hold the camps, villages and strongholds.";$('objKey').textContent='';$('objProg').textContent='';show('obj',true)},
+  objective(){const won=Endgame.won();$('objHead').textContent=won?'After the war':'The Northlands';$('objText').textContent=won?"The war is won. Raise the burned villages again, then go and see the north.":Endgame.lastStand()?"The clock has run out. Hold the Warden Camp: the Last Stand.":"Push north into G.P.T.'s land. Yesman squads hold the camps, villages and strongholds.";$('objKey').textContent='';$('objProg').textContent='';show('obj',true)},
   area(){const t=this.W.terrAt(P.x,P.z),o=t.owner==='gpt'?"G.P.T.'s land":t.owner==='contested'?'contested':'held by the Wardens';return`${t.name} \u00b7 ${o}`},
   // ---------- each frame ----------
   update(rdt,dt,time){this.stream(false);this.spawnT=(this.spawnT||0)-rdt;if(this.spawnT<=0){this.spawnT=.4;this.population()}
@@ -2950,7 +3049,12 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   population(){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),own=()=>FOES.filter(f=>!f.dead&&!f.remote).length,alive=own();
     for(const f of FOES.slice()){if(f.dead||f.remote||f.battle)continue;const d=NLNet.nearest(f.x,f.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
     if(alive>=NL_FOE_CAP)return;for(const c of this.ch.values()){if(c.spawned)continue;if(Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj))>2)continue;if(!NLNet.maySpawn(c))continue;c.spawned=true;c.mine=true;nlSpawns(c,this.W);if(own()>=NL_FOE_CAP)break}},
-  buildSpire(){const W=this.W,s=W.spire,g=new THREE.Group(),dark=new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.08,.11),fog:false}),glow=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.4,1.1),fog:false});
+  // the spire after the war: a broken stump, still smoking
+  spireRuin(){if(this.spire)scene.remove(this.spire);const W=this.W,s=W.spire,g=new THREE.Group(),dark=new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.08,.11),fog:false});
+    for(let i=0;i<5;i++){const w=46*(1-i*.14),h=18-i*2.6,m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.82),dark);m.position.set((i%2-.5)*3,i*12+h/2,0);m.rotation.set((i-2)*.05,i*.34,(i%3-1)*.07);g.add(m)}
+    for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(8+i,6,7+i%3*3),dark);const a=i/9*TAU;m.position.set(Math.sin(a)*(34+i*2),2,Math.cos(a)*(34+i*2));m.rotation.set(i*.3,a,i*.2);g.add(m)}
+    g.position.set(s.x,W.h(s.x,s.z)-4,s.z);g.visible=NLH.on;scene.add(g);this.spire=g},
+  buildSpire(){if(Endgame.won())return this.spireRuin();const W=this.W,s=W.spire,g=new THREE.Group(),dark=new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.08,.11),fog:false}),glow=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.4,1.1),fog:false});
     let y=0,w=46;for(let i=0;i<16;i++){const h=lerp(30,16,i/15),m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.82),dark);m.position.y=y+h/2;m.rotation.y=i*.34;g.add(m);
       for(let k=0;k<3;k++){const sl=new THREE.Mesh(new THREE.BoxGeometry(w*.06,h*.4,.6),glow);const a=k/3*TAU+i;sl.position.set(Math.sin(a)*w*.45,y+h*.5,Math.cos(a)*w*.45);sl.rotation.y=a;g.add(sl)}y+=h*.92;w*=.86}
     const tip=new THREE.Mesh(new THREE.ConeGeometry(w*.8,80,4),dark);tip.position.y=y+40;g.add(tip);g.position.set(s.x,W.h(s.x,s.z)-4,s.z);scene.add(g);this.spire=g}};
@@ -3000,10 +3104,10 @@ function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
   const tent=(tx,tz,ry,col)=>{const K=kit(BW,tx,tz,ry);K.add(cone(1.5,2.2,4),col,{p:[0,1.1,0],r:[0,Math.PI/4,0],j:.05,v:.08});K.add(box(.6,1.1,.05),'#2a2420',{p:[0,.55,1.06]});K.circ(0,0,1.3)};
   const fire=(fx,fz)=>{const K=kit(BW,fx,fz,0);for(let i=0;i<7;i++){const a=i/7*TAU;K.add(dod(.18),PAL.stone,{p:[Math.sin(a)*.5,.06,Math.cos(a)*.5],j:.04})}K.add(ico(.22,0),HC(3,1.3,.4),{p:[0,.25,0]},BG);W_.flames.push(K.wp(0,.4,0))};
   const banner=(bx,bz)=>{const K=kit(BW,bx,bz,R()*TAU);K.add(cyl(.06,.07,4,6),PAL.timber,{p:[0,2,0]});K.add(box(.9,1.4,.04),'#eae5d8',{p:[.48,3.1,0],v:.04});K.add(box(.5,.08,.05),'#1b1a1d',{p:[.48,3.1,.03]});K.circ(0,0,.2)};
-  if(s.k==='village'){const n=3+Math.floor(R()*4),roofs=['thatch','slate','shingle','tile'],st=Burn.state(s),RR=W.chunkRng(s.id,7,13),lived=st==='safe'||st==='untouched'||st==='saved';c.bst.set(s.id,st);
+  if(s.k==='village'){const n=3+Math.floor(R()*4),roofs=['thatch','slate','shingle','tile'],st=Burn.state(s),RR=W.chunkRng(s.id,7,13),lived=st==='safe'||st==='untouched'||st==='saved'||st==='rebuilt';c.bst.set(s.id,Burn.sig(s));
     for(let i=0;i<n;i++){const a=i/n*TAU+R()*.4,r=11+R()*9,hx=x+Math.sin(a)*r,hz=z+Math.cos(a)*r,ry=face(hx,hz,x,z);
       const o={seed:s.id*97+i*13,w:5+R()*1.4,d:4.2+R()*.8,two:R()<.25,roof:roofs[Math.floor(R()*4)],wf:[1.4],chim:R()<.5?1:-1,fl:R()<.6,smoke:lived?.4:0};
-      if(st==='ash')ruinHouse(hx,hz,ry,RR,o.w,o.d);else{cottage(`nl${s.id}_${i}`,hx,hz,ry,o);if(st==='burning')burnHouse(hx,hz,ry,o,RR)}}
+      if(st==='ash'&&!Endgame.isReb(`${s.id}:${i}`)){ruinHouse(hx,hz,ry,RR,o.w,o.d);if(Endgame.won())c.ruins.push({id:`${s.id}:${i}`,x:hx,z:hz,site:s.id,chunk:c.k})}else{if(st==='ash')o.smoke=.4;cottage(`nl${s.id}_${i}`,hx,hz,ry,o);if(st==='burning')burnHouse(hx,hz,ry,o,RR)}}
     const K=kit(BW,x,z,0);K.add(cyl(1,1.1,.8,10),PAL.stone,{p:[0,.4,0],j:.04});K.add(cyl(.85,.85,.1,10),'#2d3a40',{p:[0,.78,0]});K.circ(0,0,1.15);
     if(st!=='ash')lampPost(x+3,z+2,0);
     // ash: the fallen, graves for those already buried, and crows
@@ -3031,6 +3135,9 @@ function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
 // who lives in a square: squads at camps and in G.P.T.'s land, packs and sleepers in the wild
 function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i,c.j,77),lvl=W.north(cz),terr=W.terrAt(cx,cz),bio=W.biome(cx,cz);
   if(Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<110)return;
+  // after the war only the wild remains: wolves, boars and the odd band of bandits
+  if(Endgame.won()){let gi=0;const g=(fn)=>{const id=c.k+':w'+(gi++);if(NL.cleared.has(id))return;const sq=fn();sq.id=id;for(const m of sq.m){m.chunk=c.k;m.group=sq}c.foes.push(...sq.m)};
+    if(R()<.12){const x=c.x0+8+R()*(CH-16),z=c.z0+8+R()*(CH-16);if(W.h(x,z)>W.WATER+.3&&!W.siteAt(x,z,2)){const k=R();g(()=>spawnPack(k<.5?'wolf':k<.8?'boar':'bandit',x,z,lvl,k<.5?2+Math.floor(R()*3):k<.8?1:3,R))}}return}
   let gi=0;const grp=(fn)=>{const id=c.k+':'+(gi++);if(NL.cleared.has(id))return;const sq=fn();if(!sq)return;sq.id=id;for(const m of sq.m){m.chunk=c.k;m.group=sq}c.foes.push(...sq.m)};
   const spot=()=>{for(let t=0;t<10;t++){const x=c.x0+8+R()*(CH-16),z=c.z0+8+R()*(CH-16);if(W.h(x,z)>W.WATER+.3&&!W.siteAt(x,z,2))return[x,z]}return null};
   for(const s of W.sites){if(!(s.x>=c.x0&&s.x<c.x0+CH&&s.z>=c.z0&&s.z<c.z0+CH))continue;
@@ -3086,7 +3193,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     const now=performance.now();this.evs=this.evs.filter(e=>now-e.at<1600);if(this.evs.length)s.ev=this.evs.slice(-40).map(({at,...e})=>e);
     if(!NLH.on||!this.coop())return;const others=this.north();if(!others.length)return;
     // squares, orders and Heralds this Warden has spawned, so nobody else spawns them too
-    s.sc=[...NL.ch.values()].filter(c=>c.spawned&&c.mine).map(c=>c.k).concat([...Missions.spawned.keys()],[...Heralds.spawned.keys()]);
+    s.sc=[...NL.ch.values()].filter(c=>c.spawned&&c.mine).map(c=>c.k).concat([...Missions.spawned.keys()],[...Heralds.spawned.keys()],[...Endgame.spawned.keys()]);
     if((this.flip=(this.flip+1)%2))return; // enemies go out every other send, about ten times a second
     const near=f=>others.some(([,a])=>Math.hypot(a.x-f.x,a.z-f.z)<NL_NEAR);
     s.nf=FOES.filter(f=>!f.remote&&near(f)).slice(0,48).map(f=>[f.id,FOE_TYPES.indexOf(f.type),rnd1(f.x),rnd1(f.z),rnd1(f.r,2),Math.max(0,Math.round(f.hp/f.max*100)),
@@ -3105,7 +3212,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     if(NLH.on){// two Wardens spawned the same square at once: the one with the lower id keeps it
       for(const c of NL.ch.values())if(c.spawned&&c.mine)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(c.k)){for(const f of FOES.slice())if(!f.remote&&f.chunk===c.k&&!f.dead)f.dispose();c.spawned=false;c.mine=false}
       // the same for orders and Heralds: the lower id keeps theirs, the other quietly removes its own
-      for(const M of[Missions.spawned,Heralds.spawned])for(const[k,g]of M)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(k)){for(const f of g.m)if(!f.dead)f.dispose();M.delete(k);break}}
+      for(const M of[Missions.spawned,Heralds.spawned,Endgame.spawned])for(const[k,g]of M)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(k)){for(const f of g.m)if(!f.dead)f.dispose();M.delete(k);break}}
     // copies whose owner left or stopped sending fade out
     Battle.in(peers);
     const now=performance.now();for(const[k,f]of this.proxies)if(!live.has(f.owner)||now-f.seenAt>1500){f.dispose();this.proxies.delete(k)}},
@@ -3116,14 +3223,14 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
       if(rolled||away){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
       takeDamage(+e.d||0,+e.x||P.x,+e.z||P.z);if(e.b)applyStatus('burn',e.b);if(e.l)applyStatus('bleed',e.l);if(e.w)applyStatus('drowsy',e.w)}
     else if(e.k==='vote'&&Net.host)Battle.takeVote(e,from);
-    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','herald'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,25);Party.act(a)}
+    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','herald','won','reb'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,25);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);
       f.hit(clamp(+e.d||0,0,400),!!e.h,+e.x||f.x,+e.z||f.z,false,!!e.s);if(e.b)f.burn=Math.max(f.burn,3.5);if(e.l)f.bleed=Math.max(f.bleed,4)}}},
   // copies of another Warden's enemies
   snapshot(owner,list){const now=performance.now();
     for(const v of list){if(!Array.isArray(v))continue;const[fid,ti,x,z,r,hp,ai,at,fl,lv]=v,type=FOE_TYPES[ti];if(!type||!isFinite(x)||!isFinite(z))continue;const key=owner+':'+fid;let f=this.proxies.get(key);
       if(!f){if(fl&1)continue;f=new Foe(type,x,z,null,clamp((lv|0)/100,0,3));f.remote=true;f.owner=owner;f.fid=fid;f.r=r||0;this.proxies.set(key,f)}
-      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);
+      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);if(f.D.tyrant&&!f.crown)tyrantCrown(f);
       if(ai!==f.ai||Math.abs((f.actT||0)-at)>.3){f.actT=+at||0}f.ai=ai;
       if(fl&1&&!f.dead)f.netDie()}},
   arrowSnap(owner,list){let A=this.arrows.filter(a=>a.owner===owner);
@@ -3148,9 +3255,9 @@ function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Mat
 const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
   pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
   // ----- the record -----
-  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},heralds:{},up:0}},
+  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},heralds:{},won:null,reb:[],up:0}},
   clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
-      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{},heralds:{}};
+      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{},heralds:{},won:isFinite(r.won)&&r.won!=null?+r.won:null,reb:Array.isArray(r.reb)?r.reb.filter(x=>typeof x==='string'&&x.length<16).slice(-400):[]};
     if(r.heralds&&typeof r.heralds==='object')for(const k of HERALD_KEYS)if(isFinite(r.heralds[k]))o.heralds[k]=+r.heralds[k];
     if(r.ctrl&&typeof r.ctrl==='object')for(const k in r.ctrl){const e=r.ctrl[k];if(Array.isArray(e)&&isFinite(e[0])&&isFinite(e[1])&&+k>=0&&+k<200)o.ctrl[+k]=[clamp(+e[0],0,100),+e[1]]}
     if(Array.isArray(r.done))o.done=r.done.filter(x=>typeof x==='string'&&x.length<40).slice(-300);
@@ -3182,7 +3289,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
   // ----- what goes over the network to friends -----
   out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
-    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-120),prog:r.prog,ca:r.ca,heralds:r.heralds}}
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-120),prog:r.prog,ca:r.ca,heralds:r.heralds,won:r.won,reb:r.reb}}
     if(this.sv.size)s.sv=[...this.sv]},
   in(peers){if(Net.mode==='solo'){this.host=null;return}
     for(const p of peers){const s=p.s;if(!s)continue;
@@ -3192,7 +3299,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
       if(Net.host&&Array.isArray(s.sv)){const W=NL.W||NL.world();for(const id of s.sv)if(Number.isInteger(id)&&!this.rec.saved.includes(id)&&W&&W.sites[id]&&W.sites[id].k==='village'){this.rec.saved.push(id);this.note(`saved ${W.sites[id].name} from the flames`,{who:safeName(s.n)});if(this.fb)this.fbSaved(this.rec.code,id)}}}
     if(this.sv.size&&this.host)for(const id of[...this.sv])if(this.host.saved.includes(id))this.sv.delete(id)},
   // ----- the clock -----
-  running(peers){if(G.mode==='play'&&NLH.on&&!(G.paused&&Net.mode==='solo'))return true;
+  running(peers){if(this.cur().won!=null)return false;if(G.mode==='play'&&NLH.on&&!(G.paused&&Net.mode==='solo'))return true;
     if(Net.mode!=='solo')for(const p of peers||[])if(p.s&&p.s.go===1&&p.s.w===1)return true;return false},
   update(rdt){const peers=Net.mode==='solo'?[]:netPeers(),run=this.running(peers),c=this.cur();this.on=run;
     if(run&&c.clock<CLOCK_MAX){
@@ -3205,7 +3312,8 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(this.fb&&now-this.flushT>20000){this.flushT=now;this.fbFlush()}
     this.hud()},
   hud(){const el=$('clock');if(!el)return;const c=this.cur(),left=CLOCK_MAX-c.clock;
-    const t=left<=0?'The Last Stand is coming':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
+    let t=left<=0?'The Last Stand':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
+    if(c.won!=null){const R=NL.W?Endgame.ruins():[],d=R.filter(q=>q.done>=q.n).length;t='The war is won'+(R.length?` \u00b7 ${d} of ${R.length} villages raised`:'')}
     if(el.dataset.t!==t){el.dataset.t=t;el.textContent=t;el.classList.toggle('run',!!this.on);el.classList.toggle('out',left<=0)}},
   // ----- trips north, for the log -----
   tripStart(){this.trip={t:0,kills:0,squads:0}},
@@ -3220,15 +3328,16 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     for(const id of o.done||[])if(!r.done.includes(id)){r.done.push(id);ch=true}if(r.done.length>300)r.done.splice(0,r.done.length-300);
     for(const k in o.prog||{})if((o.prog[k]|0)>(r.prog[k]|0)){r.prog[k]=o.prog[k];ch=true}
     for(const k in o.ca||{})if(r.ca[k]==null){r.ca[k]=o.ca[k];ch=true}
-    for(const k in o.heralds||{})if(r.heralds[k]==null||o.heralds[k]<r.heralds[k]){r.heralds[k]=o.heralds[k];ch=true}return ch},
+    for(const k in o.heralds||{})if(r.heralds[k]==null||o.heralds[k]<r.heralds[k]){r.heralds[k]=o.heralds[k];ch=true}
+    if(o.won!=null&&(r.won==null||o.won<r.won)){r.won=o.won;ch=true}for(const id of o.reb||[])if(!r.reb.includes(id)){r.reb.push(id);ch=true}return ch},
   // apply one change to a record
   apply(r,a){if(a.k==='ctrl'){const cur=r.ctrl[a.tid],gen=NL.W&&NL.W.terr[a.tid]?CTRL_START[NL.W.terr[a.tid].gen]:50,v=cur?cur[0]:gen;r.ctrl[a.tid]=[clamp(v+a.dv,0,100),Math.max(Math.floor(r.clock),cur?cur[1]+1:0)]}
-    else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}},
+    else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}else if(a.k==='won'){if(r.won==null)r.won=Math.floor(r.clock)}else if(a.k==='reb'&&typeof a.id==='string'){if(!r.reb.includes(a.id))r.reb.push(a.id)}},
   // a change to the war: made in our own record, or (when visiting someone else's war) sent to its host
   act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
     if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.base=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
-      tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:{ca:d.ca})})}catch(e){}},
+      tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:{ca:d.ca})})}catch(e){}},
   leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
   joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
   rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
@@ -3244,7 +3353,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // a party only on this computer goes up the first time Firebase is reachable
   async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
     await this.fbMember();this.fbWatch()},
-  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,heralds:r.heralds});r.up=1;this.store();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,heralds:r.heralds,won:r.won,reb:r.reb});r.up=1;this.store();this.fbWatch()},
   fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
   // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
   fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
@@ -3323,7 +3432,7 @@ const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:n
     for(const a of remotes.values())if(a.w===1)dot(a.x,a.z,'#5fd4c4',lbl?a.name:'');
     if(NLH.on){const[sx,sy]=this.toS(P.x,P.z),fx=Math.sin(P.r),fz=Math.cos(P.r),s=9*d;g.fillStyle='#ffd27a';g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx+fx*s,sy+fz*s);g.lineTo(sx-fz*s*.6-fx*s*.5,sy+fx*s*.6-fz*s*.5);g.lineTo(sx+fz*s*.6-fx*s*.5,sy-fx*s*.6-fz*s*.5);g.closePath();g.fill();g.stroke()}
     // orders on the board, and the one being tracked
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),col={hunt:'#9fd36a',aid:'#8fc7ff',spy:'#c9a0ff',defend:'#ff5a4a',battle:'#ffd27a'}[m.k],r=6*d;
+    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),col={hunt:'#9fd36a',aid:'#8fc7ff',spy:'#c9a0ff',defend:'#ff5a4a',battle:'#ffd27a',rebuild:'#ffe6a0',stand:'#ff5a4a',tyrant:'#f4f1ea'}[m.k],r=6*d;
       if(m.k==='battle'){const[ex,ey]=this.toS(m.ex,m.ez);g.strokeStyle='rgba(255,210,122,.8)';g.lineWidth=2.5*d;g.setLineDash([6*d,4*d]);g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([])}
       g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r*.8,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r*.8,sy);g.closePath();g.fill();g.stroke();
       if(Missions.track===m.id){g.strokeStyle='#fff3d6';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,r*1.9,0,TAU);g.stroke()}}
@@ -3332,6 +3441,9 @@ const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:n
   // the side column: the party, the clock, members and what happened lately
   side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),left=CLOCK_MAX-c.clock;const el=$('towerSide');
     const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the Northlands':'in Kindlewick');
+    if(c.won!=null){const R=Endgame.ruins(),d=R.filter(q=>q.done>=q.n).length;let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock">The war is won</div><div class="note">${R.length?(d<R.length?`${d} of ${R.length} burned villages raised again. Every house raised is XP.`:'Every village stands again. The north is yours.'):'No village burned. The north is yours.'}</div>`;
+      const L=Missions.list();h+=`<div class="rule"></div><div class="tw-k">Orders</div>`+(L.length?L.map(m=>`<div class="tw-o${Missions.track===m.id?' on':''}"><div><b class="tw-${m.k}">${esc(m.title)}</b><small>${m.who}</small></div><button class="btn ghost tw-tr" data-m="${m.id}">${Missions.track===m.id?'Tracking':'Track'}</button></div>`).join(''):'<p class="note">Nothing left to do but explore.</p>');
+      if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.hud();this.side();this.draw()})}return}
     let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><!--o--><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
     {const L=Missions.list(),hh=Burn.hours();h+=`<div class="rule"></div><div class="tw-k">Orders</div>`+(L.length?L.map(m=>`<div class="tw-o${Missions.track===m.id?' on':''}"><div><b class="tw-${m.k}">${esc(m.title)}</b><small>${m.who}${m.k==='spy'&&Missions.phase(m.id)?' \u00b7 dispatches taken':''}${m.k==='defend'?(m.warn?' \u00b7 lands in '+Math.max(1,Math.ceil((m.start-hh)*60))+' min':' \u00b7 '+Math.max(1,Math.ceil((m.start+CA_LEN-hh)*60))+' min left'):''}</small></div><button class="btn ghost tw-tr" data-m="${m.id}">${Missions.track===m.id?'Tracking':'Track'}</button></div>`).join(''):'<p class="note">No orders right now.</p>')}
     {const W=NL.W,v=W.sites.filter(s=>s.k==='village'),burn=v.filter(s=>Burn.state(s)==='burning'),nx=v.filter(s=>Burn.state(s)==='threatened').sort((a,b)=>Burn.when(a)-Burn.when(b))[0],ash=v.filter(s=>Burn.state(s)==='ash').length,sv=v.filter(s=>Burn.state(s)==='saved').length;
@@ -3369,8 +3481,9 @@ const partyUI={
     const ms=Object.entries(r.members).sort((a,b)=>b[1].last-a[1].last);
     $('pyMembers').innerHTML=ms.map(([k,m])=>`<div><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small style="margin-left:auto">${k===Party.pid()?'here now':fmtAgo(m.last)} \u00b7 ${fmtClock(m.north||0)} north</small></div>`).join('');
     $('pyLog').innerHTML=r.log.slice(-6).reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')||'<p class="note">Nothing yet.</p>';
+    show('pyEnd',r.won!=null);
     $('pyLeave').textContent=this.armed?'Really leave? Tap again to found a new party':'Leave and found a new party'}};
-$('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();
+$('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();$('pyEnd').onclick=()=>{partyUI.close();endCard()};
 $('pyName').onchange=()=>{Party.rename($('pyName').value);partyUI.render();updateSaveLine()};
 $('pyCopy').onclick=()=>{try{navigator.clipboard.writeText(Party.rec.code);$('pyCopy').textContent='Copied'}catch(e){}};
 $('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You left ${old}. A new world waits beyond the gate.`);partyUI.render();updateSaveLine()};
@@ -3417,8 +3530,12 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   when(s){const a=this.at(s);if(a==null)return null;const d=Heralds.deadAt('ash');return d!=null&&d<a?a+6:a},
   isSaved(s){const v=Party.cur().saved;return !!(v&&v.includes(s.id))||Party.sv.has(s.id)},
   state(s){const a=this.when(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
+    // after the war: villages that burned before it ended are ash until every house is raised again
+    const w=Endgame.wonAt();if(w!=null){if(a+BURN_LEN>w)return'safe';const n=villageHouses(s,NL.W);for(let i=0;i<n;i++)if(!Endgame.isReb(`${s.id}:${i}`))return'ash';return'rebuilt'}
     // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
     const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
+  // what a village's square was built with (its state, and how many houses have been raised again)
+  sig(s){return this.state(s)+':'+(Party.cur().reb||[]).filter(x=>x.startsWith(s.id+':')).length},
   // clock hours left before a burning village falls
   left(s){return Math.max(0,this.when(s)+BURN_LEN-this.hours())},
   // the Herald of Hunger fells the woods around his stronghold, wider every hour
@@ -3427,14 +3544,15 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   // ----- every few seconds: state changes, news and rebuilding what changed -----
   update(rdt){if(!NL.W)return;const W=NL.W;if(this.lastSeed!==W.seed){this.lastSeed=W.seed;this.prev.clear();for(const s of W.sites)delete s._bat}
     this.anim(rdt);const now=performance.now();if(now-this.tT<2000)return;this.tT=now;
+    if(Endgame.won()){this.columns();if(NLH.on)for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}return}
     for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s),was=this.prev.get(s.id);this.prev.set(s.id,st);if(!was||was===st)continue;
       if(st==='burning'&&G.mode==='play')callout(`Smoke over ${s.name}. It burns: 45 minutes on the clock to save it.`);
       if(st==='threatened'&&G.mode==='play'&&NLH.on)toast(`Yesman scouts are circling ${s.name}.`);
       if(st==='ash'&&(Net.mode==='solo'||Net.host)){Party.note(`burned ${s.name} to the ground`,{id:'burn-'+s.id,who:'G.P.T.'});if(G.mode==='play')toast(`${s.name} is ash.`)}}
-    if(NLH.on){for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.state(s)!==st){NL.rebuild(c);return}}}}
+    if(NLH.on){for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}}
     this.columns()},
   // smoke columns over burning (and freshly burnt) villages, seen from far away
-  columns(){const W=NL.W,want=[];if(NLH.on)for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s);if(st!=='burning'&&!(st==='ash'&&this.hours()-this.at(s)<BURN_LEN+2))continue;
+  columns(){const W=NL.W,want=[];if(NLH.on&&!Endgame.won())for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s);if(st!=='burning'&&!(st==='ash'&&this.hours()-this.at(s)<BURN_LEN+2))continue;
       const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<2400)want.push({s,d,big:st==='burning'})}want.sort((a,b)=>a.d-b.d);want.length=Math.min(want.length,6);
     while(this.cols.length>want.length){const m=this.cols.pop();scene.remove(m)}
     want.forEach((w,i)=>{let m=this.cols[i];if(!m){m=smokeColumn();scene.add(m);this.cols.push(m)}m.position.set(w.s.x,W.h(w.s.x,w.s.z),w.s.z);m.scale.set(w.big?1:.6,w.big?1:.55,w.big?1:.6);m.userData.big=w.big;
@@ -3500,7 +3618,7 @@ const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN
 const Ctrl={
   // who holds a territory right now
   value(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[0]:CTRL_START[t.gen]},
-  owner(t){const v=this.value(t);return v>=100?'party':v<=0?'gpt':'contested'},
+  owner(t){if(Party.cur().won!=null)return'party';const v=this.value(t);return v>=100?'party':v<=0?'gpt':'contested'},
   since(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[1]:0},
   // make every territory's owner live: t.owner reads the control bar from now on, t.gen keeps the generator's start
   install(W){if(W._ctrl)return;W._ctrl=1;for(const t of W.terr){t.gen=t.owner;Object.defineProperty(t,'owner',{get(){return Ctrl.owner(this)},configurable:true})}
@@ -3512,7 +3630,7 @@ const Ctrl={
   ourFront(W){return W.terr.filter(t=>t.owner==='party'&&[...W.nb[t.id]].some(n=>W.terr[n].owner!=='party'))},
   // a change to the bar, for the party whose war this is (a guest's goes to the host)
   push(t,dv,why){Party.act({k:'ctrl',tid:t.id,dv,why})},
-  sig(){const c=Party.cur().ctrl||{};let s='';for(const k in c)s+=k+':'+c[k][0]+',';return s}};
+  sig(){const c=Party.cur().ctrl||{};let s=Party.cur().won!=null?'won;':'';for(const k in c)s+=k+':'+c[k][0]+',';return s}};
 
 /* ---------- orders ---------- */
 const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey:'',chkT:0,caSeen:new Set(),
@@ -3523,12 +3641,17 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
   // the orders on the board right now: worked out from the seed, the clock's 2-hour block and the front, so every
   // Warden in the party sees the same list
-  list(){const W=NL.W;if(!W)return[];const E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(Party.cur().done||[]).length+':'+Math.floor(Burn.hours()*20);if(this.cacheKey===key)return this.cache;
-    const R=NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)),out=[],lvl=z=>W.north(z),pick=a=>a.length?a[Math.floor(R()*a.length)]:null;
+  list(){const W=NL.W;if(!W)return[];const E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(Party.cur().done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(Party.cur().reb||[]).length+':'+(Party.cur().won!=null)+':'+JSON.stringify(Party.cur().prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length;if(this.cacheKey===key)return this.cache;
+    const R=NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)),out=[],lvl=z=>W.north(z),pick=a=>a.length?a[Math.floor(R()*a.length)]:null,won=Endgame.won();
     const home=W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140);
     for(let i=0;i<2;i++){const t=pick(home);if(!t)break;const s=this.spot(W,t.x,t.z,R,90),beast=R()<.6?'wolf':R()<.6?'boar':'bandit';
       out.push({id:`hunt-${E}-${t.id}-${i}`,k:'hunt',t:t.id,beast,n:beast==='boar'?1:3+Math.floor(R()*2),x:s.x,z:s.z,lvl:lvl(s.z)+(beast==='boar'?.4:.1),
         title:beast==='wolf'?`Wolves at ${t.name}`:beast==='boar'?`A great boar near ${t.name}`:`Bandits on the road at ${t.name}`,who:'1 Warden'})}
+    if(won){// after the war: hunts, and the villages to raise again
+      for(const r of Endgame.ruins())if(r.done<r.n)out.push({id:'reb-'+r.s.id,k:'rebuild',x:r.s.x,z:r.s.z,title:`Raise ${r.s.name} again (${r.done} of ${r.n} houses)`,who:'Anyone'});
+      this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))}
+    {const sp=W.spire;out.push(Endgame.lastStand()?{id:'laststand-'+Endgame.lsTry(),k:'stand',x:Endgame.camp().x,z:Endgame.camp().z-30,title:`The Last Stand (wave ${Math.min(LS_WAVES,Endgame.lsWave())+1})`,who:'Every Warden'}
+      :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'})}
     const vill=W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s)));
     for(let i=0;i<2&&vill.length;i++){const s=vill.splice(Math.floor(R()*vill.length),1)[0],p=this.spot(W,s.x+18,s.z+18,R,14);
       out.push({id:`aid-${E}-${s.id}`,k:'aid',site:s.id,x:p.x,z:p.z,lvl:lvl(s.z)+.1,title:`Distress call from ${s.name}`,who:'1 or 2 Wardens'})}
@@ -3541,7 +3664,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // ----- counterattacks: start hours from the clock, quicker as it runs -----
   starts(){if(this._st)return this._st;const L=[];for(let t=3;t<50;t+=Math.max(1.2,4-t*.06))L.push(+t.toFixed(3));return this._st=L},
   // the counterattack happening now (or about to), with its target fixed in the party's record the first time it is seen
-  attack(){const W=NL.W,h=Burn.hours(),i=this.starts().findIndex(s=>h>=s-CA_WARN&&h<s+CA_LEN);if(i<0)return null;const id='ca-'+i,c=Party.cur();
+  attack(){if(Endgame.won()||Endgame.lastStand())return null;const W=NL.W,h=Burn.hours(),i=this.starts().findIndex(s=>h>=s-CA_WARN&&h<s+CA_LEN);if(i<0)return null;const id='ca-'+i,c=Party.cur();
     let tid=(c.ca||{})[i];if(tid==null){const fr=Ctrl.ourFront(W).sort((a,b)=>a.z-b.z);if(!fr.length)return null;const t=fr[Math.floor(NLGen.hash(i,3,W.seed,9)*Math.min(3,fr.length))];tid=t.id;Party.act({k:'ca',i,tid})}
     const t=W.terr[tid],s0=this.starts()[i],site=W.sites[t.site],p=site?{x:site.x+8,z:site.z+8}:{x:t.x,z:t.z};
     return{id,k:'defend',i,t:tid,x:p.x,z:p.z,lvl:W.north(t.z)+.25,start:s0,title:`Defend ${t.name}`,who:'Anyone',warn:h<s0}},
@@ -3578,8 +3701,8 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // where the tracked order wants you to go next
   target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
   hud(){if(!NLH.on)return;const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
-    $('objHead').textContent=m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
-    $('objKey').textContent=m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
+    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
     const T=this.target();$('objProg').textContent=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z))+' m':''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
 
@@ -3673,7 +3796,7 @@ const Comp={live:[],offers:new Map(),shots:[],proxies:new Map(),
 const BATTLE_MIN=4,BATTLE_LEN=15*60,BATTLE_RALLY=25;
 const Battle={st:null,view:null,votes:new Set(),myVote:false,paid:new Set(),props:[],propsFor:'',tickT:0,lastKills:0,downs:new Map(),
   // the battle order for this 2-hour block (added to the board by Missions.list)
-  order(W,E,R){const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
+  order(W,E,R){if(Endgame.won()||Endgame.lastStand())return null;const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
     const a=Missions.spot(W,t.x,t.z+85,R,20),b=Missions.spot(W,t.x,t.z-85,R,20);
     return{id:`battle-${E}-${t.id}`,k:'battle',t:t.id,x:a.x,z:a.z,ex:b.x,ez:b.z,lvl:W.north(t.z)+.2,title:`Big battle: ${t.name}`,who:`${BATTLE_MIN} to 8 Wardens`}},
   session(){return Net.mode==='solo'?1:1+remotes.size},
@@ -3866,7 +3989,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -4044,7 +4167,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);

@@ -34,7 +34,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     const now=performance.now();this.evs=this.evs.filter(e=>now-e.at<1600);if(this.evs.length)s.ev=this.evs.slice(-40).map(({at,...e})=>e);
     if(!NLH.on||!this.coop())return;const others=this.north();if(!others.length)return;
     // squares, orders and Heralds this Warden has spawned, so nobody else spawns them too
-    s.sc=[...NL.ch.values()].filter(c=>c.spawned&&c.mine).map(c=>c.k).concat([...Missions.spawned.keys()],[...Heralds.spawned.keys()]);
+    s.sc=[...NL.ch.values()].filter(c=>c.spawned&&c.mine).map(c=>c.k).concat([...Missions.spawned.keys()],[...Heralds.spawned.keys()],[...Endgame.spawned.keys()]);
     if((this.flip=(this.flip+1)%2))return; // enemies go out every other send, about ten times a second
     const near=f=>others.some(([,a])=>Math.hypot(a.x-f.x,a.z-f.z)<NL_NEAR);
     s.nf=FOES.filter(f=>!f.remote&&near(f)).slice(0,48).map(f=>[f.id,FOE_TYPES.indexOf(f.type),rnd1(f.x),rnd1(f.z),rnd1(f.r,2),Math.max(0,Math.round(f.hp/f.max*100)),
@@ -53,7 +53,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     if(NLH.on){// two Wardens spawned the same square at once: the one with the lower id keeps it
       for(const c of NL.ch.values())if(c.spawned&&c.mine)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(c.k)){for(const f of FOES.slice())if(!f.remote&&f.chunk===c.k&&!f.dead)f.dispose();c.spawned=false;c.mine=false}
       // the same for orders and Heralds: the lower id keeps theirs, the other quietly removes its own
-      for(const M of[Missions.spawned,Heralds.spawned])for(const[k,g]of M)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(k)){for(const f of g.m)if(!f.dead)f.dispose();M.delete(k);break}}
+      for(const M of[Missions.spawned,Heralds.spawned,Endgame.spawned])for(const[k,g]of M)for(const[id,ks]of this.taken)if(id<Net.me&&ks.has(k)){for(const f of g.m)if(!f.dead)f.dispose();M.delete(k);break}}
     // copies whose owner left or stopped sending fade out
     Battle.in(peers);
     const now=performance.now();for(const[k,f]of this.proxies)if(!live.has(f.owner)||now-f.seenAt>1500){f.dispose();this.proxies.delete(k)}},
@@ -64,14 +64,14 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
       if(rolled||away){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
       takeDamage(+e.d||0,+e.x||P.x,+e.z||P.z);if(e.b)applyStatus('burn',e.b);if(e.l)applyStatus('bleed',e.l);if(e.w)applyStatus('drowsy',e.w)}
     else if(e.k==='vote'&&Net.host)Battle.takeVote(e,from);
-    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','herald'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,25);Party.act(a)}
+    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','herald','won','reb'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,25);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);
       f.hit(clamp(+e.d||0,0,400),!!e.h,+e.x||f.x,+e.z||f.z,false,!!e.s);if(e.b)f.burn=Math.max(f.burn,3.5);if(e.l)f.bleed=Math.max(f.bleed,4)}}},
   // copies of another Warden's enemies
   snapshot(owner,list){const now=performance.now();
     for(const v of list){if(!Array.isArray(v))continue;const[fid,ti,x,z,r,hp,ai,at,fl,lv]=v,type=FOE_TYPES[ti];if(!type||!isFinite(x)||!isFinite(z))continue;const key=owner+':'+fid;let f=this.proxies.get(key);
       if(!f){if(fl&1)continue;f=new Foe(type,x,z,null,clamp((lv|0)/100,0,3));f.remote=true;f.owner=owner;f.fid=fid;f.r=r||0;this.proxies.set(key,f)}
-      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);
+      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);if(f.D.tyrant&&!f.crown)tyrantCrown(f);
       if(ai!==f.ai||Math.abs((f.actT||0)-at)>.3){f.actT=+at||0}f.ai=ai;
       if(fl&1&&!f.dead)f.netDie()}},
   arrowSnap(owner,list){let A=this.arrows.filter(a=>a.owner===owner);

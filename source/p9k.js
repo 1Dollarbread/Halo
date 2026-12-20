@@ -12,7 +12,7 @@
 const BATTLE_MIN=4,BATTLE_LEN=15*60,BATTLE_RALLY=25;
 const Battle={st:null,view:null,votes:new Set(),myVote:false,paid:new Set(),props:[],propsFor:'',tickT:0,lastKills:0,downs:new Map(),
   // the battle order for this 2-hour block (added to the board by Missions.list)
-  order(W,E,R){const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
+  order(W,E,R){if(Endgame.won()||Endgame.lastStand())return null;const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
     const a=Missions.spot(W,t.x,t.z+85,R,20),b=Missions.spot(W,t.x,t.z-85,R,20);
     return{id:`battle-${E}-${t.id}`,k:'battle',t:t.id,x:a.x,z:a.z,ex:b.x,ez:b.z,lvl:W.north(t.z)+.2,title:`Big battle: ${t.name}`,who:`${BATTLE_MIN} to 8 Wardens`}},
   session(){return Net.mode==='solo'?1:1+remotes.size},

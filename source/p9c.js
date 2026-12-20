@@ -74,7 +74,7 @@ class Foe{
   dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
   // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
   pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
-  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);if(this.D.tyrant)Endgame.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
     if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
@@ -137,7 +137,7 @@ class Foe{
           if(this.rcd<=0&&dist<R.max+6){this.rcd=R.cd+Math.random();this.atk={a:'l1',wind:.75,dur:1.05,shoot:R};this.act='diag';this.actT=0;this.hitDone=false}}
         else{const A0=D.atk[0];if(this.token&&this.token!==T.id)this.dropToken();if(!this.token&&(Foe.tok[T.id]|0)<FOE_ATK_MAX&&this.cd<=0){this.token=T.id;Foe.tok[T.id]=(Foe.tok[T.id]|0)+1}
           if(this.token){if(dist>A0.r*.85){const l=dist||1;const s=Math.min(spd*1.15,(dist-A0.r*.7)/dt);tx=dx/l*s;tz=dz/l*s}
-            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){const AL=this.rage&&D.rage?D.atk.concat(D.rage):D.atk,A=AL[(Math.random()*AL.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
+            if(dist<=A0.r*(A0.charge?1:.95)&&this.cd<=0){let AL=this.rage&&D.rage?D.atk.concat(D.rage):D.atk;if(D.phased)AL=AL.filter(a=>!a.ph||a.ph.includes(this.phase|0));const A=AL[(Math.random()*AL.length)|0];if(dist<=A.r){this.atk=A;this.act=A.a;this.actT=0;this.hitDone=false;this.seq++}}}
           else{// wait in a ring around the Warden, each at its own flank angle
             const ring=5.2+(this.id%3)*.9,a=toP+Math.PI+this.flank*.9+Math.sin(time*.4+this.id)*.3,gx=tX+Math.sin(a)*ring,gz=tZ+Math.cos(a)*ring,ex=gx-this.x,ez=gz-this.z,el=Math.hypot(ex,ez);
             if(el>.6){const s=Math.min(spd*.75,el*2);tx=ex/el*s;tz=ez/el*s}}}}}

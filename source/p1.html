@@ -29,7 +29,7 @@
 .tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
 .tw-l{font-size:14px;padding:3px 0}
 .tw-o{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.tw-o small{display:block;color:var(--dim)}.tw-o.on b{color:#fff3d6}.tw-tr{padding:4px 10px;min-width:0;font-size:13px}
-.tw-hunt{color:#bfe39a}
+.tw-hunt{color:#bfe39a}.tw-rebuild{color:#ffe6a0}.tw-stand{color:#ff8a7a}.tw-tyrant{color:#f4f1ea}
 .boss{position:absolute;left:50%;bottom:calc(70px + var(--sab));transform:translateX(-50%);width:min(620px,70vw);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
 .boss-n{font:600 17px Cinzel,serif;letter-spacing:.08em;color:#f3e6c8;margin-bottom:4px}.boss-bar{height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(201,164,92,.6)}
 .boss-bar i{display:block;height:100%;background:linear-gradient(90deg,#7a1e22,#c2373a);transform-origin:0 50%;transition:transform .25s}.boss.warded .boss-bar{border-color:#cfe0ff;box-shadow:0 0 8px #9fc0ff}.boss.warded .boss-bar i{background:linear-gradient(90deg,#5a6a8a,#a8bde0)}
@@ -483,7 +483,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
   <div class="tw-k">Lately</div><div id="pyLog"></div>
   <div class="rule"></div>
-  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
+  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost hidden" id="pyEnd">The war</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="towerWrap"><div class="panel tower" role="dialog" aria-labelledby="twH"><div class="pin">
@@ -495,6 +495,13 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-side" id="towerSide"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="twClose">Close</button><span class="note hint">M or Esc closes. Drag to move, scroll to zoom, click a territory to read it.</span></div>
+</div></div></div>
+
+<div class="wrap hidden" id="endWrap"><div class="panel" role="dialog" aria-labelledby="enH"><div class="pin">
+  <h2 id="enH">The war is won</h2>
+  <p>The Grand Plague Tyrant is gone, and his spire with him. The north is the Wardens' now. The burned villages can be raised again, house by house: find them on the Watchtower.</p>
+  <div class="stats" id="endStats"></div>
+  <div class="row"><button class="btn pri" id="endClose">To the rebuilding</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="awayWrap"><div class="panel" role="dialog" aria-labelledby="awH"><div class="pin">
