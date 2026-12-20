@@ -12,6 +12,23 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
 <style type="text/tailwindcss">
 @theme{--color-ink:#ece3cf;--color-dim:#a89a80;--color-gold:#c9a45c;--color-ember:#e07a52;--color-teal:#5fd4c4;--color-blood:#a3242b;--font-display:"Cinzel","Times New Roman",serif;--font-body:"Cormorant Garamond",Georgia,serif}
+
+.clock{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);font:600 14px Cinzel,serif;letter-spacing:.08em;color:#d9cba8;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;opacity:.8}
+.clock.run{color:#ffd27a;opacity:1}.clock.out{color:#ff9a7a}
+.panel.tower{width:min(1060px,100%)}
+.tw-body{display:flex;gap:16px;min-height:0}
+.tw-mapbox{position:relative;flex:1 1 auto;min-width:0;aspect-ratio:1/1;max-height:min(68vh,640px);background:#120e0b;border:1px solid rgba(201,164,92,.35)}
+#towerMap{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.tw-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.tw-zoom .btn{min-width:44px;padding:6px 10px}
+.tw-key{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#ece3cf;background:rgba(12,9,7,.72);padding:4px 8px;pointer-events:none}
+.tw-key i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle}
+.tw-side{flex:0 0 280px;overflow:auto;max-height:min(68vh,640px)}
+.tw-h{font:600 18px Cinzel,serif;color:#f3e6c8}.tw-clock{font:700 34px/1.1 Cinzel,serif;color:#f0b27a;margin:4px 0}.tw-clock.out{color:#ff9a7a}
+.tw-k{font:600 12px Cinzel,serif;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin:6px 0}
+.tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
+.tw-l{font-size:14px;padding:3px 0}.tw-sel{font-size:15px}
+@media (max-height:520px) and (orientation:landscape){.panel.tower h2,.tower .hint{display:none}.tw-mapbox,.tw-side{max-height:calc(100vh - 140px)}.tw-side{flex-basis:240px}}
+@media (max-width:760px),(orientation:portrait){.tw-body{flex-direction:column}.tw-mapbox{width:100%;max-height:none;flex:none}.tw-side{flex:none;max-height:none}}
 </style>
 <style>
 /* Dark Apothecary. Every frame is a cut shape, never a rounded box: labels with stepped corners for panels,
@@ -399,6 +416,7 @@ claude-share,claude-people{display:inline-flex}
     <nav class="menu">
       <button class="mbtn" id="mSolo">Begin</button>
       <button class="mbtn hidden" id="mWard">Wardrobe and race</button>
+      <button class="mbtn hidden" id="mParty">Party</button>
       <button class="mbtn" id="mCoop">Co-op expedition</button>
       <button class="mbtn" id="mPrologue">Watch the prologue</button>
       <button class="mbtn" id="mSettings">Settings</button>
@@ -428,6 +446,42 @@ claude-share,claude-people{display:inline-flex}
   </div>
   <div class="rule"></div>
   <div class="row"><button class="btn ghost" id="coopClose">Back</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="partyWrap"><div class="panel" role="dialog" aria-labelledby="pyH"><div class="pin">
+  <h2 id="pyH">Your party</h2>
+  <p>One world, one map and one clock, shared by everyone in the party. The clock only runs while someone is in the Northlands.</p>
+  <div class="field"><label for="pyName">Party name</label><input class="inp" id="pyName" maxlength="32" autocomplete="off" spellcheck="false"></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div><div class="note">Party code</div><div class="row"><div class="code" id="pyCode">------</div><button class="btn ghost" id="pyCopy">Copy</button></div></div>
+    <div style="text-align:right"><div class="note">Time left</div><div class="code" id="pyClock">50h 00m</div></div></div>
+  <p class="note" id="pyState"></p>
+  <div id="pyJoinRow" class="hidden"><div class="field"><label for="pyCodeIn">Join a friend's party with its code</label>
+    <div class="row"><input class="inp" id="pyCodeIn" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="pyJoin">Join</button></div></div></div>
+  <p class="note" id="pyMsg"></p>
+  <div class="rule"></div>
+  <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
+  <div class="tw-k">Lately</div><div id="pyLog"></div>
+  <div class="rule"></div>
+  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="towerWrap"><div class="panel tower" role="dialog" aria-labelledby="twH"><div class="pin">
+  <h2 id="twH">The Watchtower</h2>
+  <div class="tw-body">
+    <div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
+      <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
+      <div class="tw-key"><span><i style="background:#c9a45c"></i>Wardens</span><span><i style="background:#e07a52"></i>Contested</span><span><i style="background:#78202a"></i>G.P.T.</span><span><i style="background:#ffd678;height:2px"></i>Front line</span></div></div>
+    <div class="tw-side" id="towerSide"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="twClose">Close</button><span class="note hint">M or Esc closes. Drag to move, scroll to zoom, click a territory to read it.</span></div>
+</div></div></div>
+
+<div class="wrap hidden" id="awayWrap"><div class="panel" role="dialog" aria-labelledby="awH"><div class="pin">
+  <h2 id="awH">While you were away</h2>
+  <div class="code" id="awayClock" style="font-size:22px;margin:6px 0 10px"></div>
+  <div id="awayList"></div>
+  <div class="rule"></div>
+  <div class="row"><button class="btn pri" id="awayClose">To the front</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="setWrap"><div class="panel" role="dialog" aria-labelledby="setH"><div class="pin">
@@ -461,6 +515,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="menu" style="margin-top:10px">
     <button class="mbtn" id="pResume">Resume</button>
     <button class="mbtn" id="pSkip">Skip the trial</button>
+    <button class="mbtn" id="pMap">Watchtower map</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
@@ -501,6 +556,7 @@ claude-share,claude-people{display:inline-flex}
   </div>
   <div class="obj hidden" id="obj"><div class="oh" id="objHead">Trial of the Lantern</div><div class="ot" id="objText"></div><div class="ok" id="objKey"></div><div class="op" id="objProg"></div></div>
   <div class="party" id="party"></div>
+  <div class="clock" id="clock"></div>
   <div class="prompt hidden" id="prompt"></div>
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
@@ -510,7 +566,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>M</kbd> map <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 
@@ -560,7 +616,10 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
    ===================================================================== */
 const CFG={
   PEER_PREFIX:'hallowed-ward-v1-',
-  PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+  PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+  // Optional. Paste your Firebase web app's config here (see README.txt) to share parties online:
+  // FIREBASE:{apiKey:'...',authDomain:'...',projectId:'...',appId:'...'}
+  FIREBASE:null
 };
 
 const $=id=>document.getElementById(id);
@@ -2663,11 +2722,11 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     if(!this.spire)this.buildSpire();this.spire.visible=true;
     const s=W.spawn;P.x=s.x;P.z=s.z+18;P.r=Math.PI;P.vx=P.vz=0;P.lock=null;$('reticle').classList.add('hidden');camS.yaw=P.r+Math.PI;camS.init=false;clearStatus();
     this.stream(true);P.y=H(P.x,P.z);save.nl.visits=(save.nl.visits|0)+1;persist();this.lastArea='';
-    this.objective();
+    this.objective();Party.tripStart();
     showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
-  doExit(){for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
+  doExit(){Party.tripEnd();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
     this.on=false;NLH.on=false;for(const o of this.kw)o.visible=o.userData.nlVis!==false;
     if(this.stash){W_.chimneys.length=0;W_.chimneys.push(...this.stash.chim);W_.flames.length=0;W_.flames.push(...this.stash.flames);NPCS.forEach((n,i)=>n.hide=this.stash.hide[i]);DUM.forEach((d,i)=>d.root.visible=this.stash.dum[i]);this.stash=null}
     if(this.water)this.water.visible=false;if(this.spire)this.spire.visible=false;
@@ -2721,8 +2780,8 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- combat glue ----------
   targets(L){for(const f of FOES)if(!f.dead&&Math.hypot(f.x-P.x,f.z-P.z)<32)L.push({t:'f',o:f,x:f.x,z:f.z,rad:f.rad,y:1.2*(f.D.scale||1)})},
   diagnose(x,z){let n=0;for(const f of FOES)if(!f.dead&&Math.hypot(f.x-x,f.z-z)<16){f.diag=10;n++}callout(n?`Weak points revealed on ${n} ${n===1?'enemy':'enemies'}`:'No one hostile nearby');Snd.cure();return true},
-  onKill(f,pay){if(pay){const r=Math.round(f.D.xp*(1+f.lvl));save.remedy+=r;popNum(f.x,f.y+2.4,f.z,'+'+r+' remedy','')}
-    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);if(pay)callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
+  onKill(f,pay){if(pay&&Party.trip)Party.trip.kills++;if(pay){const r=Math.round(f.D.xp*(1+f.lvl));save.remedy+=r;popNum(f.x,f.y+2.4,f.z,'+'+r+' remedy','')}
+    if(f.group){const gl=f.group;if(gl.m.every(m=>m.dead)){this.cleared.add(gl.id);if(pay&&gl.lead&&Party.trip)Party.trip.squads++;if(pay)callout(gl.lead?'Squad destroyed':'Cleared')}}persist()},
   dropItem(t,d,x,z){const g=wpnMesh(t);g.rotation.set(0,Math.random()*TAU,Math.PI/2);g.scale.setScalar(1.15);const holder=new THREE.Group();holder.add(g);holder.position.set(x,H(x,z)+.18,z);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.6,1.2,.6),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));halo.scale.setScalar(1.3);halo.position.y=.25;holder.add(halo);
     scene.add(holder);this.items.push({t,d:Math.max(1,Math.round(d)),x,z,g:holder,born:performance.now()})},
@@ -2730,6 +2789,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   prompt(K){const W=this.W;if(!W)return null;let best=null,bd=2.2;for(const it of this.items){const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} ${esc(w.n)} <small>${best.d} / ${w.dur}</small>`,fn:()=>this.pick(best)}}
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
+    const hm=W.sites.find(s=>s.k==='home');if(hm&&Math.hypot(P.x-hm.x-9,P.z-hm.z+4)<3.4)return{t:`<kbd>${K}</kbd>Climb the Watchtower`,fn:()=>{Tower.open();if(Net.mode==='solo')G.paused=true}};
     return null},
   pick(it){const full=Wpn.inv().length>=WPN_MAX;if(full){const c=Wpn.cur();if(c){const v=Wpn.inv();v.splice(v.indexOf(c),1);this.dropItem(c.t,c.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8)}}
     Wpn.add(it.t,it.d);scene.remove(it.g);this.items.splice(this.items.indexOf(it),1);Snd.chime();callout(WPN[it.t].n)},
@@ -2770,6 +2830,12 @@ function nlFlora(c,W,R){const CH=NL.CH,x0=c.x0,z0=c.z0;
   for(let i=0,m=0;i<20&&m<(b0==='orchard'||b0==='heath'?5:2);i++){const x=x0+R()*CH,z=z0+R()*CH;if(W.roadDist(x,z)<3||W.siteAt(x,z,3))continue;bush(x,z,.7+R()*.5,R);m++}}
 // one built site: a village, a camp, a ruin, a Waystone...
 function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
+  // the Watchtower at the Warden Camp: four posts, a platform, a peaked roof and a ladder
+  const nlTower=(tx,tz)=>{const K=kit(BW,tx,tz,0);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])K.add(cyl(.12,.15,7,6),PAL.timber,{p:[a*1.1,3.5,b*1.1]});
+    K.add(box(3,.18,3),PAL.timber,{p:[0,6.2,0],v:.05});for(const[a,b,w,d]of[[0,-1.45,3,.08],[0,1.45,3,.08],[-1.45,0,.08,3],[1.45,0,.08,3]])K.add(box(w,.7,d),PAL.timber,{p:[a,6.65,b]});
+    K.add(cone(2.3,1.6,4),'#7d2c2a',{p:[0,8.3,0],r:[0,Math.PI/4,0],v:.06});for(const[a,b]of[[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]])K.add(cyl(.06,.06,1.4,5),PAL.timber,{p:[a,7.2,b]});
+    for(let i=0;i<9;i++)K.add(box(.7,.06,.06),PAL.timber,{p:[0,.5+i*.65,1.5]});K.add(box(.06,6.2,.06),PAL.timber,{p:[-.33,3.1,1.5]});K.add(box(.06,6.2,.06),PAL.timber,{p:[.33,3.1,1.5]});
+    K.add(box(.9,1.3,.04),'#c9a45c',{p:[0,5.6,-1.2],v:.04});K.circ(0,0,1.6)};
   const tent=(tx,tz,ry,col)=>{const K=kit(BW,tx,tz,ry);K.add(cone(1.5,2.2,4),col,{p:[0,1.1,0],r:[0,Math.PI/4,0],j:.05,v:.08});K.add(box(.6,1.1,.05),'#2a2420',{p:[0,.55,1.06]});K.circ(0,0,1.3)};
   const fire=(fx,fz)=>{const K=kit(BW,fx,fz,0);for(let i=0;i<7;i++){const a=i/7*TAU;K.add(dod(.18),PAL.stone,{p:[Math.sin(a)*.5,.06,Math.cos(a)*.5],j:.04})}K.add(ico(.22,0),HC(3,1.3,.4),{p:[0,.25,0]},BG);W_.flames.push(K.wp(0,.4,0))};
   const banner=(bx,bz)=>{const K=kit(BW,bx,bz,R()*TAU);K.add(cyl(.06,.07,4,6),PAL.timber,{p:[0,2,0]});K.add(box(.9,1.4,.04),'#eae5d8',{p:[.48,3.1,0],v:.04});K.add(box(.5,.08,.05),'#1b1a1d',{p:[.48,3.1,.03]});K.circ(0,0,.2)};
@@ -2780,7 +2846,7 @@ function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z;
   else if(s.k==='camp'||s.k==='stronghold'){const n=s.k==='stronghold'?6:3;for(let i=0;i<n;i++){const a=i/n*TAU+R(),r=6+R()*5;tent(x+Math.sin(a)*r,z+Math.cos(a)*r,face(x+Math.sin(a)*r,z+Math.cos(a)*r,x,z),'#d8d2c4')}fire(x,z);banner(x+3,z-2);
     if(s.k==='stronghold'){for(let i=0;i<34;i++){const a=i/34*TAU;if(Math.abs(angD(a,0))<.25)continue;const px=x+Math.sin(a)*s.r*.75,pz=z+Math.cos(a)*s.r*.75,K=kit(BW,px,pz,a);K.add(rodGeo([0,-.5,0],[0,4.2,0],.32,.3,6),PAL.log,{v:.08});K.add(cone(.3,.6,6),PAL.log,{p:[0,4.5,0]});K.circ(0,0,.38)}
       for(let i=0;i<4;i++)banner(x+Math.sin(i*1.57)*9,z+Math.cos(i*1.57)*9)}}
-  else if(s.k==='home'){tent(x-6,z+3,.6,'#b8a272');tent(x+6,z+4,-.6,'#b8a272');tent(x,z-6,Math.PI,'#a88f63');fire(x,z);lampPost(x+2.5,z+6,0);
+  else if(s.k==='home'){nlTower(x+9,z-4);tent(x-6,z+3,.6,'#b8a272');tent(x+6,z+4,-.6,'#b8a272');tent(x,z-6,Math.PI,'#a88f63');fire(x,z);lampPost(x+2.5,z+6,0);
     const K=kit(BW,x-9,z-4,.3);crate(K,0,0,.2,1,0,9001);barrel(K,1.2,.3,1,9002)}
   else if(s.k==='gate'){const K=kit(BW,x,z,0),S=5000;gateFrame(K,S);leaf(K.sub(-5.45,0,0,-1.2),1,5.4,4.6,S+10);leaf(K.sub(5.45,0,0,1.2),-1,5.4,4.6,S+20);
     for(const sx of[-1,1])for(let i=0;i<12;i++){const px=x+sx*(7+i*1.1),K2=kit(BW,px,z,0);K2.add(rodGeo([0,-.5,0],[0,4+R()*.6,0],.3,.28,6),PAL.log,{v:.08});K2.circ(0,0,.4)}}
@@ -2822,8 +2888,7 @@ const NL_ANIM_HURT=8,NL_ANIM_SHOOT=9,FOE_TYPES=Object.keys(FOE_DEF),NL_NEAR=120;
 const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],taken:new Map(),pl:[],flip:0,auth:'',
   coop(){return Net.mode!=='solo'},
   // the world for this session: a guest uses the host's seed, a solo Warden or the host their own
-  worldSeed(){if(this.coop()&&!Net.host)return this.seed;if(!save.nl.seed){save.nl.seed=(Math.floor(Math.random()*4294967295)>>>0)||1;persist()}
-    if(!this.coop())return save.nl.seed;if(!this.seed)this.seed=save.nl.seed;return this.seed},
+  worldSeed(){if(this.coop()&&!Net.host)return this.seed;return Party.rec.seed},
   // Wardens in the same area as this one (both north, or both in Kindlewick)
   same(a){return (a.w===1)===NLH.on},
   north(){const L=[];if(this.coop())for(const[id,a]of remotes)if(a.w===1)L.push([id,a]);return L},
@@ -2887,6 +2952,212 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   ally(){for(const a of remotes.values())if(this.same(a))return true;return false},
   reset(){for(const f of this.proxies.values())f.dispose();this.proxies.clear();for(const a of this.arrows)scene.remove(a.m);this.arrows=[];this.taken.clear()}};
 
+/* ===================== the party and its clock =====================
+   Every Warden belongs to one party. A party is a code, a name, a world seed, a 50-hour clock, its members and a short
+   log of what happened. It is kept in two places:
+   - on this computer (always), and merged with friends' copies whenever you play together;
+   - in Firebase (only if CFG.FIREBASE is filled in), so the party is shared even when members play on different nights.
+   The clock ticks while anyone in the session is in the Northlands and playing; time in Kindlewick or the menus is free.
+   With Firebase, each Warden adds the minutes they spent north, but a minute counts once however many were playing. */
+const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.gstatic.com/firebasejs/10.14.1/';
+function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
+function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'}
+const Party={rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
+  pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
+  // ----- the record -----
+  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],up:0}},
+  clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
+      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0};
+    if(r.members&&typeof r.members==='object')for(const k in r.members){const m=r.members[k];if(m&&typeof m==='object')o.members[String(k).slice(0,16)]={n:safeName(m.n),last:+m.last||0,north:+m.north||0}}
+    if(Array.isArray(r.log))o.log=r.log.filter(e=>e&&e.id&&e.t).slice(-40).map(e=>({id:String(e.id).slice(0,24),t:+e.t,who:safeName(e.who),txt:String(e.txt||'').slice(0,140)}));
+    return o},
+  load(){let r=null;try{r=JSON.parse(localStorage.getItem(PARTY_KEY)||'null')}catch(e){}
+    if(r&&r.code&&r.seed)this.rec=this.clean(r);
+    else{// Stage 0 worlds carry over: the seed you already have becomes your own party
+      this.rec=this.blank(save.nl&&save.nl.seed);this.note(save.nl&&save.nl.seed?'kept their Northlands world and founded the party':'founded the party');this.store()}
+    save.nl.seed=this.rec.seed;this.seenAt=(this.rec.members[this.pid()]||{}).last||0;this.member()},
+  store(){try{localStorage.setItem(PARTY_KEY,JSON.stringify(this.rec))}catch(e){}this.dirty=false},
+  member(){const m=this.rec.members[this.pid()]||{north:0};m.n=safeName(save.name);m.last=Date.now();this.rec.members[this.pid()]=m;return m},
+  note(txt,quiet){const e={id:this.pid()+'-'+Date.now().toString(36),t:Date.now(),who:safeName(save.name),txt};this.rec.log.push(e);if(this.rec.log.length>40)this.rec.log.splice(0,this.rec.log.length-40);this.store();if(this.fb)this.fbLog(e);return e},
+  // the party this session plays in: a guest uses the host's; everyone else their own
+  cur(){if(Net.mode!=='solo'&&!Net.host&&this.host)return this.host;return this.rec},
+  visiting(){const c=this.cur();return c!==this.rec&&c.code!==this.rec.code},
+  left(){return CLOCK_MAX-this.cur().clock},
+  // copy another member's record into ours (both are the same party)
+  merge(o){if(!o||o.code!==this.rec.code)return false;const r=this.rec;let ch=false;
+    if(o.clock>r.clock){r.clock=Math.min(CLOCK_MAX,o.clock);ch=true}
+    for(const k in o.members||{}){const a=o.members[k],b=r.members[k];if(k===this.pid())continue;if(!b||a.last>b.last){r.members[k]=a;ch=true}}
+    const ids=new Set(r.log.map(e=>e.id));for(const e of o.log||[])if(!ids.has(e.id)){r.log.push(e);ch=true}
+    if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
+  // ----- what goes over the network to friends -----
+  out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12)}}},
+  in(peers){if(Net.mode==='solo'){this.host=null;return}
+    for(const p of peers){const s=p.s;if(!s)continue;
+      if(s.pf&&typeof s.pf==='object'){const f=this.clean(s.pf);if(s.h===1&&!Net.host)this.host=f;else if(s.h===1&&this.host&&this.host.code===f.code)Object.assign(this.host,f);this.merge(f)}
+      if(Array.isArray(s.pt)&&s.h===1&&!Net.host&&this.host&&this.host.code===s.pt[0])this.host.clock=Math.max(this.host.clock,+s.pt[2]||0)}},
+  // ----- the clock -----
+  running(peers){if(G.mode==='play'&&NLH.on&&!(G.paused&&Net.mode==='solo'))return true;
+    if(Net.mode!=='solo')for(const p of peers||[])if(p.s&&p.s.go===1&&p.s.w===1)return true;return false},
+  update(rdt){const peers=Net.mode==='solo'?[]:netPeers(),run=this.running(peers),c=this.cur();this.on=run;
+    if(run&&c.clock<CLOCK_MAX){
+      // only the Warden who keeps this session's clock adds time: the host in co-op (for everyone north), or a solo Warden
+      const keeper=Net.mode==='solo'||Net.host;if(keeper||this.fb){c.clock=Math.min(CLOCK_MAX,c.clock+rdt);this.dirty=true}
+      if(G.mode==='play'&&NLH.on){const m=this.member();m.north=(m.north||0)+rdt;this.mins.add(Math.floor(Date.now()/60000))}
+      if(this.trip)this.trip.t+=rdt}
+    if(c===this.rec){this.saveT-=rdt;if(this.dirty&&this.saveT<=0){this.saveT=10;this.member();this.store()}}
+    if(this.fb){this.flushT-=rdt;if(this.flushT<=0){this.flushT=20;this.fbFlush()}}
+    this.hud()},
+  hud(){const el=$('clock');if(!el)return;const c=this.cur(),left=CLOCK_MAX-c.clock;
+    const t=left<=0?'The Last Stand is coming':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
+    if(el.dataset.t!==t){el.dataset.t=t;el.textContent=t;el.classList.toggle('run',!!this.on);el.classList.toggle('out',left<=0)}},
+  // ----- trips north, for the log -----
+  tripStart(){this.trip={t:0,kills:0,squads:0}},
+  tripEnd(){const t=this.trip;this.trip=null;if(!t||t.t<60)return;let s=`spent ${fmtClock(t.t).replace(/^0h /,'')} in the Northlands`;
+    if(t.squads)s+=`, broke ${t.squads} ${t.squads===1?'squad':'squads'}`;else if(t.kills)s+=`, felled ${t.kills} ${t.kills===1?'enemy':'enemies'}`;this.note(s)},
+  // ----- leaving and joining -----
+  leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
+  joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
+  // ----- "while you were away" -----
+  away(){const me=this.pid(),since=this.seenAt;if(!since)return null;const ev=this.rec.log.filter(e=>e.t>since&&!e.id.startsWith(me+'-'));if(!ev.length)return null;return ev.slice(-6)},
+  // ----- Firebase (optional) -----
+  async fbStart(){const C=CFG.FIREBASE;if(!C||!C.projectId){this.fbState='off';return}this.fbState='connecting';
+    try{const[A,U,F]=await Promise.all([import(FB_URL+'firebase-app.js'),import(FB_URL+'firebase-auth.js'),import(FB_URL+'firebase-firestore.js')]);
+      const app=A.initializeApp(C),auth=U.getAuth(app);await U.signInAnonymously(auth);const db=F.getFirestore(app);this.fb={F,db};this.fbState='on';
+      await this.fbOpen()}catch(e){console.warn('Firebase unavailable',e);this.fb=null;this.fbState='failed'}
+    partyUI.render()},
+  ref(code){return this.fb.F.doc(this.fb.db,'parties',code||this.rec.code)},
+  // a party only on this computer goes up the first time Firebase is reachable
+  async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
+    await this.fbMember();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40)});r.up=1;this.store();this.fbWatch()},
+  fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
+  // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
+  fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
+    const ids=new Set(r.log.map(e=>e.id));for(const e of o.log)if(!ids.has(e.id))r.log.push(e);r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()},
+  async fbMember(){const{F}=this.fb,m=this.member();try{await F.updateDoc(this.ref(),{['members.'+this.pid()]:{n:m.n,last:m.last,north:Math.floor(m.north||0)}})}catch(e){}},
+  async fbSet(o){try{await this.fb.F.updateDoc(this.ref(),o)}catch(e){}},
+  async fbLog(e){const{F}=this.fb;try{await F.runTransaction(this.fb.db,async tx=>{const s=await tx.get(this.ref());if(!s.exists())return;const log=(s.data().log||[]).filter(x=>x.id!==e.id);log.push(e);tx.update(this.ref(),{log:log.slice(-40)})})}catch(x){}},
+  // add the minutes this Warden spent north; a minute someone else already counted is skipped
+  async fbFlush(){if(!this.fb||this.flushing)return;const code=this.cur().code,mins=[...this.mins].sort((a,b)=>a-b);this.flushing=true;
+    try{if(mins.length){await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=s.data(),last=+d.lastMin||0,fresh=mins.filter(m=>m>last);
+        if(fresh.length)tx.update(ref,{clock:Math.min(CLOCK_MAX,(+d.clock||0)+fresh.length*60),lastMin:fresh[fresh.length-1]})});for(const m of mins)this.mins.delete(m)}
+      if(code===this.rec.code&&Date.now()-(this.memT||0)>120000){this.memT=Date.now();await this.fbMember()}}catch(e){}this.flushing=false},
+  async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
+    code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
+    const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code.');
+    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}));await this.fbMember();this.fbWatch();return this.rec.name}};
+
+/* ===================== the Watchtower and the party screen =====================
+   The Watchtower is the war map: the whole generated world, split into territories coloured by who holds them, with
+   the front line, roads, villages, Waystones, Herald strongholds, the spire and every Warden in the Northlands.
+   Open it with M anywhere, from the pause menu, or by climbing the tower at the Warden Camp.
+   Drag to pan, scroll or use the buttons to zoom, click a territory to read it. */
+const TOWER_OWN={party:[201,164,92],contested:[224,122,82],gpt:[120,30,36]},TOWER_N=200;
+const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:null,drag:null,
+  open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
+    const W=NL.world();if(this.seed!==W.seed){this.base=null;this.seed=W.seed;this.zoom=1;this.cx=(W.X0+W.X1)/2;this.cz=(W.Z0+W.Z1)/2;this.sel=null}
+    if(NLH.on&&this.zoom===1){this.zoom=2.5;this.cx=P.x;this.cz=P.z}
+    this.on=true;show('towerWrap',true);G.towerOpen=true;releasePointer();this.fit();if(!this.base)this.build();this.draw();this.side()},
+  close(){this.on=false;G.towerOpen=false;show('towerWrap',false);canvas.focus()},
+  toggle(){this.on?this.close():this.open()},
+  // the land itself, drawn once per world in small slices so the page never freezes
+  build(){const W=NL.W||NL.world(),N=TOWER_N,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),own=new Int16Array(N*N);
+    const C={tundra:[150,154,140],mount:[120,112,100],marsh:[86,98,74],orchard:[96,112,66],heath:[132,126,86]};this.building=true;this.own=own;let row=0;
+    const step=()=>{if(this.seed!==W.seed){this.building=false;return}const t0=performance.now();
+      for(;row<N&&performance.now()-t0<12;row++)for(let i=0;i<N;i++){const x=W.X0+(i+.5)/N*(W.X1-W.X0),z=W.Z0+(row+.5)/N*(W.Z1-W.Z0),h=W.h(x,z),k=(row*N+i)*4,t=W.terrAt(x,z);own[row*N+i]=t.id;
+        let c=h<W.WATER?[44,58,66]:C[W.biome(x,z)]||[110,110,100];const sh=h<W.WATER?1:clamp(.78+h/60,.6,1.25);
+        const o=TOWER_OWN[t.owner]||TOWER_OWN.gpt,a=t.owner==='gpt'?.42:.3;for(let q=0;q<3;q++)img.data[k+q]=clamp((c[q]*sh)*(1-a)+o[q]*a,0,255);img.data[k+3]=255}
+      if(row<N)return requestAnimationFrame(step);
+      // borders: dark between territories, bright gold where the party's land meets the rest (the front line)
+      for(let j=1;j<N;j++)for(let i=1;i<N;i++){const a=own[j*N+i],l=own[j*N+i-1],u=own[(j-1)*N+i];if(a===l&&a===u)continue;const ta=W.terr[a],tb=W.terr[a!==l?l:u],k=(j*N+i)*4;
+        const front=(ta.owner==='party')!==(tb.owner==='party');const c=front?[255,214,120]:[24,18,14],m=front?.95:.5;for(let q=0;q<3;q++)img.data[k+q]=img.data[k+q]*(1-m)+c[q]*m}
+      g.putImageData(img,0,0);this.base=cv;this.building=false;if(this.on)this.draw()};
+    step()},
+  // clientWidth ignores the panel's opening animation (a transform), so the size is right from the first frame
+  fit(){const cv=$('towerMap'),d=Math.min(2,devicePixelRatio||1),w=Math.max(10,Math.round(cv.clientWidth*d)),h=Math.max(10,Math.round(cv.clientHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}this.dpr=d},
+  // world metres per canvas pixel and the mapping both ways
+  mpp(){const W=NL.W,cv=$('towerMap');return Math.max(W.X1-W.X0,W.Z1-W.Z0)/Math.min(cv.width,cv.height)/this.zoom},
+  toS(x,z){const cv=$('towerMap'),m=this.mpp();return[cv.width/2+(x-this.cx)/m,cv.height/2+(z-this.cz)/m]},
+  toW(sx,sy){const cv=$('towerMap'),m=this.mpp();return[this.cx+(sx-cv.width/2)*m,this.cz+(sy-cv.height/2)*m]},
+  // keep the view on the map: at full zoom-out the whole world is centred, closer in it can be dragged edge to edge
+  clampView(){const W=NL.W,cv=$('towerMap');this.zoom=clamp(this.zoom,1,12);const m=this.mpp(),hw=cv.width*m/2,hh=cv.height*m/2,mx=(W.X0+W.X1)/2,mz=(W.Z0+W.Z1)/2;
+    this.cx=hw*2>=W.X1-W.X0?mx:clamp(this.cx,W.X0+hw,W.X1-hw);this.cz=hh*2>=W.Z1-W.Z0?mz:clamp(this.cz,W.Z0+hh,W.Z1-hh)},
+  draw(){if(!this.on)return;this.fit();this.clampView();const W=NL.W,cv=$('towerMap'),g=cv.getContext('2d'),d=this.dpr||1;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120e0b';g.fillRect(0,0,cv.width,cv.height);
+    const[x0,y0]=this.toS(W.X0,W.Z0),[x1,y1]=this.toS(W.X1,W.Z1);
+    if(this.base){g.imageSmoothingEnabled=this.zoom<3;g.drawImage(this.base,x0,y0,x1-x0,y1-y0)}
+    else{g.fillStyle='#c9a45c';g.font=`${14*d}px Cinzel,serif`;g.textAlign='center';g.fillText('Charting the land\u2026',cv.width/2,cv.height/2)}
+    // roads
+    g.strokeStyle='rgba(222,200,150,.55)';g.lineWidth=Math.max(1,.8*d*Math.sqrt(this.zoom));g.beginPath();for(const r of W.roads){r.pts.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)})}g.stroke();
+    // the selected territory
+    if(this.sel){const t=this.sel,[sx,sy]=this.toS(t.x,t.z);g.strokeStyle='#fff3d6';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,9*d,0,TAU);g.stroke()}
+    // sites
+    const lbl=this.zoom>=2.2;g.textAlign='center';g.font=`${11*d}px Cinzel,serif`;
+    for(const s of W.sites){const[sx,sy]=this.toS(s.x,s.z);if(sx<-20||sy<-20||sx>cv.width+20||sy>cv.height+20)continue;const r=d*(s.k==='spire'?7:s.k==='village'||s.k==='stronghold'||s.k==='waystone'||s.k==='home'?4.5:2.4);
+      g.lineWidth=1.2*d;g.strokeStyle='#120e0b';
+      if(s.k==='spire'){g.fillStyle='#f4f1ea';g.beginPath();g.moveTo(sx,sy-r*1.8);g.lineTo(sx+r*.7,sy+r);g.lineTo(sx-r*.7,sy+r);g.closePath();g.fill();g.stroke()}
+      else if(s.k==='waystone'){g.fillStyle='#5fd4c4';g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
+      else if(s.k==='stronghold'){g.fillStyle='#c23b3b';g.fillRect(sx-r,sy-r,r*2,r*2);g.strokeRect(sx-r,sy-r,r*2,r*2)}
+      else if(s.k==='home'||s.k==='gate'){g.fillStyle='#ffd27a';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill();g.stroke()}
+      else if(s.k==='village'){g.fillStyle='#efe3c4';g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r,sy);g.lineTo(sx+r,sy+r);g.lineTo(sx-r,sy+r);g.lineTo(sx-r,sy);g.closePath();g.fill();g.stroke()}
+      else{if(this.zoom<1.8)continue;g.fillStyle='rgba(30,24,20,.85)';g.beginPath();g.arc(sx,sy,r,0,TAU);g.fill()}
+      if(lbl&&(s.k==='village'||s.k==='stronghold'||s.k==='waystone'||s.k==='spire'||s.k==='home')){g.fillStyle='#f3e6c8';g.shadowColor='#000';g.shadowBlur=4*d;g.fillText(s.name,sx,sy-r-5*d);g.shadowBlur=0}}
+    // Wardens: this one as an arrow, friends as dots
+    const dot=(x,z,col,name)=>{const[sx,sy]=this.toS(x,z);g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.arc(sx,sy,4.5*d,0,TAU);g.fill();g.stroke();if(name){g.fillStyle='#bff3ea';g.fillText(name,sx,sy+15*d)}};
+    for(const a of remotes.values())if(a.w===1)dot(a.x,a.z,'#5fd4c4',lbl?a.name:'');
+    if(NLH.on){const[sx,sy]=this.toS(P.x,P.z),fx=Math.sin(P.r),fz=Math.cos(P.r),s=9*d;g.fillStyle='#ffd27a';g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx+fx*s,sy+fz*s);g.lineTo(sx-fz*s*.6-fx*s*.5,sy+fx*s*.6-fz*s*.5);g.lineTo(sx+fz*s*.6-fx*s*.5,sy-fx*s*.6-fz*s*.5);g.closePath();g.fill();g.stroke()}
+    // compass
+    g.fillStyle='#c9a45c';g.font=`600 ${13*d}px Cinzel,serif`;g.textAlign='left';g.fillText('N \u2191',10*d,20*d)},
+  // the side column: the party, the clock, members and what happened lately
+  side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),left=CLOCK_MAX-c.clock;const el=$('towerSide');
+    const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the Northlands':'in Kindlewick');
+    let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
+    if(this.sel){const t=this.sel,o=t.owner==='party'?'Held by the Wardens':t.owner==='contested'?'Contested':"G.P.T.'s land";h+=`<div class="rule"></div><div class="tw-sel"><b>${esc(t.name)}</b><br>${o}${NLH.on?` \u00b7 ${Math.round(Math.hypot(t.x-P.x,t.z-P.z))} m away`:''}</div>`}
+    if(vis)h+=`<div class="rule"></div><p class="note">You are fighting in the war of <b>${esc(c.name)}</b>. Your own party, ${esc(r.name)}, is untouched.</p><button class="btn pri" id="twJoin">Join this party</button>`;
+    else{const ms=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last);h+=`<div class="rule"></div><div class="tw-k">Members</div>`+ms.map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?(NLH.on?'in the Northlands':'in Kindlewick'):online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('')}
+    const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="rule"></div><div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('');
+    if(el.innerHTML!==h)el.innerHTML=h;const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}},
+  pick(sx,sy){const W=NL.W,[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1){this.sel=null}else this.sel=W.terrAt(x,z);this.draw();this.side()},
+  tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0){this.draw()}if(this.t%30===0)this.side()}};
+// pointer and wheel control of the map
+(function(){const cv=$('towerMap');let moved=0;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);Tower.drag={x:e.clientX,y:e.clientY};moved=0});
+  cv.addEventListener('pointermove',e=>{const d=Tower.drag;if(!d)return;const k=Tower.dpr||1,m=Tower.mpp();Tower.cx-=(e.clientX-d.x)*k*m;Tower.cz-=(e.clientY-d.y)*k*m;moved+=Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;Tower.clampView();Tower.draw()});
+  cv.addEventListener('pointerup',e=>{if(Tower.drag&&moved<6){const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1);Tower.pick((e.clientX-r.left)*k,(e.clientY-r.top)*k)}Tower.drag=null});
+  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1),sx=(e.clientX-r.left)*k,sy=(e.clientY-r.top)*k,[wx,wz]=Tower.toW(sx,sy);
+    Tower.zoom*=e.deltaY<0?1.2:1/1.2;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=wx-nx;Tower.cz+=wz-nz;Tower.clampView();Tower.draw()},{passive:false});
+  $('twIn').onclick=()=>{Tower.zoom*=1.5;Tower.clampView();Tower.draw()};$('twOut').onclick=()=>{Tower.zoom/=1.5;Tower.clampView();Tower.draw()};
+  $('twMe').onclick=()=>{if(NLH.on){Tower.cx=P.x;Tower.cz=P.z;Tower.zoom=Math.max(Tower.zoom,3)}else{const h=NL.W.sites.find(s=>s.k==='home');Tower.cx=h.x;Tower.cz=h.z;Tower.zoom=3}Tower.clampView();Tower.draw()};
+  $('twClose').onclick=()=>Tower.close();addEventListener('resize',()=>{if(Tower.on){Tower.fit();Tower.draw()}})})();
+
+/* the party screen on the title menu */
+const partyUI={
+  open(){Party.member();show('partyWrap',true);this.armed=false;this.render()},
+  close(){show('partyWrap',false)},
+  render(){if($('partyWrap').classList.contains('hidden'))return;const r=Party.rec,left=CLOCK_MAX-r.clock;
+    $('pyName').value=document.activeElement===$('pyName')?$('pyName').value:r.name;$('pyCode').textContent=r.code;$('pyClock').textContent=left<=0?'0h 00m':fmtClock(left);
+    const st={off:'Kept on this computer. Friends join it by playing co-op with you and choosing Join this party in the Watchtower.',connecting:'Connecting to the party server\u2026',
+      on:'Shared online: everyone in the party sees the same world, clock and log, even on different nights.',failed:'The party server could not be reached, so this computer\u2019s copy is used for now.'}[Party.fbState];
+    $('pyState').textContent=st;show('pyJoinRow',Party.fbState==='on');
+    const ms=Object.entries(r.members).sort((a,b)=>b[1].last-a[1].last);
+    $('pyMembers').innerHTML=ms.map(([k,m])=>`<div><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small style="margin-left:auto">${k===Party.pid()?'here now':fmtAgo(m.last)} \u00b7 ${fmtClock(m.north||0)} north</small></div>`).join('');
+    $('pyLog').innerHTML=r.log.slice(-6).reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')||'<p class="note">Nothing yet.</p>';
+    $('pyLeave').textContent=this.armed?'Really leave? Tap again to found a new party':'Leave and found a new party'}};
+$('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();
+$('pyName').onchange=()=>{Party.rename($('pyName').value);partyUI.render();updateSaveLine()};
+$('pyCopy').onclick=()=>{try{navigator.clipboard.writeText(Party.rec.code);$('pyCopy').textContent='Copied'}catch(e){}};
+$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You left ${old}. A new world waits beyond the gate.`);partyUI.render();updateSaveLine()};
+$('pyJoin').onclick=async()=>{const b=$('pyJoin');b.disabled=true;$('pyMsg').textContent='Looking for the party\u2026';
+  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
+
+/* "while you were away": shown once when you start playing, if friends did things since you were last here */
+function awayCard(){const ev=Party.away();Party.seenAt=Date.now();if(!ev)return;
+  $('awayList').innerHTML=ev.reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('');
+  $('awayClock').textContent=fmtClock(CLOCK_MAX-Party.rec.clock)+' left on the clock';show('awayWrap',true)}
+$('awayClose').onclick=()=>{show('awayWrap',false);canvas.focus()};
+
 /* ===================== networking =====================
    Shared village hub. Inside Claude the page uses the live room capability; elsewhere it falls back to
    PeerJS (WebRTC). Each Warden runs their own trial; positions, actions and looks are shared. */
@@ -2927,7 +3198,7 @@ function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(d
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -2939,7 +3210,7 @@ function netTick(dt){
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root)}
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
-  NLNet.in(peers);
+  NLNet.in(peers);Party.in(peers);
   if(now-Net.lastSend>(Net.mode==='room'?66:50)){Net.lastSend=now;const st=myState();let js=JSON.stringify(st);if(js.length>=3900&&Net.mode==='room'){delete st.nf;delete st.na;js=JSON.stringify(st)}if(js.length<3900||Net.mode==='p2p')netPublish(st)}
   if(Net.lobby&&G.mode!=='play')renderLobby(peers)}
 function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt;
@@ -3002,7 +3273,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -3023,9 +3294,9 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
   if(G.mode==='intro'){if(e.code==='Escape'||e.code==='Enter')Intro.skip();return}
   if(G.mode!=='play')return;Snd.init();
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
-    case'KeyX':input.swap=1;break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
+    case'KeyX':input.swap=1;break;case'KeyM':if(!anyPanel()||Tower.on){Tower.toggle();if(Net.mode==='solo')G.paused=Tower.on}break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
-    case'Escape':case'KeyP':if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -3045,6 +3316,7 @@ $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
+$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=true};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
 $('lanClose').onclick=()=>closeLantern();
 $('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};
@@ -3092,9 +3364,10 @@ function startGame(kind,wake){
     setTimeout(()=>{if(G.mode==='play'&&Tut.s.k==='meet')bark('constance','Warden! Over here, by the training yard. Come while the light holds.',5.5)},3400)}
   else showArea(areaAt(P.x,P.z),true);
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
+  setTimeout(()=>{if(G.mode==='play')awayCard()},kind==='coop'?4000:900);
   canvas.focus()}
-function toTitle(){if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
-function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true)}
+function toTitle(){if(Tower.on)Tower.close();show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',NL.canEnter());if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed
@@ -3178,7 +3451,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time)}
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Tower.tick()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
@@ -3219,7 +3492,7 @@ async function boot(hotData){
   buildNPCs();buildDummies();buildTrail();respawnPlayer(false);
   bootMsg('Compiling shaders',.93);await nextFrame();
   buildPost();try{renderer.compile(scene,camera)}catch(e){}
-  updateSaveLine();syncSettings();Tut.load();
+  Party.load();Party.fbStart();updateSaveLine();syncSettings();Tut.load();
   show('title',false);loop();
   setTimeout(()=>{$('boot').classList.add('gone');show('title',true)},350);
   detectRoom()}

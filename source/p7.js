@@ -39,7 +39,7 @@ function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(d
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -51,7 +51,7 @@ function netTick(dt){
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root)}
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
-  NLNet.in(peers);
+  NLNet.in(peers);Party.in(peers);
   if(now-Net.lastSend>(Net.mode==='room'?66:50)){Net.lastSend=now;const st=myState();let js=JSON.stringify(st);if(js.length>=3900&&Net.mode==='room'){delete st.nf;delete st.na;js=JSON.stringify(st)}if(js.length<3900||Net.mode==='p2p')netPublish(st)}
   if(Net.lobby&&G.mode!=='play')renderLobby(peers)}
 function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt;
@@ -114,7 +114,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -135,9 +135,9 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
   if(G.mode==='intro'){if(e.code==='Escape'||e.code==='Enter')Intro.skip();return}
   if(G.mode!=='play')return;Snd.init();
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
-    case'KeyX':input.swap=1;break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
+    case'KeyX':input.swap=1;break;case'KeyM':if(!anyPanel()||Tower.on){Tower.toggle();if(Net.mode==='solo')G.paused=Tower.on}break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
-    case'Escape':case'KeyP':if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -157,6 +157,7 @@ $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
+$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=true};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
 $('lanClose').onclick=()=>closeLantern();
 $('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};
@@ -204,9 +205,10 @@ function startGame(kind,wake){
     setTimeout(()=>{if(G.mode==='play'&&Tut.s.k==='meet')bark('constance','Warden! Over here, by the training yard. Come while the light holds.',5.5)},3400)}
   else showArea(areaAt(P.x,P.z),true);
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
+  setTimeout(()=>{if(G.mode==='play')awayCard()},kind==='coop'?4000:900);
   canvas.focus()}
-function toTitle(){if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
-function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true)}
+function toTitle(){if(Tower.on)Tower.close();show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',NL.canEnter());if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed
@@ -290,7 +292,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time)}
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Tower.tick()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
@@ -331,7 +333,7 @@ async function boot(hotData){
   buildNPCs();buildDummies();buildTrail();respawnPlayer(false);
   bootMsg('Compiling shaders',.93);await nextFrame();
   buildPost();try{renderer.compile(scene,camera)}catch(e){}
-  updateSaveLine();syncSettings();Tut.load();
+  Party.load();Party.fbStart();updateSaveLine();syncSettings();Tut.load();
   show('title',false);loop();
   setTimeout(()=>{$('boot').classList.add('gone');show('title',true)},350);
   detectRoom()}

@@ -15,13 +15,15 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p7.js
-  p9a-p9e are Phase Two, Stage 0, the Northlands behind Kindlewick's north gate:
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p7.js
+  p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
     p9c  enemies: Yesman squads, captains, wolves, boars, sleepwalkers, bandits
     p9b  the Northlands: entering and leaving, streaming the land in 64 m squares, sites, loot
     p9e  the Northlands in co-op: one shared world per session, each Warden runs the enemies nearest them
+    p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
+    p9g  the Watchtower war map, the party screen and the "while you were away" card
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -37,6 +39,38 @@ tests/gen.test.js
   Checks the world generator: the same seed always builds the same world, and every world is
   complete (spire, villages, Waystones, roads reaching everything). Run: node tests/gen.test.js
 
+firestore.rules
+  The security rules for the optional Firebase party server (see "Sharing parties online" below).
+
 Playing Stage 0
   Finish the Trial of the Lantern, then walk to the north gate and press E. Works solo or in co-op; in co-op the whole party shares the host's world.
   Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.
+
+Parties and the clock (Stage 1)
+  Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.
+  The clock only runs while someone in the session is in the Northlands and playing. Kindlewick,
+  menus, the map and Chapter One are free. At zero it holds there until the Last Stand is built.
+  M (or Watchtower map in the pause menu, or the tower at the Warden Camp) opens the war map.
+  Title screen > Party shows the party code, time left, members and recent events, and lets you
+  rename it or leave and found a new one (a new world).
+  Without Firebase the party lives on each computer. Friends join it by playing co-op with you and
+  choosing "Join this party" in the Watchtower; your copies merge whenever you play together.
+
+Sharing parties online (optional, free)
+  With Firebase, everyone in the party shares the same world, clock and log even on different
+  nights, and friends can join with the 6-letter party code. About 10 minutes, no card needed:
+  1. Go to console.firebase.google.com, choose Create a project, name it (e.g. hallowed-ward).
+     Google Analytics can be turned off.
+  2. Build > Firestore Database > Create database. Pick a location near you, start in
+     production mode. Then open its Rules tab, paste in firestore.rules from this folder, Publish.
+  3. Build > Authentication > Get started > Sign-in method > Anonymous > Enable > Save.
+  4. Authentication > Settings > Authorized domains: add the domain the game is served from
+     (for example digitalstronghold.com, and your netlify.app address). localhost is already there.
+  5. Project settings (the gear) > General > Your apps > the </> (Web) button. Register an app
+     (no Hosting needed) and copy the firebaseConfig values it shows.
+  6. In source/p2.js replace  FIREBASE:null  with those values, for example:
+       FIREBASE:{apiKey:'AIza...',authDomain:'hallowed-ward.firebaseapp.com',projectId:'hallowed-ward',appId:'1:...'}
+     then run  python3 build.py  and commit. These values are meant to be public; the rules are
+     what protect the data. If Firebase can't be reached, the game quietly uses the local copy.
+  The free plan allows 20,000 writes a day; even a busy evening for a party of 8 uses about a thousand.
+

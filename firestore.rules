@@ -1,0 +1,20 @@
+rules_version = '2';
+// Security rules for Hallowed Ward parties. Paste into Firebase: Firestore Database > Rules > Publish.
+// Anyone signed in (the game signs in anonymously) can read and update a party if they know its 6-letter code.
+// The world seed can never change, and the 50-hour clock can only move forward.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /parties/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && code.size() == 6
+                    && request.resource.data.seed is number
+                    && request.resource.data.clock is number
+                    && request.resource.data.clock >= 0 && request.resource.data.clock <= 180000;
+      allow update: if request.auth != null
+                    && request.resource.data.seed == resource.data.seed
+                    && request.resource.data.clock >= resource.data.clock
+                    && request.resource.data.clock <= 180000;
+      allow delete: if false;
+    }
+  }
+}

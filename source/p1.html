@@ -12,6 +12,23 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
 <style type="text/tailwindcss">
 @theme{--color-ink:#ece3cf;--color-dim:#a89a80;--color-gold:#c9a45c;--color-ember:#e07a52;--color-teal:#5fd4c4;--color-blood:#a3242b;--font-display:"Cinzel","Times New Roman",serif;--font-body:"Cormorant Garamond",Georgia,serif}
+
+.clock{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);font:600 14px Cinzel,serif;letter-spacing:.08em;color:#d9cba8;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;opacity:.8}
+.clock.run{color:#ffd27a;opacity:1}.clock.out{color:#ff9a7a}
+.panel.tower{width:min(1060px,100%)}
+.tw-body{display:flex;gap:16px;min-height:0}
+.tw-mapbox{position:relative;flex:1 1 auto;min-width:0;aspect-ratio:1/1;max-height:min(68vh,640px);background:#120e0b;border:1px solid rgba(201,164,92,.35)}
+#towerMap{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.tw-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.tw-zoom .btn{min-width:44px;padding:6px 10px}
+.tw-key{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#ece3cf;background:rgba(12,9,7,.72);padding:4px 8px;pointer-events:none}
+.tw-key i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle}
+.tw-side{flex:0 0 280px;overflow:auto;max-height:min(68vh,640px)}
+.tw-h{font:600 18px Cinzel,serif;color:#f3e6c8}.tw-clock{font:700 34px/1.1 Cinzel,serif;color:#f0b27a;margin:4px 0}.tw-clock.out{color:#ff9a7a}
+.tw-k{font:600 12px Cinzel,serif;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin:6px 0}
+.tw-m{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}.tw-m small,.tw-l small{color:var(--dim)}
+.tw-l{font-size:14px;padding:3px 0}.tw-sel{font-size:15px}
+@media (max-height:520px) and (orientation:landscape){.panel.tower h2,.tower .hint{display:none}.tw-mapbox,.tw-side{max-height:calc(100vh - 140px)}.tw-side{flex-basis:240px}}
+@media (max-width:760px),(orientation:portrait){.tw-body{flex-direction:column}.tw-mapbox{width:100%;max-height:none;flex:none}.tw-side{flex:none;max-height:none}}
 </style>
 <style>
 /* Dark Apothecary. Every frame is a cut shape, never a rounded box: labels with stepped corners for panels,
@@ -399,6 +416,7 @@ claude-share,claude-people{display:inline-flex}
     <nav class="menu">
       <button class="mbtn" id="mSolo">Begin</button>
       <button class="mbtn hidden" id="mWard">Wardrobe and race</button>
+      <button class="mbtn hidden" id="mParty">Party</button>
       <button class="mbtn" id="mCoop">Co-op expedition</button>
       <button class="mbtn" id="mPrologue">Watch the prologue</button>
       <button class="mbtn" id="mSettings">Settings</button>
@@ -428,6 +446,42 @@ claude-share,claude-people{display:inline-flex}
   </div>
   <div class="rule"></div>
   <div class="row"><button class="btn ghost" id="coopClose">Back</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="partyWrap"><div class="panel" role="dialog" aria-labelledby="pyH"><div class="pin">
+  <h2 id="pyH">Your party</h2>
+  <p>One world, one map and one clock, shared by everyone in the party. The clock only runs while someone is in the Northlands.</p>
+  <div class="field"><label for="pyName">Party name</label><input class="inp" id="pyName" maxlength="32" autocomplete="off" spellcheck="false"></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div><div class="note">Party code</div><div class="row"><div class="code" id="pyCode">------</div><button class="btn ghost" id="pyCopy">Copy</button></div></div>
+    <div style="text-align:right"><div class="note">Time left</div><div class="code" id="pyClock">50h 00m</div></div></div>
+  <p class="note" id="pyState"></p>
+  <div id="pyJoinRow" class="hidden"><div class="field"><label for="pyCodeIn">Join a friend's party with its code</label>
+    <div class="row"><input class="inp" id="pyCodeIn" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="pyJoin">Join</button></div></div></div>
+  <p class="note" id="pyMsg"></p>
+  <div class="rule"></div>
+  <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
+  <div class="tw-k">Lately</div><div id="pyLog"></div>
+  <div class="rule"></div>
+  <div class="row"><button class="btn pri" id="pyClose">Done</button><button class="btn ghost" id="pyLeave">Leave and found a new party</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="towerWrap"><div class="panel tower" role="dialog" aria-labelledby="twH"><div class="pin">
+  <h2 id="twH">The Watchtower</h2>
+  <div class="tw-body">
+    <div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
+      <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
+      <div class="tw-key"><span><i style="background:#c9a45c"></i>Wardens</span><span><i style="background:#e07a52"></i>Contested</span><span><i style="background:#78202a"></i>G.P.T.</span><span><i style="background:#ffd678;height:2px"></i>Front line</span></div></div>
+    <div class="tw-side" id="towerSide"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="twClose">Close</button><span class="note hint">M or Esc closes. Drag to move, scroll to zoom, click a territory to read it.</span></div>
+</div></div></div>
+
+<div class="wrap hidden" id="awayWrap"><div class="panel" role="dialog" aria-labelledby="awH"><div class="pin">
+  <h2 id="awH">While you were away</h2>
+  <div class="code" id="awayClock" style="font-size:22px;margin:6px 0 10px"></div>
+  <div id="awayList"></div>
+  <div class="rule"></div>
+  <div class="row"><button class="btn pri" id="awayClose">To the front</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="setWrap"><div class="panel" role="dialog" aria-labelledby="setH"><div class="pin">
@@ -461,6 +515,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="menu" style="margin-top:10px">
     <button class="mbtn" id="pResume">Resume</button>
     <button class="mbtn" id="pSkip">Skip the trial</button>
+    <button class="mbtn" id="pMap">Watchtower map</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
@@ -501,6 +556,7 @@ claude-share,claude-people{display:inline-flex}
   </div>
   <div class="obj hidden" id="obj"><div class="oh" id="objHead">Trial of the Lantern</div><div class="ot" id="objText"></div><div class="ok" id="objKey"></div><div class="op" id="objProg"></div></div>
   <div class="party" id="party"></div>
+  <div class="clock" id="clock"></div>
   <div class="prompt hidden" id="prompt"></div>
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
@@ -510,7 +566,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>M</kbd> map <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 

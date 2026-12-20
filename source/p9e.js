@@ -10,8 +10,7 @@ const NL_ANIM_HURT=8,NL_ANIM_SHOOT=9,FOE_TYPES=Object.keys(FOE_DEF),NL_NEAR=120;
 const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],taken:new Map(),pl:[],flip:0,auth:'',
   coop(){return Net.mode!=='solo'},
   // the world for this session: a guest uses the host's seed, a solo Warden or the host their own
-  worldSeed(){if(this.coop()&&!Net.host)return this.seed;if(!save.nl.seed){save.nl.seed=(Math.floor(Math.random()*4294967295)>>>0)||1;persist()}
-    if(!this.coop())return save.nl.seed;if(!this.seed)this.seed=save.nl.seed;return this.seed},
+  worldSeed(){if(this.coop()&&!Net.host)return this.seed;return Party.rec.seed},
   // Wardens in the same area as this one (both north, or both in Kindlewick)
   same(a){return (a.w===1)===NLH.on},
   north(){const L=[];if(this.coop())for(const[id,a]of remotes)if(a.w===1)L.push([id,a]);return L},

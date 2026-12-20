@@ -1,0 +1,98 @@
+
+/* ===================== the party and its clock =====================
+   Every Warden belongs to one party. A party is a code, a name, a world seed, a 50-hour clock, its members and a short
+   log of what happened. It is kept in two places:
+   - on this computer (always), and merged with friends' copies whenever you play together;
+   - in Firebase (only if CFG.FIREBASE is filled in), so the party is shared even when members play on different nights.
+   The clock ticks while anyone in the session is in the Northlands and playing; time in Kindlewick or the menus is free.
+   With Firebase, each Warden adds the minutes they spent north, but a minute counts once however many were playing. */
+const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.gstatic.com/firebasejs/10.14.1/';
+function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
+function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'}
+const Party={rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
+  pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
+  // ----- the record -----
+  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],up:0}},
+  clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
+      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0};
+    if(r.members&&typeof r.members==='object')for(const k in r.members){const m=r.members[k];if(m&&typeof m==='object')o.members[String(k).slice(0,16)]={n:safeName(m.n),last:+m.last||0,north:+m.north||0}}
+    if(Array.isArray(r.log))o.log=r.log.filter(e=>e&&e.id&&e.t).slice(-40).map(e=>({id:String(e.id).slice(0,24),t:+e.t,who:safeName(e.who),txt:String(e.txt||'').slice(0,140)}));
+    return o},
+  load(){let r=null;try{r=JSON.parse(localStorage.getItem(PARTY_KEY)||'null')}catch(e){}
+    if(r&&r.code&&r.seed)this.rec=this.clean(r);
+    else{// Stage 0 worlds carry over: the seed you already have becomes your own party
+      this.rec=this.blank(save.nl&&save.nl.seed);this.note(save.nl&&save.nl.seed?'kept their Northlands world and founded the party':'founded the party');this.store()}
+    save.nl.seed=this.rec.seed;this.seenAt=(this.rec.members[this.pid()]||{}).last||0;this.member()},
+  store(){try{localStorage.setItem(PARTY_KEY,JSON.stringify(this.rec))}catch(e){}this.dirty=false},
+  member(){const m=this.rec.members[this.pid()]||{north:0};m.n=safeName(save.name);m.last=Date.now();this.rec.members[this.pid()]=m;return m},
+  note(txt,quiet){const e={id:this.pid()+'-'+Date.now().toString(36),t:Date.now(),who:safeName(save.name),txt};this.rec.log.push(e);if(this.rec.log.length>40)this.rec.log.splice(0,this.rec.log.length-40);this.store();if(this.fb)this.fbLog(e);return e},
+  // the party this session plays in: a guest uses the host's; everyone else their own
+  cur(){if(Net.mode!=='solo'&&!Net.host&&this.host)return this.host;return this.rec},
+  visiting(){const c=this.cur();return c!==this.rec&&c.code!==this.rec.code},
+  left(){return CLOCK_MAX-this.cur().clock},
+  // copy another member's record into ours (both are the same party)
+  merge(o){if(!o||o.code!==this.rec.code)return false;const r=this.rec;let ch=false;
+    if(o.clock>r.clock){r.clock=Math.min(CLOCK_MAX,o.clock);ch=true}
+    for(const k in o.members||{}){const a=o.members[k],b=r.members[k];if(k===this.pid())continue;if(!b||a.last>b.last){r.members[k]=a;ch=true}}
+    const ids=new Set(r.log.map(e=>e.id));for(const e of o.log||[])if(!ids.has(e.id)){r.log.push(e);ch=true}
+    if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
+  // ----- what goes over the network to friends -----
+  out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12)}}},
+  in(peers){if(Net.mode==='solo'){this.host=null;return}
+    for(const p of peers){const s=p.s;if(!s)continue;
+      if(s.pf&&typeof s.pf==='object'){const f=this.clean(s.pf);if(s.h===1&&!Net.host)this.host=f;else if(s.h===1&&this.host&&this.host.code===f.code)Object.assign(this.host,f);this.merge(f)}
+      if(Array.isArray(s.pt)&&s.h===1&&!Net.host&&this.host&&this.host.code===s.pt[0])this.host.clock=Math.max(this.host.clock,+s.pt[2]||0)}},
+  // ----- the clock -----
+  running(peers){if(G.mode==='play'&&NLH.on&&!(G.paused&&Net.mode==='solo'))return true;
+    if(Net.mode!=='solo')for(const p of peers||[])if(p.s&&p.s.go===1&&p.s.w===1)return true;return false},
+  update(rdt){const peers=Net.mode==='solo'?[]:netPeers(),run=this.running(peers),c=this.cur();this.on=run;
+    if(run&&c.clock<CLOCK_MAX){
+      // only the Warden who keeps this session's clock adds time: the host in co-op (for everyone north), or a solo Warden
+      const keeper=Net.mode==='solo'||Net.host;if(keeper||this.fb){c.clock=Math.min(CLOCK_MAX,c.clock+rdt);this.dirty=true}
+      if(G.mode==='play'&&NLH.on){const m=this.member();m.north=(m.north||0)+rdt;this.mins.add(Math.floor(Date.now()/60000))}
+      if(this.trip)this.trip.t+=rdt}
+    if(c===this.rec){this.saveT-=rdt;if(this.dirty&&this.saveT<=0){this.saveT=10;this.member();this.store()}}
+    if(this.fb){this.flushT-=rdt;if(this.flushT<=0){this.flushT=20;this.fbFlush()}}
+    this.hud()},
+  hud(){const el=$('clock');if(!el)return;const c=this.cur(),left=CLOCK_MAX-c.clock;
+    const t=left<=0?'The Last Stand is coming':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
+    if(el.dataset.t!==t){el.dataset.t=t;el.textContent=t;el.classList.toggle('run',!!this.on);el.classList.toggle('out',left<=0)}},
+  // ----- trips north, for the log -----
+  tripStart(){this.trip={t:0,kills:0,squads:0}},
+  tripEnd(){const t=this.trip;this.trip=null;if(!t||t.t<60)return;let s=`spent ${fmtClock(t.t).replace(/^0h /,'')} in the Northlands`;
+    if(t.squads)s+=`, broke ${t.squads} ${t.squads===1?'squad':'squads'}`;else if(t.kills)s+=`, felled ${t.kills} ${t.kills===1?'enemy':'enemies'}`;this.note(s)},
+  // ----- leaving and joining -----
+  leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
+  joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
+  // ----- "while you were away" -----
+  away(){const me=this.pid(),since=this.seenAt;if(!since)return null;const ev=this.rec.log.filter(e=>e.t>since&&!e.id.startsWith(me+'-'));if(!ev.length)return null;return ev.slice(-6)},
+  // ----- Firebase (optional) -----
+  async fbStart(){const C=CFG.FIREBASE;if(!C||!C.projectId){this.fbState='off';return}this.fbState='connecting';
+    try{const[A,U,F]=await Promise.all([import(FB_URL+'firebase-app.js'),import(FB_URL+'firebase-auth.js'),import(FB_URL+'firebase-firestore.js')]);
+      const app=A.initializeApp(C),auth=U.getAuth(app);await U.signInAnonymously(auth);const db=F.getFirestore(app);this.fb={F,db};this.fbState='on';
+      await this.fbOpen()}catch(e){console.warn('Firebase unavailable',e);this.fb=null;this.fbState='failed'}
+    partyUI.render()},
+  ref(code){return this.fb.F.doc(this.fb.db,'parties',code||this.rec.code)},
+  // a party only on this computer goes up the first time Firebase is reachable
+  async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
+    await this.fbMember();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40)});r.up=1;this.store();this.fbWatch()},
+  fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
+  // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
+  fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
+    const ids=new Set(r.log.map(e=>e.id));for(const e of o.log)if(!ids.has(e.id))r.log.push(e);r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()},
+  async fbMember(){const{F}=this.fb,m=this.member();try{await F.updateDoc(this.ref(),{['members.'+this.pid()]:{n:m.n,last:m.last,north:Math.floor(m.north||0)}})}catch(e){}},
+  async fbSet(o){try{await this.fb.F.updateDoc(this.ref(),o)}catch(e){}},
+  async fbLog(e){const{F}=this.fb;try{await F.runTransaction(this.fb.db,async tx=>{const s=await tx.get(this.ref());if(!s.exists())return;const log=(s.data().log||[]).filter(x=>x.id!==e.id);log.push(e);tx.update(this.ref(),{log:log.slice(-40)})})}catch(x){}},
+  // add the minutes this Warden spent north; a minute someone else already counted is skipped
+  async fbFlush(){if(!this.fb||this.flushing)return;const code=this.cur().code,mins=[...this.mins].sort((a,b)=>a-b);this.flushing=true;
+    try{if(mins.length){await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=s.data(),last=+d.lastMin||0,fresh=mins.filter(m=>m>last);
+        if(fresh.length)tx.update(ref,{clock:Math.min(CLOCK_MAX,(+d.clock||0)+fresh.length*60),lastMin:fresh[fresh.length-1]})});for(const m of mins)this.mins.delete(m)}
+      if(code===this.rec.code&&Date.now()-(this.memT||0)>120000){this.memT=Date.now();await this.fbMember()}}catch(e){}this.flushing=false},
+  async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
+    code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
+    const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code.');
+    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}));await this.fbMember();this.fbWatch();return this.rec.name}};
