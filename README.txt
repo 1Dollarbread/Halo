@@ -15,11 +15,14 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p8a.js p8b.js p8c.js p8d.js p7.js
-  p8a-p8d are Chapter One's second half, The Night of Falling Lights: the night sky,
-  the launch cutscene, the Prodrome fight, the Eight Symptoms and the shard vision.
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p7.js
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
   Rebuilds HallowedWard.html from source/ and models/: python3 build.py
   python3 build.py --check tells you whether HallowedWard.html is out of date.
+
+archive/chapter-two/
+  The removed second half, The Night of Falling Lights (p8a-p8d: night sky, launch cutscene,
+  Prodrome fight, the Eight Symptoms and the shard vision). Not part of the game or the build.
+  hooks-removed.diff shows every line taken out of source/ to unplug it, for reuse later.

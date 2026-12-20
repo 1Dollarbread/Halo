@@ -37,18 +37,16 @@ function safeName(s){return String(s||'Warden').replace(/[\u0000-\u001f\u007f-\u
 function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(decLook(s.ap));scene.add(rig.root);const pl=document.createElement('div');pl.className='plate';pl.innerHTML='<div class="pn"></div><div class="bar hp"><i></i></div>';$('plates').appendChild(pl);
   a={rig,x:s.x||0,z:s.z||0,r:s.r||0,lk:JSON.stringify(s.ap||[]),act:'idle',t:0,sp:0,plate:pl,light:null,swung:true};if(QS().lights){a.light=new THREE.PointLight(new THREE.Color(1,.55,.3),3,8,2);scene.add(a.light)}remotes.set(id,a)}return a}
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
-const inGame=()=>G.mode==='play'||G.mode==='cine'||G.mode==='vision';
+const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];if(Boss.remote||Boss.dmgOut)s.bd=Math.round(Boss.dmgOut);if(Net.host&&inGame())s.w=packWorld();return s}
-function packWorld(){return{rn:G.run,ns:save.ch2.stage,b:Story.packBoss()}}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
   if(!Net.host){if(hostPeer){Net.hostId=hostPeer.id;Net.lastHostSeen=now;if(hostPeer.s.go&&G.mode==='title'&&Net.lobby)startGame('coop')}
     else if(inGame()&&now-Net.lastHostSeen>4500){const ids=[Net.me,...peers.map(p=>p.id)].sort();if(ids[0]===Net.me){Net.host=true;G.auth=true;toast('You now host the village.')}}}
   const seen=new Set();
-  if(!Net.host&&hostPeer&&hostPeer.s&&hostPeer.s.w)Story.netWorld(hostPeer.s.w);
-  for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(Net.host&&typeof s.bd==='number')Story.remoteDmg(p.id,s.bd);if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
+  for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
     a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root)}
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
@@ -71,7 +69,7 @@ function updateHUD(){
   let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
     _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
   if(ph!==G.lastParty){G.lastParty=ph;$('party').innerHTML=ph}}
-function updateWaypoint(){const el=$('wp'),s=Tut.s,sw=Story.wp();let t=G.mode==='play'&&!Dlg.on?(sw!==undefined?sw:(s.wp?s.wp():null)):null;
+function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on?(s.wp?s.wp():null):null;
   if(t&&Math.hypot(t.x-P.x,t.z-P.z)<3.2)t=null;
   if(t){_v.set(t.x,H(t.x,t.z)+(t.y||2.2),t.z).project(camera);let x=_v.x,y=_v.y;const behind=_v.z>1,m=.88;if(behind){x=-x;y=-Math.abs(y)-1}
     if(Math.abs(x)>m||Math.abs(y)>m){const k=m/Math.max(Math.abs(x),Math.abs(y));x*=k;y*=k}
@@ -85,7 +83,7 @@ function buildPost(){
   if(composer){try{composer.dispose();bloom.dispose()}catch(e){}}
   rt=new THREE.WebGLRenderTarget(w*pxr,h*pxr,{type:THREE.HalfFloatType,samples:renderer.capabilities.isWebGL2?q.msaa:0});
   composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pxr);composer.setSize(w,h);
-  W.renderPass=new RenderPass(Vision.on&&Vision.VS?Vision.VS:scene,camera);composer.addPass(W.renderPass);
+  W.renderPass=new RenderPass(scene,camera);composer.addPass(W.renderPass);
   rays=new ShaderPass({uniforms:{tDiffuse:{value:null},uSun:{value:new THREE.Vector2(.5,.5)},uStr:{value:0},uAsp:{value:w/h}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uSun;uniform float uStr,uAsp;varying vec2 vUv;
@@ -113,7 +111,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','ledgerWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -132,12 +130,10 @@ addEventListener('mousemove',e=>{if(G.mode!=='play'||anyPanel())return;const s=.
 addEventListener('wheel',e=>{if(G.mode==='play')camS.dist=clamp(camS.dist+e.deltaY*.004,3.4,10)},{passive:true});
 addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;input.keys[e.code]=true;
   if(G.mode==='intro'){if(e.code==='Escape'||e.code==='Enter')Intro.skip();return}
-  if(G.mode==='cine'){if(e.code==='Escape'||e.code==='Enter')Cine.skip();return}
-  if(G.mode==='vision'){if(e.code==='Escape')Vision.skip();else if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowRight'){e.preventDefault();Vision.next()}return}
   if(G.mode!=='play')return;Snd.init();
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
-    case'Escape':case'KeyP':if(Dlg.on)Dlg.close(false);else if(!$('ledgerWrap').classList.contains('hidden'))show('ledgerWrap',false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -152,9 +148,9 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
 
 /* ===================== menus ===================== */
 function show(id,on){$(id).classList.toggle('hidden',!on)}
-function togglePause(){if(G.mode!=='play')return;const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);show('pLedger',on&&!!save.ch2.ledger);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
+function togglePause(){if(G.mode!=='play')return;const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
 $('pResume').onclick=()=>togglePause();
-$('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300}Tut.set(TI.done);toast('Trial skipped.');setTimeout(()=>Story.dusk(),600)};
+$('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
@@ -170,7 +166,7 @@ $('setClose').onclick=()=>show('setWrap',false);
 
 $('doneStay').onclick=()=>show('doneWrap',false);
 $('doneTitle').onclick=()=>{show('doneWrap',false);toTitle()};
-$('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=Story.shareText()||`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
+$('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
 function syncSettings(){const s=save.settings;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake}
 $('qSel').onchange=e=>{save.settings.q=+e.target.value;persist();applyQuality()};
 $('sensIn').oninput=e=>{save.settings.sens=+e.target.value;persist()};
@@ -197,7 +193,7 @@ function lobbyTick(){if(Net.lobby&&G.mode==='title'&&Net.mode!=='solo'){const no
 function startGame(kind,wake){
   show('coopWrap',false);show('title',false);show('hud',true);show('touch',isTouch);document.body.classList.toggle('touchui',isTouch);
   G.mode='play';G.paused=false;Net.started=kind==='coop';G.auth=kind!=='coop'||Net.host;G.run++;G.stats={t0:performance.now(),deaths:0,hits:0,dodges:0,diag:0};
-  Dlg.reset();if(pr.lookKey!==JSON.stringify(encLook(save.look)))rebuildPlayer();Tut.load();Story.apply();show('obj',true);respawnPlayer(false);camS.init=false;G.doneKind='';
+  Dlg.reset();if(pr.lookKey!==JSON.stringify(encLook(save.look)))rebuildPlayer();Tut.load();show('obj',true);respawnPlayer(false);camS.init=false;G.doneKind='';
   {const R0=RACES[save.look.race],t=$('raceTag');t.textContent=`${R0.n} \u00b7 ${RARITY[R0.r].n} \u00b7 ${R0.perk}`;t.style.setProperty('--rc',RARITY[R0.r].c)}
   if(wake){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.actT=0;P.seat=w.seat-H(w.x,w.z);camS.yaw=P.r+Math.PI*.78;camS.pitch=.2;
     setTimeout(()=>{if(G.mode==='play'&&P.act==='sit')startAct('wake')},1500);
@@ -206,7 +202,7 @@ function startGame(kind,wake){
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
   canvas.focus()}
 function toTitle(){G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
-function updateSaveLine(){const c=save.ch1,c2=save.ch2;$('saveLine').textContent=c2.stage>=4?'The Night of Falling Lights is over. Kindlewick awaits your return.':c2.stage>=0?'The Night of Falling Lights is under way.':c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true)}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true)}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed
@@ -240,12 +236,12 @@ const Intro={t:0,i:-1,keys:null,ending:false,
   skip(){if(G.mode==='intro')this.end()},
   end(){if(this.ending)return;this.ending=true;$('fade').classList.add('on');$('introCard').classList.remove('on');
     setTimeout(()=>{const el=$('intro');el.classList.add('off');setTimeout(()=>el.classList.add('hidden'),700);save.ch1.intro=true;persist();startGame('solo',true);$('fade').classList.remove('on')},850)}};
-$('introSkip').onclick=e=>{e.stopPropagation();if(Vision.on)Vision.skip();else if(Cine.on)Cine.skip();else Intro.skip()};
+$('introSkip').onclick=e=>{e.stopPropagation();Intro.skip()};
 
 /* ===================== camera ===================== */
 const camTarget=new THREE.Vector3(),camPos=new THREE.Vector3(),lookAt=new THREE.Vector3(),_cl=new THREE.Vector3();
 function updateCamera(dt,time){
-  if(G.mode==='intro'||G.mode==='cine'||G.mode==='vision')return;
+  if(G.mode==='intro')return;
   if(G.mode==='create'){Creator.camera(dt,time);return}
   if(G.mode!=='play'){const w=SPOTS.wake,a=time*.05,dir=Math.atan2(w.x-LANTERN.x,w.z-LANTERN.z)+Math.sin(a)*.32,R=8.6+Math.sin(a*.7)*1.2;const cx=LANTERN.x+Math.sin(dir)*R,cz=LANTERN.z+Math.cos(dir)*R;
     camera.position.set(cx,H(cx,cz)+2.4+Math.sin(a*.5)*.3,cz);lookAt.set(LANTERN.x*.55+w.x*.45,H(w.x,w.z)+2.1,LANTERN.z*.55+w.z*.45);camera.lookAt(lookAt);return}
@@ -292,24 +288,22 @@ function loop(){
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
   if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an);updateRemotes(rdt,dt,time)}
   else if(G.mode==='intro')Intro.update(rdt);
-  else if(G.mode==='cine'){Cine.update(rdt);netTick(rdt);updateRemotes(rdt,dt,time)}
-  else if(G.mode==='vision'){Vision.update(rdt,time);netTick(rdt);updateRemotes(rdt,dt,time)}
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
-  Story.update(rdt,dt,time);updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
+  updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
   pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat},rdt,time);
   W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
   updateTrail();updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);
   const fx=G.mode==='play'?P.x:camera.position.x,fz=G.mode==='play'?P.z:camera.position.z;
-  W.sun.target.position.set(fx,H(fx,fz),fz);W.sun.target.updateMatrixWorld();W.sun.position.copy(W.sun.target.position).addScaledVector(LDIR,120);
+  W.sun.target.position.set(fx,H(fx,fz),fz);W.sun.target.updateMatrixWorld();W.sun.position.copy(W.sun.target.position).addScaledVector(SUN,120);
   grassU.uC.value.set(camera.position.x,0,camera.position.z);grassU.uP.value.set(P.x,0,P.z);if(W.motesU)W.motesU.uC.value.copy(camera.position);W.sky.position.copy(camera.position);
   if(G.mode==='play'){updateHUD();updateTags();updateWaypoint()}else{updateTags();$('wp').classList.add('hidden')}
   sunScreen.copy(SUN).multiplyScalar(1000).add(camera.position).project(camera);
-  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=G.mode==='vision'?0:(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(1-Sky.k*.92);
+  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=sunScreen.z<1?clamp(facing*1.6-.3,0,1):0;
   grade.uniforms.uT.value=time%100;grade.uniforms.uLow.value=damp(grade.uniforms.uLow.value,G.mode==='play'&&P.hp/stats().hp<.3?1:0,3,rdt);
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
-  Snd.music(Story.music());
+  Snd.music(G.mode==='intro'?'intro':G.mode==='play'||G.mode==='create'?'village':null);
   if(G.mode==='create')Thumb.pump(2);
   composer.render(rdt)}
 
@@ -325,15 +319,15 @@ async function boot(hotData){
   bootMsg('Building Kindlewick',.36);await nextFrame();
   buildKindlewick();
   bootMsg('Sowing amber grass',.64);await nextFrame();
-  buildGrassField();buildGrass();buildParticles();buildPuffs();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
+  buildGrassField();buildGrass();buildParticles();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
   bootMsg('Shaping the pills',.74);await nextFrame();await loadPillModel();
   bootMsg('Waking the villagers',.8);await nextFrame();
   pr=buildWarden(save.look);scene.add(pr.root);
   W.pLight=new THREE.PointLight(new THREE.Color(1,.55,.3),4,9,2);scene.add(W.pLight);
-  buildNPCs();buildDummies();buildTrail();respawnPlayer(false);Story.init();
+  buildNPCs();buildDummies();buildTrail();respawnPlayer(false);
   bootMsg('Compiling shaders',.93);await nextFrame();
   buildPost();try{renderer.compile(scene,camera)}catch(e){}
-  updateSaveLine();syncSettings();Tut.load();Story.apply();
+  updateSaveLine();syncSettings();Tut.load();
   show('title',false);loop();
   setTimeout(()=>{$('boot').classList.add('gone');show('title',true)},350);
   detectRoom()}

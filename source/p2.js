@@ -54,10 +54,9 @@ function polyDist(x,z,L){let m=1e9;for(let i=0;i<L.length-1;i++){const d=segDist
 const SAVE_KEY='hallowed-ward.save.v1';
 const QUAL_DEF=(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560)?0:1;
 const defCh1=()=>({tut:0,intro:false,reward:false,done:false,hits:0,dodges:0,t0:0});
-const defCh2=()=>({stage:-1,tries:0,wins:0,ledger:false,mt:{}});
-const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1(),ch2:defCh2()});
+const defSave=()=>({name:'Warden',made:false,spins:5,spinGift:false,attrs:{vit:0,end:0,ins:0,pre:0},level:1,remedy:0,cleared:0,best:0,settings:{q:QUAL_DEF,sens:1,vol:.8,inv:false,shake:true},ch1:defCh1()});
 let save=defSave();
-function mergeSave(s){const d=defSave();return Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{}),ch2:Object.assign(defCh2(),s.ch2||{})})}
+function mergeSave(s){const d=defSave();Object.assign(d,s,{attrs:Object.assign(d.attrs,s.attrs||{}),settings:Object.assign(d.settings,s.settings||{}),ch1:Object.assign(defCh1(),s.ch1||{})});delete d.ch2;return d}
 function loadSave(extra){
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object')save=mergeSave(s)}catch(e){}
   if(extra&&extra.save&&typeof extra.save==='object'){try{save=mergeSave(extra.save)}catch(e){}}
@@ -75,8 +74,6 @@ const QS=()=>QUAL[clamp(save.settings.q|0,0,2)];
 const CHORDS=[[146.83,174.61,220,293.66],[116.54,146.83,174.61,233.08],[174.61,220,261.63,349.23],[130.81,164.81,196,261.63]];
 const ARP=[0,1,2,3,2,1,2,3],PENTA=[293.66,349.23,392,440,523.25,587.33,698.46];
 // night: low and open; the fight: D minor pulse; the vision: glassy and high
-const NCH=[[73.42,110,146.83,174.61],[65.41,98,130.81,155.56],[58.27,87.31,116.54,146.83],[61.74,92.5,123.47,146.83]],NPENTA=[220,261.63,293.66,349.23,392,440];
-const BCH=[[146.83,174.61,220,261.63],[138.59,164.81,207.65,246.94],[116.54,146.83,174.61,220],[130.81,155.56,196,233.08]],VPENTA=[880,987.77,1174.66,1318.51,1567.98,1760];
 const Snd={ctx:null,mMode:null,
   init(){
     if(this.ctx)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
@@ -142,9 +139,5 @@ const Snd={ctx:null,mMode:null,
     if(!this.nextBeat||this.nextBeat<c.currentTime)this.nextBeat=c.currentTime+.1;
     while(this.nextBeat<c.currentTime+.25){const t=this.nextBeat-c.currentTime,b=this.beat++;
       if(mode==='intro'){const ch=CHORDS[Math.floor(b/8)%4];this.pluck(ch[ARP[b%8]]*(b%16>=8?2:1),t,.06);if(b%8===0){ch.slice(0,3).forEach(f=>this.swell(f,t,4.6,.028));this.tone('triangle',ch[0]/2,ch[0]/2,4.2,.08,.5,t)}this.nextBeat+=.56}
-      else if(mode==='night'){if(Math.random()<.2)this.pluck(NPENTA[Math.floor(Math.random()*NPENTA.length)],t,.022);if(b%16===0)NCH[Math.floor(b/16)%4].slice(0,3).forEach(f=>this.swell(f,t,13,.016));if(Math.random()<.14)this.tone('sine',3900+Math.random()*500,3800,.05,.005,.1,t);this.nextBeat+=.95}
-      else if(mode==='boss'){const ch=BCH[Math.floor(b/32)%4];if(b%4===0)this.tone('sine',82,36,.32,.34,.12,t);if(b%8===6)this.tone('sine',82,40,.2,.2,.12,t);if(b%4===2)this.noise(.1,2600,1300,1.2,.05,'bandpass',.2,t);
-        if(b%2===0)this.pluck(ch[(b/2)%4]*(b%16>=8?2:1),t,.03);if(b%32===0){this.tone('sawtooth',ch[0]/2,ch[0]/2,7,.045,.4,t);ch.slice(0,3).forEach(f=>this.swell(f*2,t,7,.01))}this.nextBeat+=.21}
-      else if(mode==='vision'){if(Math.random()<.4)this.pluck(VPENTA[Math.floor(Math.random()*VPENTA.length)],t,.018);if(b%10===0)NCH[Math.floor(b/10)%4].forEach(f=>this.swell(f*4,t,9,.009));this.nextBeat+=.6}
       else{if(Math.random()<.32)this.pluck(PENTA[Math.floor(Math.random()*PENTA.length)],t,.03);if(b%20===0)CHORDS[Math.floor(b/20)%4].slice(0,3).forEach(f=>this.swell(f,t,8,.012));this.nextBeat+=.92}}}
 };

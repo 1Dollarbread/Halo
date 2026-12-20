@@ -100,8 +100,7 @@ class Dummy{
     else{takeDamage(12,this.x,this.z);Snd.straw(true,.8)}}}
 function buildDummies(){for(const[k,x,z]of DDEF)DUM.push(new Dummy(k,x,z))}
 function updateDummies(dt,time){for(const d of DUM)d.update(dt,time)}
-function diagnoseAt(x,z){let found=false;if(Boss.active&&Boss.act!=='dead'&&Math.hypot(Boss.x-x,Boss.z-z)<18){Boss.diag=12;G.stats.diag++;callout('Fault lines revealed. Strike the core.');Snd.cure();return}
-  for(const d of DUM)if(d.kind==='fever'&&d.root.visible&&Math.hypot(d.x-x,d.z-z)<14){d.diag=14;found=true}
+function diagnoseAt(x,z){let found=false;  for(const d of DUM)if(d.kind==='fever'&&d.root.visible&&Math.hypot(d.x-x,d.z-z)<14){d.diag=14;found=true}
   G.stats.diag++;if(found){callout('Blight knot revealed');Snd.cure()}else{let best=null,bd=6;for(const n of NPCS){if(n.hide)continue;const dd=Math.hypot(n.x-x,n.z-z);if(dd<bd){bd=dd;best=n}}callout(best?`${best.name} is in good health`:'No blight here. Only honest straw and earth.')}}
 
 /* ===================== dialogue =====================
@@ -195,7 +194,7 @@ const Tut={i:0,prog:0,
   get s(){return TSTEPS[this.i]},
   load(){this.i=clamp(save.ch1.tut|0,0,TSTEPS.length-1);this.prog=0;this.render()},
   set(i){this.i=i;this.prog=0;save.ch1.tut=i;if(TSTEPS[i].k==='done')save.ch1.done=true;persist();this.render(true)},
-  render(flash){const s=this.s;if(s.k==='done'&&Story.render(flash))return;$('objHead').textContent=s.k==='done'?'Chapter One complete':'Trial of the Lantern';$('objText').textContent=s.t;$('objKey').textContent=isTouch?s.kt:s.kb;$('objProg').textContent=(s.need||0)>1?`${this.prog} / ${s.need}`:'';
+  render(flash){const s=this.s;$('objHead').textContent=s.k==='done'?'Chapter One complete':'Trial of the Lantern';$('objText').textContent=s.t;$('objKey').textContent=isTouch?s.kt:s.kb;$('objProg').textContent=(s.need||0)>1?`${this.prog} / ${s.need}`:'';
     if(flash){const o=$('obj');o.classList.remove('flash');void o.offsetWidth;o.classList.add('flash');setTimeout(()=>o.classList.remove('flash'),900)}},
   inc(k,n=1){if(G.mode!=='play'||this.s.k!==k)return;this.prog+=n;if(this.prog>=(this.s.need||1))this.complete();else{this.render();Snd.pluck(587+this.prog*120,0,.06)}},
   complete(){const k=this.s.k;Snd.chime();this.set(this.i+1);const f=TUT_AFTER[k];if(f)f()}};
@@ -208,8 +207,8 @@ const TUT_AFTER={
   diag:()=>{if(!save.ch1.reward){save.ch1.reward=true;save.remedy+=300;persist();popNum(P.x,P.y+2.5,P.z,'+300 remedy','big');Snd.cure()}
     setTimeout(()=>Dlg.open(npcById('constance'),["There. You saw it before it could fool you. That is the whole of the work.","Take this remedy. Spend it at the Triage Lantern in the square; the light grows with the one who carries it.","Rest there, then go to Captain Isolde at the north gate. She has waited for a Warden longer than she will admit."],null,true),900)},
   rest:()=>bark('constance','Captain Isolde is at the sealed north gate. Go on, Warden.',4.5),
-  report:()=>{if(!save.spinGift){save.spinGift=true;save.spins=(save.spins|0)+3;persist();G.spinsEarned=true;setTimeout(()=>toast('Three race spins earned. Use them from Wardrobe and race on the title screen.'),5200)}setTimeout(()=>Story.dusk(),1400)}};
-function talkTo(n){const k=Tut.s.k;if(k==='done'&&Story.talk(n))return;
+  report:()=>{if(!save.spinGift){save.spinGift=true;save.spins=(save.spins|0)+3;persist();G.spinsEarned=true;setTimeout(()=>toast('Three race spins earned. Use them from Wardrobe and race on the title screen.'),5200)}}};
+function talkTo(n){const k=Tut.s.k;
   if(n.id==='constance'){
     if(k==='meet')return Dlg.open(n,["Easy now. You came up the south road at dusk and fell asleep at the Lantern's foot. The light kept you. It does that for its own.","That lantern means you are a Warden, whether you remember the oath or not. The Tyrant's blight is spreading south, and we have need of you.","Before I let you near a fevered soul, show me you can hold a blade. The dummies are yours. Light strikes first."],()=>Tut.complete());
     const tips={light:'Light strikes on the straw dummy. Quick and clean.',heavy:'Heavy strikes. Hop, then slam it down.',lock:'Lock on first, then strike. Never lose sight of your patient.',roll:'Roll as the arm comes round. Through it, not away.',tonic:'Drink your tonic, Warden.',diag:'Diagnose the fevered dummy, then strike the knot it hides.',rest:'The Triage Lantern is in the square. Rest there.',report:'Captain Isolde is at the north gate.',done:'You did well. The Lantern burns a little brighter for it.'};
@@ -223,12 +222,12 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
   $('doneNote').textContent=G.spinsEarned?'Three race spins earned. Use them from Wardrobe and race on the title screen.':'';G.spinsEarned=false;G.doneSecs=secs;show('doneWrap',true);releasePointer();Snd.cure()}
 
 /* ===================== combat, damage, death ===================== */
-function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(Boss.active&&Boss.act!=='dead')L.push({t:'b',o:Boss,x:Boss.x,z:Boss.z,rad:Boss.rad,y:2.6});return L}
+function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&remotes.size>0){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
-function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse',Story.deathSub(),3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
+function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse','The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
 function respawnPlayer(msg){const S=stats();P.x=SPAWN.x;P.z=SPAWN.z;P.r=face(SPAWN.x,SPAWN.z,12,16);P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg)showArea('Lantern Square',true)}
 function revivePlayer(){P.act='idle';P.actT=0;P.hp=stats().hp*.45;Snd.heal();toast('Revived')}
 
@@ -302,9 +301,7 @@ function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
-  const sp=!downAlly&&P.act!=='down'?Story.prompt(K):null;
-  if(sp){prompt=sp.t;if(input.use&&P.act==='idle'){input.use=0;sp.fn()}}
-  else if(!downAlly&&P.act!=='down'){let best=null,bd=2.6;for(const n of NPCS){if(n.hide)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;best=n}}
+  if(!downAlly&&P.act!=='down'){let best=null,bd=2.6;for(const n of NPCS){if(n.hide)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;best=n}}
     if(best){prompt=`<kbd>${K}</kbd>Talk to ${esc(best.name)}`;if(input.use&&(P.act==='idle'||P.act==='hurt')){P.vx=P.vz=0;talkTo(best)}}
     else if(Math.hypot(P.x-LANTERN.x,P.z-LANTERN.z)<3.4){prompt=`<kbd>${K}</kbd>Rest at the Triage Lantern`;if(input.use&&P.act==='idle')openLantern()}}
   input.use=0;setPrompt(P.act==='rest'?'':prompt)}
@@ -317,7 +314,7 @@ function toggleLock(){if(P.lock){P.lock=null;$('reticle').classList.add('hidden'
 const ATTRS=[{k:'vit',n:'Vitality',d:'Maximum health'},{k:'end',n:'Endurance',d:'Stamina for strikes and rolls'},{k:'ins',n:'Insight',d:'Focus for Diagnose'},{k:'pre',n:'Precision',d:'Damage of every strike'}];
 function openLantern(){const S=stats();P.hp=S.hp;P.fp=S.fp;P.st=S.st;P.tonic=maxTonic();P.sw=false;P.act='rest';P.actT=0;P.lock=null;$('reticle').classList.add('hidden');Snd.bell();
   P.r=face(P.x,P.z,LANTERN.x,LANTERN.z);emit(LANTERN.x,H(LANTERN.x,LANTERN.z)+3.2,LANTERN.z,{n:40,c:[3,1.4,.6],sp:2,up:2,life:1.4,size:.28,grav:1});
-  renderLantern();show('lanSleep',save.ch2.stage===0&&(Net.mode==='solo'||Net.host));show('lanternWrap',true);releasePointer();G.paused=Net.mode==='solo';Tut.inc('rest')}
+  renderLantern();show('lanternWrap',true);releasePointer();G.paused=Net.mode==='solo';Tut.inc('rest')}
 function closeLantern(){show('lanternWrap',false);if(P.act==='rest'){P.act='idle';P.actT=0}G.paused=false}
 function renderLantern(){$('lvlN').textContent=save.level;$('lanRem').textContent=save.remedy;$('lvlCost').textContent=lvlCost();const can=save.remedy>=lvlCost();
   $('attrList').innerHTML=ATTRS.map(a=>`<div class="attr"><div><b>${a.n}</b><small>${a.d}</small></div><span>${10+save.attrs[a.k]}</span><button class="plus" data-a="${a.k}" ${can?'':'disabled'} aria-label="Raise ${a.n}">+</button></div>`).join('')}

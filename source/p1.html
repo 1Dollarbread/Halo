@@ -236,37 +236,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#e07a52}
 .dlg.bark .dh{display:none}
 
 /* boss: a long ampoule between two teal diamonds */
-#bossBar{position:absolute;left:50%;bottom:calc(46px + var(--sab));transform:translateX(-50%);width:min(640px,70vw);transition:opacity 1.2s,transform 1.2s}
-#bossBar::before,#bossBar::after{content:"";position:absolute;bottom:1px;width:12px;height:12px;transform:rotate(45deg);background:#0a1514;border:1.5px solid var(--teal);box-shadow:0 0 10px rgba(95,212,196,.65)}
-#bossBar::before{left:-22px}#bossBar::after{right:-22px}
-#bossBar .bn{display:flex;align-items:baseline;justify-content:center;gap:14px;margin-bottom:7px;text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.85);white-space:nowrap}
-#bossBar .bn b{font:700 clamp(16px,1.9vw,21px) Cinzel,serif;letter-spacing:.16em;color:#f3e6c8;text-transform:uppercase;transition:color 1s,letter-spacing 1.4s}
-#bossBar .bn small{font:italic 500 16px "Cormorant Garamond",serif;color:#9fe6da}
-#bossBar .bb{position:relative;height:14px;border:1.5px solid transparent;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.4)) padding-box,linear-gradient(#070505,#070505) padding-box,linear-gradient(180deg,#e2c27c,#5e4220) border-box}
-#bossBar .bb::after{content:"";position:absolute;left:10px;right:10px;top:1px;height:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35) 20%,rgba(255,255,255,.12) 80%,transparent)}
-#bossBar .bb i{position:absolute;inset:0;transform-origin:left center;display:block}
-#bossBar .chip{background:#f1d797}
-#bossBar .fill{background:linear-gradient(180deg,#ff7a66,#b81f2b 50%,#560a12)}
-#bossBar.p2 .fill{animation:bpulse 1.2s ease-in-out infinite}
-#bossBar.p2 .bn small{color:#ffab84}
-#bossBar.felled .bb{filter:grayscale(1) brightness(.6)}
-#bossBar.felled .bn b{color:#8f8168;letter-spacing:.32em}
-#bossBar.gone{opacity:0;transform:translate(-50%,12px)}
-body.dlgon #bossBar{opacity:0}
-@keyframes bpulse{50%{filter:brightness(1.45) saturate(1.2)}}
 
-/* ledger of the Eight Symptoms */
-#ledgerWrap .panel{width:min(900px,100%)}
 .pin>.row:last-child{position:sticky;bottom:calc(-1*var(--pv));z-index:2;margin:0 calc(-1*var(--ph)) calc(-1*var(--pv));padding:22px var(--ph) var(--pv);background:linear-gradient(180deg,rgba(12,10,8,0),rgba(12,10,8,.94) 42%,#0c0a08)}
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:14px 0 18px}
-.lcard{--cut:12px;--fc:color-mix(in srgb,var(--c) 50%,transparent);--fb:rgba(0,0,0,.42);--fx:radial-gradient(ellipse 60% 80% at 0 0,color-mix(in srgb,var(--c) 14%,transparent),transparent);display:flex;gap:14px;padding:13px 15px}
-.lcard svg{flex:none;width:52px;height:52px;fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
-.lcard small{display:block;font:600 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
-.lcard b{display:block;font:700 20px/1.15 Cinzel,serif;color:#f3e6c8;margin-top:2px}
-.lcard i{display:block;font:italic 500 15px "Cormorant Garamond",serif;color:#cdbf9f}
-.lcard p{margin:6px 0 5px!important;font-size:15.5px;line-height:1.35;color:#d8c9a6!important}
-.lcard em{font:600 12px Cinzel,serif;font-style:normal;color:#9a8b70;letter-spacing:.04em}
 
 /* prologue, night cutscene and the shard vision share the letterbox */
 #intro{position:fixed;inset:0;z-index:45;pointer-events:none}
@@ -279,24 +250,8 @@ body.dlgon #bossBar{opacity:0}
 #intro .card.on{opacity:1}
 #intro .ck{font:600 13px Cinzel,serif;letter-spacing:.34em;color:var(--gold);text-transform:uppercase;margin-bottom:10px;text-shadow:0 1px 10px #000,0 0 3px #000}
 #intro p{margin:0;font:500 clamp(20px,2.4vw,28px)/1.45 "Cormorant Garamond",serif;color:#f3e8d0;text-shadow:0 2px 16px #000,0 0 3px #000}
-#intro .cs,#intro .cpl{display:none}
 #intro .skip{position:absolute;right:calc(18px + var(--sar));top:calc(11vh + 14px + var(--sat));pointer-events:auto;min-height:40px;font-size:14px}
-#intro .next{position:absolute;right:calc(18px + var(--sar));bottom:calc(5.5vh - 21px + var(--sab));pointer-events:auto;min-height:42px;font-size:14px}
-#intro.vision{pointer-events:auto;cursor:pointer}
-#intro.vision .card{left:calc(6vw + var(--sal));transform:none;text-align:left;width:min(700px,64vw);bottom:calc(11vh + 24px + var(--sab));transition:opacity .7s}
-#intro.vision .ck{color:#9fe6da;letter-spacing:.3em}
-#intro.vision p{font:700 clamp(34px,5vw,64px)/1 Cinzel,serif;letter-spacing:.03em;color:#f6ead2;text-shadow:0 2px 24px #000,0 0 4px #000}
 #intro p small{display:block;margin-top:10px;font:italic 500 clamp(18px,2vw,24px)/1.2 "Cormorant Garamond",serif;letter-spacing:0;color:#dccaa3}
-#intro.vision .cs{display:block;margin-top:14px;max-width:50ch;font:italic 500 clamp(16px,1.6vw,19px)/1.45 "Cormorant Garamond",serif;color:#e4d6b8;text-shadow:0 2px 12px #000,0 0 3px #000}
-#intro.vision .cpl{display:flex;align-items:center;gap:10px;margin-top:12px;font:600 12px Cinzel,serif;letter-spacing:.2em;text-transform:uppercase;color:#cdb98e;text-shadow:0 1px 6px #000}
-#intro.vision .cpl::before{content:"";flex:none;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--teal);box-shadow:0 0 8px rgba(95,212,196,.7)}
-#intro.vision .cpl:empty,#intro.vision .cs:empty{display:none}
-/* the Symptom's signature attack, named on an ember pennant */
-.vatk{position:absolute;right:calc(6vw + var(--sar));bottom:calc(11vh + 30px + var(--sab));display:flex;flex-direction:column;align-items:flex-end;padding:8px 32px 9px 44px;clip-path:polygon(18px 0,100% 0,calc(100% - 12px) 50%,100% 100%,18px 100%,0 50%);background:linear-gradient(90deg,rgba(120,40,16,0),rgba(150,52,24,.92) 34%,#6e2410);opacity:0;transform:translateX(24px);transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
-.vatk.on{opacity:1;transform:none}
-.vatk small{font:700 10px Cinzel,serif;letter-spacing:.3em;text-transform:uppercase;color:#ffcfae}
-.vatk b{font:700 clamp(17px,1.8vw,22px)/1.15 Cinzel,serif;color:#fff1dc;letter-spacing:.05em;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#vflash{position:fixed;inset:0;z-index:43;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at 50% 55%,#fff,#ffe6c8 55%,#c99868)}
 #fade{position:fixed;inset:0;z-index:44;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
 #fade.on{opacity:1}
 #fade.quick{transition:opacity .22s}
@@ -326,13 +281,9 @@ claude-share,claude-people{display:inline-flex}
   .set{grid-template-columns:minmax(0,1fr)}
   .obj{width:min(300px,62vw);padding-left:32px}
   .obj .ot{font-size:17px}
-  #intro.vision .card{width:auto;right:calc(6vw + var(--sar))}
-  .vatk{bottom:auto;top:calc(11vh + 64px + var(--sat))}
 }
 .touchui .dlg{bottom:calc(200px + var(--sab))}
 .touchui .prompt{bottom:calc(220px + var(--sab))}
-.touchui #bossBar{bottom:calc(12px + var(--sab));width:min(380px,40vw)}
-.touchui #bossBar .bn small{display:none}
 @media (max-height:500px){
   .touchui .dlg{bottom:auto;top:calc(84px + var(--sat));width:min(560px,64vw);padding:16px 20px 6px}
   .touchui .dlg .dt,.touchui .dlg.bark .dt{font-size:16px;min-height:0}
@@ -355,8 +306,6 @@ claude-share,claude-people{display:inline-flex}
   #tLock{right:calc(166px + var(--sar));bottom:calc(92px + var(--sab));top:auto}
   #tUse{right:calc(236px + var(--sar));bottom:calc(56px + var(--sab));top:auto}
   #tMenu{top:calc(126px + var(--sat));width:44px;height:44px}
-  #intro.vision p{font-size:30px}
-  #intro.vision .cs{display:none}
 }
 
 /* creator */
@@ -490,7 +439,7 @@ claude-share,claude-people{display:inline-flex}
   <div class="rule"></div>
   <div id="attrList"></div>
   <div class="rule"></div>
-  <div class="row"><button class="btn pri" id="lanClose">Rise</button><button class="btn hidden" id="lanSleep">Sleep until morning</button></div>
+  <div class="row"><button class="btn pri" id="lanClose">Rise</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="pauseWrap"><div class="panel" role="dialog" aria-labelledby="pauH"><div class="pin">
@@ -498,23 +447,16 @@ claude-share,claude-people{display:inline-flex}
   <p id="pauseNote">The village holds its breath.</p>
   <div class="menu" style="margin-top:10px">
     <button class="mbtn" id="pResume">Resume</button>
-    <button class="mbtn hidden" id="pLedger">Ledger of Symptoms</button>
     <button class="mbtn" id="pSkip">Skip the trial</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
 </div></div></div>
 
-<div class="wrap hidden" id="ledgerWrap"><div class="panel" role="dialog" aria-labelledby="ledH"><div class="pin">
-  <h2 id="ledH">Ledger of Symptoms</h2>
-  <p>Mother Constance's notes on the eight lights that left the spire, copied from what the shard showed you. Where each one fell, it is still there.</p>
-  <div class="lgrid" id="ledgerList"></div>
-  <div class="row"><button class="btn" id="ledRecall">Recall the vision</button><button class="btn pri" id="ledClose">Close the ledger</button></div>
-</div></div></div>
 
 <div class="wrap hidden" id="doneWrap"><div class="panel" role="dialog" aria-labelledby="doneH"><div class="pin">
   <h2 id="doneH">Chapter One complete</h2>
-  <p id="doneP">The night is over and Kindlewick still stands.</p>
+  <p id="doneP">The Trial is passed. Kindlewick is yours to explore.</p>
   <div class="stats" id="doneStats"></div>
   <div class="row"><button class="btn pri" id="doneStay">Keep exploring Kindlewick</button><button class="btn" id="doneShare">Copy result</button><button class="btn ghost" id="doneTitle">Return to title</button></div>
   <p class="note" id="doneNote"></p>
@@ -553,7 +495,6 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div id="bossBar" class="hidden" role="status"><div class="bn"><b>The Prodrome</b><small>First sign of the Grand Plague</small></div><div class="bb"><i class="chip" id="bossChip"></i><i class="fill" id="bossFill"></i></div></div>
   <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
@@ -570,13 +511,10 @@ claude-share,claude-people{display:inline-flex}
   <button class="tb" id="tMenu" data-k="menu" aria-label="Menu">II</button>
 </div>
 
-<div id="vflash"></div>
 <div id="fade"></div>
 <div id="intro" class="hidden off"><div class="lb top"></div><div class="lb bot"></div>
-  <div class="card" id="introCard"><div class="ck" id="introKick"></div><p id="introText"></p><div class="cs" id="introSub"></div><div class="cpl" id="introPlace"></div></div>
-  <div class="vatk" id="vAtk"><small>Signature</small><b id="vAtkName"></b></div>
+  <div class="card" id="introCard"><div class="ck" id="introKick"></div><p id="introText"></p></div>
   <button class="btn ghost skip" id="introSkip">Skip prologue</button>
-  <button class="btn next hidden" id="introNext">Next sight</button>
 </div>
 
 <!-- The pill body model: a base64 .glb of the Warden pill (the creator's own Pillfront model). Empty means the built-in capsule.
