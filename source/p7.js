@@ -73,7 +73,7 @@ function updateHUD(){
   let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}${NLNet.same(a)?'':a.w===1?' \u00b7 north':' \u00b7 village'}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
     _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
   if(ph!==G.lastParty){G.lastParty=ph;$('party').innerHTML=ph}}
-function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on&&!NLH.on?(s.wp?s.wp():null):null;
+function updateWaypoint(){const el=$('wp'),s=Tut.s;let t=G.mode==='play'&&!Dlg.on?(NLH.on?Missions.target():s.wp?s.wp():null):null;
   if(t&&Math.hypot(t.x-P.x,t.z-P.z)<3.2)t=null;
   if(t){_v.set(t.x,H(t.x,t.z)+(t.y||2.2),t.z).project(camera);let x=_v.x,y=_v.y;const behind=_v.z>1,m=.88;if(behind){x=-x;y=-Math.abs(y)-1}
     if(Math.abs(x)>m||Math.abs(y)>m){const k=m/Math.max(Math.abs(x),Math.abs(y));x*=k;y*=k}
@@ -293,7 +293,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);

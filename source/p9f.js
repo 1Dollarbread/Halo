@@ -13,9 +13,13 @@ function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Mat
 const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
   pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
   // ----- the record -----
-  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],up:0}},
+  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},up:0}},
   clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
-      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[]};
+      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{}};
+    if(r.ctrl&&typeof r.ctrl==='object')for(const k in r.ctrl){const e=r.ctrl[k];if(Array.isArray(e)&&isFinite(e[0])&&isFinite(e[1])&&+k>=0&&+k<200)o.ctrl[+k]=[clamp(+e[0],0,100),+e[1]]}
+    if(Array.isArray(r.done))o.done=r.done.filter(x=>typeof x==='string'&&x.length<40).slice(-300);
+    if(r.prog&&typeof r.prog==='object')for(const k in r.prog)if(k.length<40)o.prog[k]=clamp(r.prog[k]|0,0,9);
+    if(r.ca&&typeof r.ca==='object')for(const k in r.ca)if(+k>=0&&+k<100&&Number.isInteger(r.ca[k]))o.ca[+k]=r.ca[k];
     if(r.members&&typeof r.members==='object')for(const k in r.members){const m=r.members[k];if(m&&typeof m==='object')o.members[String(k).slice(0,16)]={n:safeName(m.n),last:+m.last||0,north:+m.north||0}}
     if(Array.isArray(r.log))o.log=r.log.filter(e=>e&&e.id&&e.t).slice(-40).map(e=>({id:String(e.id).slice(0,24),t:+e.t,who:safeName(e.who),txt:String(e.txt||'').slice(0,140)}));
     return o},
@@ -38,10 +42,11 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     for(const k in o.members||{}){const a=o.members[k],b=r.members[k];if(k===this.pid())continue;if(!b||a.last>b.last){r.members[k]=a;ch=true}}
     const ids=new Set(r.log.map(e=>e.id));for(const e of o.log||[])if(!ids.has(e.id)){r.log.push(e);ch=true}
     for(const id of o.saved||[])if(!r.saved.includes(id)){r.saved.push(id);ch=true}
+    if(this.mergeWar(r,o))ch=true;
     if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
   // ----- what goes over the network to friends -----
   out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
-    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved}}
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-120),prog:r.prog,ca:r.ca}}
     if(this.sv.size)s.sv=[...this.sv]},
   in(peers){if(Net.mode==='solo'){this.host=null;return}
     for(const p of peers){const s=p.s;if(!s)continue;
@@ -73,6 +78,20 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // ----- leaving and joining -----
   // a village saved from the flames, for the party whose war this is
   saveVillage(s){const c=this.cur();if(c===this.rec||c.code===this.rec.code){if(!this.rec.saved.includes(s.id))this.rec.saved.push(s.id);this.note(`saved ${s.name} from the flames`)}if(c!==this.rec)this.sv.add(s.id);if(this.fb)this.fbSaved(c.code,s.id)},
+  // ----- the war's shared state: control bars, finished orders, spy-op progress, counterattack targets -----
+  // two copies of the same party merge: the later change to a control bar wins, orders done and targets only add up
+  mergeWar(r,o){let ch=false;for(const k in o.ctrl||{}){const a=o.ctrl[k],b=r.ctrl[k];if(!b||a[1]>b[1]){r.ctrl[k]=a;ch=true}}
+    for(const id of o.done||[])if(!r.done.includes(id)){r.done.push(id);ch=true}if(r.done.length>300)r.done.splice(0,r.done.length-300);
+    for(const k in o.prog||{})if((o.prog[k]|0)>(r.prog[k]|0)){r.prog[k]=o.prog[k];ch=true}
+    for(const k in o.ca||{})if(r.ca[k]==null){r.ca[k]=o.ca[k];ch=true}return ch},
+  // apply one change to a record
+  apply(r,a){if(a.k==='ctrl'){const cur=r.ctrl[a.tid],gen=NL.W&&NL.W.terr[a.tid]?CTRL_START[NL.W.terr[a.tid].gen]:50,v=cur?cur[0]:gen;r.ctrl[a.tid]=[clamp(v+a.dv,0,100),Math.max(Math.floor(r.clock),cur?cur[1]+1:0)]}
+    else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}},
+  // a change to the war: made in our own record, or (when visiting someone else's war) sent to its host
+  act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
+    if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.base=null}},
+  async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
+      tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:{ca:d.ca})})}catch(e){}},
   leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
   joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
   rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
@@ -88,12 +107,12 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // a party only on this computer goes up the first time Firebase is reachable
   async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
     await this.fbMember();this.fbWatch()},
-  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved});r.up=1;this.store();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca});r.up=1;this.store();this.fbWatch()},
   fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
   // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
   fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
     const ids=new Set(r.log.map(e=>e.id));for(const e of o.log)if(!ids.has(e.id))r.log.push(e);r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);
-    for(const id of o.saved)if(!r.saved.includes(id))r.saved.push(id);this.store()},
+    for(const id of o.saved)if(!r.saved.includes(id))r.saved.push(id);this.mergeWar(r,o);this.store()},
   async fbSaved(code,id){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const v=s.data().saved||[];if(!v.includes(id))tx.update(ref,{saved:v.concat([id]).slice(-64)})})}catch(e){}},
   async fbMember(){const{F}=this.fb,m=this.member();try{await F.updateDoc(this.ref(),{['members.'+this.pid()]:{n:m.n,last:m.last,north:Math.floor(m.north||0)}})}catch(e){}},
   async fbSet(o){try{await this.fb.F.updateDoc(this.ref(),o)}catch(e){}},

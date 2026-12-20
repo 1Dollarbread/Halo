@@ -1,0 +1,95 @@
+
+/* ===================== the territory war =====================
+   Control: every territory has a bar from 0 (G.P.T.'s) to 100 (the Wardens'). The world generator sets where it
+   starts (100 behind the front, 50 contested, 0 beyond); after that the party's record holds any changes, each
+   stamped with the clock time it happened so two Wardens' copies always agree on the latest. Full bar = the party's
+   land, empty = G.P.T.'s, anything between is contested. Every system that asks who owns a place (spawns, burning,
+   the map, banners) reads it live, so the front moves everywhere at once.
+   Orders: hunts, distress calls and spy ops, refreshed every 2 hours of clock, the same for the whole party.
+   Counterattacks: G.P.T. marches on a piece of the party's front, more often as the clock runs. Beat the attack in
+   time and the land holds; if nobody does, the bar drops by 40. */
+const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN=.5;
+const Ctrl={
+  // who holds a territory right now
+  value(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[0]:CTRL_START[t.gen]},
+  owner(t){const v=this.value(t);return v>=100?'party':v<=0?'gpt':'contested'},
+  since(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[1]:0},
+  // make every territory's owner live: t.owner reads the control bar from now on, t.gen keeps the generator's start
+  install(W){if(W._ctrl)return;W._ctrl=1;for(const t of W.terr){t.gen=t.owner;Object.defineProperty(t,'owner',{get(){return Ctrl.owner(this)},configurable:true})}
+    // which territories touch, sampled on a grid (used for the front: spy targets and counterattacks)
+    const N=140,id=new Int16Array(N*N),nb=W.terr.map(()=>new Set());for(let j=0;j<N;j++)for(let i=0;i<N;i++)id[j*N+i]=W.terrAt(W.X0+(i+.5)/N*(W.X1-W.X0),W.Z0+(j+.5)/N*(W.Z1-W.Z0)).id;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=id[j*N+i];if(i+1<N&&id[j*N+i+1]!==a){nb[a].add(id[j*N+i+1]);nb[id[j*N+i+1]].add(a)}if(j+1<N&&id[(j+1)*N+i]!==a){nb[a].add(id[(j+1)*N+i]);nb[id[(j+1)*N+i]].add(a)}}W.nb=nb},
+  // territories on the front: not the party's, but touching the party's land (and the reverse)
+  enemyFront(W){return W.terr.filter(t=>t.owner!=='party'&&[...W.nb[t.id]].some(n=>W.terr[n].owner==='party'))},
+  ourFront(W){return W.terr.filter(t=>t.owner==='party'&&[...W.nb[t.id]].some(n=>W.terr[n].owner!=='party'))},
+  // a change to the bar, for the party whose war this is (a guest's goes to the host)
+  push(t,dv,why){Party.act({k:'ctrl',tid:t.id,dv,why})},
+  sig(){const c=Party.cur().ctrl||{};let s='';for(const k in c)s+=k+':'+c[k][0]+',';return s}};
+
+/* ---------- orders ---------- */
+const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey:'',chkT:0,caSeen:new Set(),
+  epoch(){return Math.floor(Burn.hours()/ORDER_EPOCH)},
+  done(id){return(Party.cur().done||[]).includes(id)},
+  phase(id){return((Party.cur().prog||{})[id])|0},
+  // a free spot near (x,z): on dry land and clear of buildings
+  spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
+  // the orders on the board right now: worked out from the seed, the clock's 2-hour block and the front, so every
+  // Warden in the party sees the same list
+  list(){const W=NL.W;if(!W)return[];const E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(Party.cur().done||[]).length+':'+Math.floor(Burn.hours()*20);if(this.cacheKey===key)return this.cache;
+    const R=NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)),out=[],lvl=z=>W.north(z),pick=a=>a.length?a[Math.floor(R()*a.length)]:null;
+    const home=W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140);
+    for(let i=0;i<2;i++){const t=pick(home);if(!t)break;const s=this.spot(W,t.x,t.z,R,90),beast=R()<.6?'wolf':R()<.6?'boar':'bandit';
+      out.push({id:`hunt-${E}-${t.id}-${i}`,k:'hunt',t:t.id,beast,n:beast==='boar'?1:3+Math.floor(R()*2),x:s.x,z:s.z,lvl:lvl(s.z)+(beast==='boar'?.4:.1),
+        title:beast==='wolf'?`Wolves at ${t.name}`:beast==='boar'?`A great boar near ${t.name}`:`Bandits on the road at ${t.name}`,who:'1 Warden'})}
+    const vill=W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s)));
+    for(let i=0;i<2&&vill.length;i++){const s=vill.splice(Math.floor(R()*vill.length),1)[0],p=this.spot(W,s.x+18,s.z+18,R,14);
+      out.push({id:`aid-${E}-${s.id}`,k:'aid',site:s.id,x:p.x,z:p.z,lvl:lvl(s.z)+.1,title:`Distress call from ${s.name}`,who:'1 or 2 Wardens'})}
+    const fr=Ctrl.enemyFront(W);for(let i=0;i<2&&fr.length;i++){const t=fr.splice(Math.floor(R()*fr.length),1)[0];
+      const camp=W.sites.find(s=>W.terrAt(s.x,s.z)===t&&['camp','watchpost','depot','ruin'].includes(s.k)),a=camp?{x:camp.x+1.6,z:camp.z+.4}:this.spot(W,t.x,t.z,R,70),b=this.spot(W,t.x,t.z,R,110);
+      out.push({id:`spy-${E}-${t.id}`,k:'spy',t:t.id,x:a.x,z:a.z,sx:b.x,sz:b.z,lvl:lvl(t.z)+.2,title:`Spy op: ${t.name}`,who:'2 to 4 (companions fill seats)'})}
+    const ca=this.attack();if(ca)out.unshift(ca);
+    this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
+  // ----- counterattacks: start hours from the clock, quicker as it runs -----
+  starts(){if(this._st)return this._st;const L=[];for(let t=3;t<50;t+=Math.max(1.2,4-t*.06))L.push(+t.toFixed(3));return this._st=L},
+  // the counterattack happening now (or about to), with its target fixed in the party's record the first time it is seen
+  attack(){const W=NL.W,h=Burn.hours(),i=this.starts().findIndex(s=>h>=s-CA_WARN&&h<s+CA_LEN);if(i<0)return null;const id='ca-'+i,c=Party.cur();
+    let tid=(c.ca||{})[i];if(tid==null){const fr=Ctrl.ourFront(W).sort((a,b)=>a.z-b.z);if(!fr.length)return null;const t=fr[Math.floor(NLGen.hash(i,3,W.seed,9)*Math.min(3,fr.length))];tid=t.id;Party.act({k:'ca',i,tid})}
+    const t=W.terr[tid],s0=this.starts()[i],site=W.sites[t.site],p=site?{x:site.x+8,z:site.z+8}:{x:t.x,z:t.z};
+    return{id,k:'defend',i,t:tid,x:p.x,z:p.z,lvl:W.north(t.z)+.25,start:s0,title:`Defend ${t.name}`,who:'Anyone',warn:h<s0}},
+  // ----- each second: spawn what an order needs near this Warden, resolve counterattacks, keep the HUD current -----
+  update(){const now=performance.now();if(now-this.chkT<1000)return;this.chkT=now;const W=NL.W||(Party.on&&(Net.mode==='solo'||Net.host)?NL.world():null);if(!W)return;const L=this.list();
+    const ca=L.find(m=>m.k==='defend');if(ca&&!this.caSeen.has(ca.id)&&G.mode==='play'){this.caSeen.add(ca.id);callout(ca.warn?`G.P.T. marches on ${W.terr[ca.t].name}. The attack lands in ${Math.ceil((ca.start-Burn.hours())*60)} minutes.`:`G.P.T. is attacking ${W.terr[ca.t].name}!`)}
+    // an attack nobody beat in time: the keeper of the clock marks the loss once (its id makes it count once anywhere)
+    const h=Burn.hours();if(Net.mode==='solo'||Net.host)this.starts().forEach((s,i)=>{const id='ca-'+i,c=Party.cur();if(h>=s+CA_LEN&&h<s+CA_LEN+3&&!this.done(id)&&(c.ca||{})[i]!=null){const t=W.terr[c.ca[i]];
+      Party.act({k:'done',id});if(t.owner==='party'||Ctrl.value(t)>0){Ctrl.push(t,-40);Party.note(`took back ground at ${t.name}`,{id:'lost-'+i,who:'G.P.T.'});if(G.mode==='play')toast(`G.P.T. took back ground at ${t.name}.`)}}});
+    if(NLH.on)for(const m of L)this.need(m,W);
+    for(const[k,g]of this.spawned)if(g.m.every(f=>f.gone&&!f.dead)){this.spawned.delete(k)}
+    for(const[k,o]of this.props)if(this.done(o.mid)||this.phase(o.mid)>0||Math.hypot(o.x-P.x,o.z-P.z)>220){scene.remove(o.m);this.props.delete(k)}
+    this.hud()},
+  // spawn an order's enemies when this Warden is the nearest one to them (as with the land's own enemies)
+  near(x,z,r){if(!NLH.on||Math.hypot(P.x-x,P.z-z)>r)return false;const d0=Math.hypot(P.x-x,P.z-z);for(const[id,a]of NLNet.north())if(Math.hypot(a.x-x,a.z-z)<d0-2||(Math.abs(Math.hypot(a.x-x,a.z-z)-d0)<=2&&id<Net.me))return false;return true},
+  need(m,W){const R=W.chunkRng(m.x|0,m.z|0,55),grp=(role,fn)=>{const k=m.id+':'+role;if(this.spawned.has(k))return;const g=fn();g.mission=m.id;g.role=role;g.id=k;for(const f of g.m)f.group=g;this.spawned.set(k,g)};
+    if(m.k==='hunt'&&this.near(m.x,m.z,140))grp('prey',()=>spawnPack(m.beast,m.x,m.z,m.lvl,m.n,R));
+    if(m.k==='aid'&&this.near(m.x,m.z,140))grp('raid',()=>spawnSquad(m.x,m.z,m.lvl,R,4));
+    if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5));if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6);return q})}
+    if(m.k==='spy'){const ph=this.phase(m.id);
+      if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3));if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
+      else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq})}},
+  clearedSet:new Set(),cleared(k){return this.clearedSet.has(k)},
+  // a group belonging to an order was wiped out (on the screen of the Warden who ran it)
+  groupCleared(g){this.clearedSet.add(g.id);const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);
+    if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);if(Math.random()<.8){const t=['spear','axe','mace','dagger','cleaver'][Math.floor(Math.random()*5)];NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}}
+    else if(m.k==='aid')this.finish(m,200*lv,`answered the ${m.title.toLowerCase()}`);
+    else if(m.k==='spy'&&g.role==='officer'){const t=W.terr[m.t];Ctrl.push(t,25);this.finish(m,400*lv,`ran a spy op at ${t.name} and pushed the front`);showBanner(t.name,'The officer is down. The front moves north.',3600,'#ffd27a')}
+    else if(m.k==='defend'&&g.role==='wave2'){const t=W.terr[m.t];this.finish(m,300*lv,`held ${t.name} against G.P.T.`);showBanner(t.name,'Held. G.P.T. falls back.',3600,'#ffd27a')}},
+  finish(m,xp,txt){Party.act({k:'done',id:m.id});Party.note(txt);gainXP(xp,P.x,P.y+2.6,P.z);Snd.bell();if(this.track===m.id)this.track=null;this.cacheKey=''},
+  // taking the dispatches in a spy op
+  prompt(K){for(const o of this.props.values())if(Math.hypot(o.x-P.x,o.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Take the dispatches`,fn:()=>{Party.act({k:'prog',id:o.mid,ph:1});scene.remove(o.m);this.props.delete(o.mid);
+      const m=this.list().find(q=>q.id===o.mid);callout(m?`Orders taken. Their officer rides through ${NL.W.terr[m.t].name}: strike him there.`:'Orders taken.');gainXP(60,P.x,P.y+2.4,P.z);this.cacheKey=''}};return null},
+  // where the tracked order wants you to go next
+  target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
+  hud(){if(!NLH.on)return;const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
+    $('objHead').textContent=m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
+    const T=this.target();$('objProg').textContent=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z))+' m':''}};
+function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}

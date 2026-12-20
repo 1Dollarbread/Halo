@@ -7,7 +7,7 @@
 const TOWER_OWN={party:[201,164,92],contested:[224,122,82],gpt:[120,30,36]},TOWER_N=200;
 const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:null,drag:null,
   open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
-    const W=NL.world();if(this.seed!==W.seed){this.base=null;this.seed=W.seed;this.zoom=1;this.cx=(W.X0+W.X1)/2;this.cz=(W.Z0+W.Z1)/2;this.sel=null}
+    const W=NL.world();if(this.sig!==Ctrl.sig()){this.base=null;this.sig=Ctrl.sig()}if(this.seed!==W.seed){this.base=null;this.seed=W.seed;this.zoom=1;this.cx=(W.X0+W.X1)/2;this.cz=(W.Z0+W.Z1)/2;this.sel=null}
     if(NLH.on&&this.zoom===1){this.zoom=2.5;this.cx=P.x;this.cz=P.z}
     this.on=true;show('towerWrap',true);G.towerOpen=true;releasePointer();this.fit();if(!this.base)this.build();this.draw();this.side()},
   close(){this.on=false;G.towerOpen=false;show('towerWrap',false);canvas.focus()},
@@ -57,24 +57,29 @@ const Tower={on:false,base:null,seed:0,building:false,zoom:1,cx:0,cz:-2000,sel:n
     const dot=(x,z,col,name)=>{const[sx,sy]=this.toS(x,z);g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.arc(sx,sy,4.5*d,0,TAU);g.fill();g.stroke();if(name){g.fillStyle='#bff3ea';g.fillText(name,sx,sy+15*d)}};
     for(const a of remotes.values())if(a.w===1)dot(a.x,a.z,'#5fd4c4',lbl?a.name:'');
     if(NLH.on){const[sx,sy]=this.toS(P.x,P.z),fx=Math.sin(P.r),fz=Math.cos(P.r),s=9*d;g.fillStyle='#ffd27a';g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx+fx*s,sy+fz*s);g.lineTo(sx-fz*s*.6-fx*s*.5,sy+fx*s*.6-fz*s*.5);g.lineTo(sx+fz*s*.6-fx*s*.5,sy-fx*s*.6-fz*s*.5);g.closePath();g.fill();g.stroke()}
+    // orders on the board, and the one being tracked
+    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),col={hunt:'#9fd36a',aid:'#8fc7ff',spy:'#c9a0ff',defend:'#ff5a4a'}[m.k],r=6*d;
+      g.fillStyle=col;g.strokeStyle='#120e0b';g.lineWidth=1.5*d;g.beginPath();g.moveTo(sx,sy-r);g.lineTo(sx+r*.8,sy);g.lineTo(sx,sy+r);g.lineTo(sx-r*.8,sy);g.closePath();g.fill();g.stroke();
+      if(Missions.track===m.id){g.strokeStyle='#fff3d6';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy,r*1.9,0,TAU);g.stroke()}}
     // compass
     g.fillStyle='#c9a45c';g.font=`600 ${13*d}px Cinzel,serif`;g.textAlign='left';g.fillText('N \u2191',10*d,20*d)},
   // the side column: the party, the clock, members and what happened lately
   side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),left=CLOCK_MAX-c.clock;const el=$('towerSide');
     const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the Northlands':'in Kindlewick');
-    let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
+    let h=`<div class="tw-h">${esc(c.name)}</div><div class="tw-clock ${left<=0?'out':''}">${left<=0?'0h 00m':fmtClock(left)}</div><!--o--><div class="note">${left<=0?'The Last Stand is coming. It arrives in a later update; until then the war carries on.':Party.on?'The clock is running: someone is in the Northlands.':NLH.on&&Net.mode==='solo'?'Paused while you read the map.':'Paused: nobody is in the Northlands.'}</div>`;
+    {const L=Missions.list(),hh=Burn.hours();h+=`<div class="rule"></div><div class="tw-k">Orders</div>`+(L.length?L.map(m=>`<div class="tw-o${Missions.track===m.id?' on':''}"><div><b class="tw-${m.k}">${esc(m.title)}</b><small>${m.who}${m.k==='spy'&&Missions.phase(m.id)?' \u00b7 dispatches taken':''}${m.k==='defend'?(m.warn?' \u00b7 lands in '+Math.max(1,Math.ceil((m.start-hh)*60))+' min':' \u00b7 '+Math.max(1,Math.ceil((m.start+CA_LEN-hh)*60))+' min left'):''}</small></div><button class="btn ghost tw-tr" data-m="${m.id}">${Missions.track===m.id?'Tracking':'Track'}</button></div>`).join(''):'<p class="note">No orders right now.</p>')}
     {const W=NL.W,v=W.sites.filter(s=>s.k==='village'),burn=v.filter(s=>Burn.state(s)==='burning'),nx=v.filter(s=>Burn.state(s)==='threatened').sort((a,b)=>Burn.at(a)-Burn.at(b))[0],ash=v.filter(s=>Burn.state(s)==='ash').length,sv=v.filter(s=>Burn.state(s)==='saved').length;
       h+=`<div class="rule"></div><div class="tw-k">The burning</div>`;
       for(const s of burn)h+=`<div class="tw-m tw-fire"><span>${esc(s.name)} is burning</span><small>${Math.ceil(Burn.left(s)*60)} min left</small></div>`;
       if(nx)h+=`<div class="tw-m"><span>Scouts at ${esc(nx.name)}</span><small>fire in ${fmtClock((Burn.at(nx)-Burn.hours())*3600)}</small></div>`;
       h+=`<div class="tw-m"><span>Burned</span><small>${ash} of ${v.length}</small></div>`+(sv?`<div class="tw-m"><span>Saved</span><small>${sv}</small></div>`:'')}
-    if(this.sel){const t=this.sel,o=t.owner==='party'?'Held by the Wardens':t.owner==='contested'?'Contested':"G.P.T.'s land";h+=`<div class="rule"></div><div class="tw-sel"><b>${esc(t.name)}</b><br>${o}${NLH.on?` \u00b7 ${Math.round(Math.hypot(t.x-P.x,t.z-P.z))} m away`:''}</div>`}
+    if(this.sel){const t=this.sel,o=t.owner==='party'?'Held by the Wardens':t.owner==='contested'?'Contested':"G.P.T.'s land";h+=`<div class="rule"></div><div class="tw-sel"><b>${esc(t.name)}</b><br>${o} \u00b7 control ${Math.round(Ctrl.value(t))} of 100${NLH.on?` \u00b7 ${Math.round(Math.hypot(t.x-P.x,t.z-P.z))} m away`:''}</div>`}
     if(vis)h+=`<div class="rule"></div><p class="note">You are fighting in the war of <b>${esc(c.name)}</b>. Your own party, ${esc(r.name)}, is untouched.</p><button class="btn pri" id="twJoin">Join this party</button>`;
     else{const ms=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last);h+=`<div class="rule"></div><div class="tw-k">Members</div>`+ms.map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?(NLH.on?'in the Northlands':'in Kindlewick'):online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('')}
     const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="rule"></div><div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('');
-    if(el.innerHTML!==h)el.innerHTML=h;const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}},
+    if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.hud();this.side();this.draw()})}const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}},
   pick(sx,sy){const W=NL.W,[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1){this.sel=null}else this.sel=W.terrAt(x,z);this.draw();this.side()},
-  tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0){this.draw()}if(this.t%30===0)this.side()}};
+  tick(){if(!this.on)return;if(this.sig!==Ctrl.sig()){this.sig=Ctrl.sig();this.base=null}if(!this.base&&!this.building)this.build();this.t=(this.t||0)+1;if(this.t%6===0){this.draw()}if(this.t%30===0)this.side()}};
 // pointer and wheel control of the map
 (function(){const cv=$('towerMap');let moved=0;
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);Tower.drag={x:e.clientX,y:e.clientY};moved=0});

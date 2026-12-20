@@ -15,7 +15,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p9h.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (they wear out and break) and status effects (burn, bleed, drowsy)
@@ -25,6 +25,8 @@ source/
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
     p9g  the Watchtower war map, the party screen and the "while you were away" card
     p9h  the burning world: villages burning on the clock, crews to beat, the fallen, crows, smoke, felled woods, wrecks
+    p9i  the territory war: control bars, the orders board (hunts, distress calls, spy ops) and counterattacks
+    p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
 build.py
@@ -85,4 +87,22 @@ The burning world and XP (Stage 2)
   G.P.T.'s roads. The Watchtower shows what is burning, what is next and what is lost.
   Remedy is gone: everything you do gives XP, and each level opens a screen to choose what to raise.
   Old saves turn unspent remedy into XP. The Triage Lantern is now for resting, healing and respawning.
+
+The territory war, part 1 (Stage 3)
+  Every territory has a control bar from G.P.T.'s (0) to the Wardens' (100); in between is contested.
+  The bars live in the party record, so the front is the same for everyone, and everything that asks
+  who holds a place (enemies, burning, the map, banners) follows it. Land the party takes back before
+  its village burns out stays standing.
+  The Watchtower's Orders list (new every 2 hours of clock, the same for the whole party):
+    Hunt: bring down wolves, a great boar or bandits. XP and a weapon.
+    Distress call: drive raiders off a village.
+    Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
+      Each one pushes that territory's bar 25 toward the Wardens.
+  Track an order and it shows on the HUD and as a waypoint.
+  Counterattacks: G.P.T. marches on the party's front, more often as the clock runs, with a warning
+  15 minutes ahead. Beat both waves to hold it; if nobody does, the bar there drops by 40.
+  Companions: Brann the hunter waits at the Warden Camp; every village saved from the flames offers
+  one more (a hunter, a smith or a nurse). Up to 3 follow you north, fight what is near you, grow with
+  kills, and when they fall they are carried back to camp and return a minute later.
+  Part 2 adds big battles (4 to 8 real players, the front as a tug-of-war, a vote to retreat).
 

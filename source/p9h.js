@@ -26,11 +26,13 @@ const EPITAPHS=["A letter in her apron: 'The Tyrant says the harvest was perfect
 const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   hours(){return Party.cur().clock/3600},
   // the hour a village catches fire, or null for villages the party holds
-  at(s){if(s._bat!==undefined)return s._bat;const W=NL.W,t=W.terrAt(s.x,s.z);if(s.k!=='village'||t.owner==='party')return s._bat=null;
+  at(s){if(s._bat!==undefined)return s._bat;const W=NL.W,t=W.terrAt(s.x,s.z);if(s.k!=='village'||t.gen==='party')return s._bat=null;
     const fd=Math.max(0,-430-s.z),j=NLGen.hash(s.x|0,s.z|0,W.seed|0,71);return s._bat=clamp(1.5+fd/3570*42+(j-.5)*5,1,47.5)},
   // saved in the party's record, or saved here by a guest and still on its way to the host
   isSaved(s){const v=Party.cur().saved;return !!(v&&v.includes(s.id))||Party.sv.has(s.id)},
-  state(s){const a=this.at(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
+  state(s){const a=this.at(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
+    // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
+    const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
   // clock hours left before a burning village falls
   left(s){return Math.max(0,this.at(s)+BURN_LEN-this.hours())},
   // the Herald of Hunger fells the woods around his stronghold, wider every hour
