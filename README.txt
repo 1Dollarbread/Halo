@@ -67,6 +67,8 @@ Playing Stage 0
   Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.
   C (held) raises your shield, I opens the bag, T drinks the chosen potion.
   B opens the bestiary, ? labels everything on the screen (hover over or tap a piece of the HUD for one line on it).
+  Moving to another browser or computer: Settings > Save to a file (your Warden, gear, bestiary and party in one
+  file), then on the other one, from the title screen, Settings > Load a save file.
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.

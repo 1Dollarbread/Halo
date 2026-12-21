@@ -68,7 +68,9 @@ function loadSave(extra){
   if(extra&&extra.save&&typeof extra.save==='object'){try{save=mergeSave(extra.save)}catch(e){}}
   save.look=fixLook(save.look);save.spins=clamp(save.spins|0,0,99)
 }
-function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+// set while a save loaded from a file is being written, so nothing overwrites it before the page restarts
+let SAVE_LOCK=false;
+function persist(){if(SAVE_LOCK)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 
 const QUAL=[
   {pr:1,shadow:1024,grass:9000,tile:36,rays:0,msaa:0,motes:400,lights:false},

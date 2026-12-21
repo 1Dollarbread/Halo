@@ -34,7 +34,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     else{// Stage 0 worlds carry over: the seed you already have becomes your own party
       this.rec=this.blank(save.nl&&save.nl.seed);this.note(save.nl&&save.nl.seed?'kept their Northlands world and founded the party':'founded the party');this.store()}
     save.nl.seed=this.rec.seed;this.seenAt=(this.rec.members[this.pid()]||{}).last||0;this.member()},
-  store(){try{localStorage.setItem(PARTY_KEY,JSON.stringify(this.rec))}catch(e){}this.dirty=false},
+  store(){if(SAVE_LOCK)return;try{localStorage.setItem(PARTY_KEY,JSON.stringify(this.rec))}catch(e){}this.dirty=false},
   member(){const m=this.rec.members[this.pid()]||{north:0};m.n=safeName(save.name);m.last=Date.now();this.rec.members[this.pid()]=m;return m},
   // o.id gives an event a fixed id so the same event logged by two Wardens shows once; o.who names someone else
   note(txt,o){o=o||{};const e={id:o.id||this.pid()+'-'+Date.now().toString(36),t:Date.now(),who:o.who||safeName(save.name),txt};if(this.rec.log.some(x=>x.id===e.id))return e;this.rec.log.push(e);if(this.rec.log.length>40)this.rec.log.splice(0,this.rec.log.length-40);this.store();if(this.fb)this.fbLog(e);return e},
