@@ -70,12 +70,12 @@ class Foe{
   die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);if(this.D.tyrant)Endgame.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
-    if(near&&this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}
+    if(near&&this.D.wpn&&Math.random()<this.D.drop*(Gear.on('luck')?1.5:1)){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(near)Gear.loot(this);
     if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}if(near)callout('The captain falls. His squad breaks')}}
   // ----- a copy of another Warden's enemy: drawn here, run on their screen -----
   netDie(){this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
-    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(this.D.captain)callout('The captain falls. His squad breaks')}}
+    if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop*(Gear.on('luck')?1.5:1)){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}Gear.loot(this);if(this.D.captain)callout('The captain falls. His squad breaks')}}
   netHit(dmg,heavy,fx,fz){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;
     const blocked=!!D.shield&&!(heavy&&w.shieldBreak)&&this.ai!==NL_ANIM_HURT&&Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1,shown=dmg*(blocked?1-D.shield:1)*(this.diag>0?1.35:1);
     Wpn.wear(1);const b=w.burn&&Math.random()<w.burn,l=w.bleed&&Math.random()<w.bleed;

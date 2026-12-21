@@ -39,7 +39,7 @@ function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(d
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);Gear.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -47,8 +47,8 @@ function netTick(dt){
     else if(inGame()&&now-Net.lastHostSeen>4500){const ids=[Net.me,...peers.map(p=>p.id)].sort();if(ids[0]===Net.me){Net.host=true;G.auth=true;toast('You now host the village.')}}}
   const seen=new Set();
   for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
-    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
-    const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root)}
+    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.blk=Array.isArray(s.g)&&s.g[2]===1;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
+    const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root);a.gearK=null}Gear.dressRemote(a,Array.isArray(s.g)?s.g:['warden','',0]);
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
   NLNet.in(peers);Party.in(peers);
@@ -58,7 +58,7 @@ function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx
   // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
   const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
   const D=PA[a.act];if(D&&D.win!=null&&!a.swung&&a.t>=D.win){a.swung=true;remoteSwing(a)}
-  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat},rdt,time);
+  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat,blk:a.blk},rdt,time);
   if(a.light){a.light.position.set(a.x,y+1.1,a.z);a.light.intensity=3+Math.sin(time*20)*.3}}}
 
 /* ===================== HUD ===================== */
@@ -115,7 +115,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -124,10 +124,10 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(G.mode!=='play'||anyPanel())return;Snd.init();
   if(Dlg.on&&e.button===0){Dlg.advance();if(!locked&&!isTouch)requestLock();return}
   if(!locked&&!isTouch&&e.button===0)requestLock();
-  if(e.button===0){if(locked)input.atk=1;else lmbDrag={down:true,x:e.clientX,y:e.clientY,drag:false}}
-  if(e.button===2){rmb={down:true,x:e.clientX,y:e.clientY,drag:false};if(locked)input.hvy=1}
+  if(e.button===0){input.atkHeld=true;if(locked)input.atk=1;else lmbDrag={down:true,x:e.clientX,y:e.clientY,drag:false}}
+  if(e.button===2){input.hvyHeld=true;rmb={down:true,x:e.clientX,y:e.clientY,drag:false};if(locked)input.hvy=1}
   if(e.button===1){e.preventDefault();input.lock=1}});
-addEventListener('mouseup',e=>{if(e.button===2){if(!locked&&!rmb.drag&&rmb.down&&G.mode==='play')input.hvy=1;rmb.down=false}if(e.button===0&&lmbDrag.down){if(!lmbDrag.drag&&G.mode==='play'&&!locked)input.atk=1;lmbDrag.down=false}});
+addEventListener('mouseup',e=>{if(e.button===0)input.atkHeld=false;if(e.button===2){input.hvyHeld=false;if(!locked&&!rmb.drag&&rmb.down&&G.mode==='play')input.hvy=1;rmb.down=false}if(e.button===0&&lmbDrag.down){if(!lmbDrag.drag&&G.mode==='play'&&!locked)input.atk=1;lmbDrag.down=false}});
 addEventListener('mousemove',e=>{if(G.mode!=='play'||anyPanel())return;const s=.0026*save.settings.sens,iv=save.settings.inv?-1:1;
   if(locked){camS.yaw-=e.movementX*s;camS.pitch=clamp(camS.pitch+e.movementY*s*iv,-.45,1.2);G.lastMouse=performance.now()}
   else if(rmb.down||lmbDrag.down){const o=rmb.down?rmb:lmbDrag;if(Math.hypot(e.clientX-o.x,e.clientY-o.y)>6)o.drag=true;if(o.drag){camS.yaw-=e.movementX*s*1.2;camS.pitch=clamp(camS.pitch+e.movementY*s*iv*1.2,-.45,1.2);G.lastMouse=performance.now()}}});
@@ -138,7 +138,9 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
     case'KeyX':input.swap=1;break;case'KeyV':if(NLH.on&&!anyPanel())Battle.vote();break;case'KeyM':if(!anyPanel()||Tower.on){Tower.toggle();if(Net.mode==='solo')G.paused=Tower.on}break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
-    case'Escape':case'KeyP':if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'KeyI':if(G.mode==='play'&&(Bag.on||!anyPanel()))Bag.toggle();break;
+    case'KeyT':input.pot=1;break;
+    case'Escape':case'KeyP':if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -149,7 +151,8 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
   canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||G.mode!=='play')return;camId=e.pointerId;lx=e.clientX;ly=e.clientY});
   canvas.addEventListener('pointermove',e=>{if(e.pointerId!==camId)return;const s=.005*save.settings.sens,iv=save.settings.inv?-1:1;camS.yaw-=(e.clientX-lx)*s;camS.pitch=clamp(camS.pitch+(e.clientY-ly)*s*iv,-.45,1.2);lx=e.clientX;ly=e.clientY;G.lastMouse=performance.now()});
   const ce=e=>{if(e.pointerId===camId)camId=null};canvas.addEventListener('pointerup',ce);canvas.addEventListener('pointercancel',ce);
-  document.querySelectorAll('#touch .tb').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();Snd.init();const k=b.dataset.k;if(k==='use'){input.use=1;input.useHeld=true}else if(k==='menu')togglePause();else if(Dlg.on&&k==='atk')Dlg.advance();else input[k]=1});b.addEventListener('pointerup',()=>{if(b.dataset.k==='use')input.useHeld=false});b.addEventListener('pointercancel',()=>{if(b.dataset.k==='use')input.useHeld=false})})})();
+  document.querySelectorAll('#touch .tb').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();Snd.init();const k=b.dataset.k;if(k==='use'){input.use=1;input.useHeld=true}else if(k==='menu')togglePause();else if(k==='bag')Bag.toggle();else if(k==='block')input.blockHeld=true;else if(Dlg.on&&k==='atk')Dlg.advance();else{input[k]=1;if(k==='atk'||k==='hvy')input[k+'Held']=true}});
+    const up=()=>{const k=b.dataset.k;if(k==='use')input.useHeld=false;else if(k==='block')input.blockHeld=false;else if(k==='atk'||k==='hvy')input[k+'Held']=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)})})();
 
 /* ===================== menus ===================== */
 function show(id,on){$(id).classList.toggle('hidden',!on)}
@@ -158,6 +161,7 @@ function togglePause(){if(G.mode!=='play')return;if(G.lvlOpen&&$('pauseWrap').cl
 $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
+$('pBag').onclick=()=>{show('pauseWrap',false);Bag.open('bag')};$('bagClose').onclick=()=>Bag.close();
 
 $('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=Tower.on};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
@@ -294,14 +298,14 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
   updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
-  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat},rdt,time);
+  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk},rdt,time);
   W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
   updateTrail();if(!NLH.on)updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);

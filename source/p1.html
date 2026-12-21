@@ -58,6 +58,33 @@
 .tw-card b{display:block;font-size:15px;color:#f3e6c8}.tw-card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.tw-card>div{flex:1;min-width:0}.tw-card span{flex:none;margin-left:4px;font:600 12px Cinzel,serif;color:#c9a45c;white-space:nowrap}
 .tw-warn{color:#ff9a6a;font-size:14px}
 .tw-travel{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(95,212,196,.55);background:rgba(95,212,196,.12);font-size:14px}.tw-travel small{display:block;opacity:.8;font-size:12px}.tw-travel .btn{flex:none;padding:6px 12px}.tw-travel .btn:disabled{opacity:.45;cursor:default}
+
+/* the bag */
+.panel.bag{width:min(720px,100%)}
+#bagBody h3{font:700 15px/1.2 Cinzel,serif;color:#e6d7b6;margin:16px 0 6px;letter-spacing:.04em;border-bottom:1px solid rgba(201,164,92,.3);padding-bottom:4px}#bagBody h3 small{font:500 13px "Cormorant Garamond",serif;color:#bfae8c;margin-left:6px}
+.bg-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 120px minmax(150px,auto);align-items:center;gap:10px;padding:6px 8px;border:1px solid transparent;font:500 14px "Cormorant Garamond",serif;color:#d9cba8}
+.bg-row b{font:600 14px Cinzel,serif;color:#f1e3c3}.bg-row b em{font-style:normal;color:#9ee37a}.bg-row.sel{border-color:rgba(158,227,122,.6);background:rgba(158,227,122,.08)}
+.bg-row .bs{font-size:13px;color:#bfae8c}.bw{display:inline-block;width:56px;height:5px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.45);vertical-align:middle;margin-right:6px}.bw i{display:block;height:100%}
+.bg-row small{font-size:12px;color:#bfae8c}.ba{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.bk{font:600 12px Cinzel,serif;color:#9a8b6c;align-self:center;padding:0 6px}
+.btn.sm{min-height:32px;padding:4px 14px;font-size:12px}
+.bg-note{font:500 14px "Cormorant Garamond",serif;color:#bfae8c;margin:4px 0}
+.bg-pots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bg-pot{display:flex;flex-direction:column;gap:3px;padding:8px 10px 8px 30px;position:relative;border:1px solid rgba(201,164,92,.25);font:500 13px "Cormorant Garamond",serif;color:#bfae8c}
+.bg-pot i{position:absolute;left:10px;top:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 8px currentColor}.bg-pot b{font:600 13px Cinzel,serif;color:#f1e3c3}.bg-pot.sel{border-color:rgba(201,164,92,.7);background:rgba(201,164,92,.08)}.bg-pot.none{opacity:.5}.bg-pot .ba{justify-content:flex-start;margin-top:3px}
+.bg-combine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin:8px 0;border:1px solid rgba(158,227,122,.5);background:rgba(158,227,122,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
+@media (max-width:640px){.bg-row{grid-template-columns:1fr auto;grid-template-areas:"n a" "s s" "w w"}.bg-row b{grid-area:n}.bg-row .ba{grid-area:a}.bg-row .bs{grid-area:s}.bg-row>.bwr{grid-column:1/-1}.bg-pots{grid-template-columns:1fr}}
+/* the pick-up comparison */
+.prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
+/* shield and potions over the weapon panel */
+.gearhud{position:absolute;left:calc(18px + var(--sal));bottom:calc(76px + var(--sab));display:flex;gap:8px;flex-wrap:wrap;max-width:300px;pointer-events:none;font:600 12px Cinzel,serif;color:#f1e3c3;text-shadow:0 1px 3px #000}
+.gearhud>span{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:rgba(12,9,6,.55);border:1px solid rgba(201,164,92,.35)}
+.gearhud svg{width:13px;height:15px}.gearhud .gs.up{border-color:#ffd27a;box-shadow:0 0 8px rgba(255,210,122,.5)}
+.gearhud kbd{font:600 10px Cinzel,serif;padding:0 3px;border:1px solid rgba(201,164,92,.5)}.gearhud .gp i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.gearhud .gfx{border-color:var(--c);color:var(--c)}
+.touchui .gearhud{left:50%;transform:translateX(-50%);bottom:calc(58px + var(--sab));justify-content:center}
+#tBlock{right:calc(212px + var(--sar));bottom:calc(120px + var(--sab))}#tPot{right:calc(272px + var(--sar));bottom:calc(40px + var(--sab));box-shadow:inset 0 0 0 3px var(--c,#c9a45c)}
+#tBag{left:calc(78px + var(--sal));top:calc(96px + var(--sat));width:50px;height:50px}
+@media (max-height:500px){.touchui #tBlock{right:calc(300px + var(--sar));bottom:calc(126px + var(--sab))}.touchui #tPot{right:calc(300px + var(--sar));bottom:calc(186px + var(--sab))}.touchui #tBag{left:calc(70px + var(--sal));top:calc(126px + var(--sat));width:44px;height:44px}}
+@media (orientation:portrait) and (max-width:640px){.touchui .gearhud{left:calc(18px + var(--sal));transform:none;bottom:calc(238px + var(--sab));max-width:180px}#tBlock{right:calc(40px + var(--sar));bottom:calc(206px + var(--sab))}#tPot{right:calc(40px + var(--sar));bottom:calc(270px + var(--sab))}#tBag{left:calc(70px + var(--sal));top:calc(134px + var(--sat));width:44px;height:44px}}
 /* the compass: a strip at the top of the screen; N is gold, the tracked order a gold diamond with its distance */
 .compass{position:absolute;left:50%;top:calc(34px + var(--sat));transform:translateX(-50%);width:clamp(220px,calc(100vw - 760px),440px);height:26px;pointer-events:none;
   background:linear-gradient(90deg,transparent,rgba(12,9,6,.55) 18%,rgba(12,9,6,.55) 82%,transparent);border-top:1px solid rgba(201,164,92,.35);border-bottom:1px solid rgba(201,164,92,.35)}
@@ -578,11 +605,18 @@ claude-share,claude-people{display:inline-flex}
     <button class="mbtn" id="pResume">Resume</button>
     <button class="mbtn" id="pSkip">Skip the trial</button>
     <button class="mbtn" id="pMap">Watchtower map</button>
+    <button class="mbtn" id="pBag">Bag</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
 </div></div></div>
 
+
+<div class="wrap hidden" id="bagWrap"><div class="panel bag" role="dialog" aria-labelledby="bagH"><div class="pin">
+  <h2 id="bagH">Your bag</h2>
+  <div id="bagBody"></div>
+  <div class="menu" style="margin-top:14px"><button class="btn" id="bagClose">Close</button></div>
+</div></div></div>
 
 <div class="wrap hidden" id="doneWrap"><div class="panel" role="dialog" aria-labelledby="doneH"><div class="pin">
   <h2 id="doneH">Chapter One complete</h2>
@@ -626,13 +660,14 @@ claude-share,claude-people{display:inline-flex}
   <div class="prompt hidden" id="prompt"></div>
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
+  <div class="gearhud" id="gearHud"></div>
   <div class="wpn" id="wpn"><div class="wn" id="wpnN">Warden's blade</div><div class="wb"><i id="wpnFill"></i></div><div class="wd"><span id="wpnD"></span><span class="slots" id="wpnSlots"></span></div></div>
   <div class="reticle hidden" id="reticle"></div>
   <div class="nums" id="tags"></div>
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>M</kbd> map <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 
@@ -646,6 +681,9 @@ claude-share,claude-people{display:inline-flex}
   <button class="tb" id="tLock" data-k="lock">Lock</button>
   <button class="tb" id="tUse" data-k="use">Use</button>
   <button class="tb" id="tSwap" data-k="swap">Swap</button>
+  <button class="tb hidden" id="tBlock" data-k="block">Block</button>
+  <button class="tb hidden" id="tPot" data-k="pot">Potion</button>
+  <button class="tb" id="tBag" data-k="bag">Bag</button>
   <button class="tb" id="tMenu" data-k="menu" aria-label="Menu">II</button>
 </div>
 

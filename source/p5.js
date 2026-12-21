@@ -356,8 +356,8 @@ const PA={
   l2:{dur:.6,win:.18,act:.12,trail:[.1,.34]},
   l3:{dur:.8,win:.32,act:.12,trail:[.24,.48]},
   hv:{dur:1.12,win:.56,act:.12,trail:[.46,.72]},
-  roll:{dur:.62,inv:[.04,.42]},drink:{dur:1.05,at:.62},diag:{dur:.72,at:.28},hurt:{dur:.38},rest:{dur:1e9},rev:{dur:1e9},down:{dur:1e9},sit:{dur:1e9},wake:{dur:1.7},hop:{dur:.6},sleep:{dur:1e9},rise:{dur:1.75}};
-const PACT=['idle','l1','l2','l3','hv','roll','drink','diag','hurt','down','rest','rev','dead','sit','wake','hop','sleep','rise'];
+  roll:{dur:.62,inv:[.04,.42]},drink:{dur:1.05,at:.62},quaff:{dur:.8,at:.46},draw:{dur:1e9},drawH:{dur:1e9},loose:{dur:.32},diag:{dur:.72,at:.28},hurt:{dur:.38},rest:{dur:1e9},rev:{dur:1e9},down:{dur:1e9},sit:{dur:1e9},wake:{dur:1.7},hop:{dur:.6},sleep:{dur:1e9},rise:{dur:1.75}};
+const PACT=['idle','l1','l2','l3','hv','roll','drink','diag','hurt','down','rest','rev','dead','sit','wake','hop','sleep','rise','draw','drawH','loose','quaff'];
 /* the body. A capsule rocks on its round base: _rx tips it forward, _rz to the side, _ry twists it, _lift raises it,
    _sq squashes it (negative stretches) and _sy/_dz move it up and forward onto a seat. bodyApply turns these into a
    transform that keeps the base on the ground, so every pose below only has to say how the pill leans. */
@@ -380,7 +380,14 @@ function sitPose(r,seat,k=1,time=0){r._sy=lerp(r._sy,seat-.05,k);r._rx=lerp(r._r
 function posePlayer(r,s,dt,time){
   poseBase(r,s.sp||0,dt,time);sr(r.L.el,-.4,0,0);sr(r.R.el,-.55,0,0);r.L.sh.rotation.z=.24;r.R.sh.rotation.x-=.05;r.R.sh.rotation.z=-.24;
   const a=s.a,T=s.t||0,R=PILL.R,h=r.by-R;
-  if(a==='l1'||a==='l2'||a==='l3'||a==='hv'){
+  // the shield raised: the off arm comes across the chest, the body hunches behind it
+  const bw=r.weapon&&r.weapon.userData.bow;if(bw)r.weapon.rotation.x=0;
+  if(s.blk&&(a==='idle'||a==='hurt'||!a)){sr(r.L.sh,-1.05,-.2,-.5);sr(r.L.el,-1.45,0,0);sr(r.R.sh,-.5,0,-.35);sr(r.R.el,-.9,0,0);r._rx+=.1;r._sq+=.05;sr(r.neck,-.08,0,0)}
+  // the bow: the bow arm straight out in front, the string hand pulled back to the cheek as the draw fills
+  else if(a==='draw'||a==='drawH'||a==='loose'){const k=a==='loose'?Math.max(0,1-T/.12):clamp(T/(a==='drawH'?1.1:.6),0,1),e=easeIO(k);
+    sr(r.L.sh,-1.5,.12,-.12);sr(r.L.el,-.08,0,0);sr(r.R.sh,-1.45+.1*e,-.35*e,.25+.55*e);sr(r.R.el,-.4-1.55*e,0,0);sr(r.chest,0,-.25*e,0);r._ry=-.15*e;r._rx=.04;r._sq=.03*e;if(bw)r.weapon.rotation.x=Math.PI/2*e;// the bow turns upright as it comes up
+    if(a==='loose'){const j=1-clamp(T/.32,0,1);sr(r.R.sh,-1.3,-.2,1.05*j+.2);sr(r.R.el,-.7*j-.3,0,0);r._rx=-.05*j}}
+  else if(a==='l1'||a==='l2'||a==='l3'||a==='hv'){
     // arms and chest carry the cut; the whole capsule leans, twists, hops and squashes into it. bd = [lean, lift, squash, twist]
     let ch,sh,el,bd;
     if(a==='l1'){ch=key(T,[[0,[0,0,0]],[.2,[0,-.75,0]],[.32,[0,.6,0],'o'],[.62,[0,0,0]]]);sh=key(T,[[0,[-.3,0,-.2]],[.2,[-1.3,.3,-1.25]],[.32,[-1.35,-.2,.55],'o'],[.62,[-.4,0,-.2]]]);el=key(T,[[0,[-.6,0,0]],[.2,[-.9,0,0]],[.32,[-.15,0,0],'o'],[.62,[-.5,0,0]]]);
@@ -400,7 +407,7 @@ function posePlayer(r,s,dt,time){
     const k=clamp(T/.55,0,1),tk=Math.sin(Math.PI*k),th=easeIO(k)*TAU,sq=k<.12?.14*(k/.12):k>.86?.14*((1-k)/.14):0;r._free=true;
     r.body.rotation.set(th,0,0);r.body.scale.set(1+sq*.5,1-sq,1+sq*.5);r.body.position.set(0,R+h*Math.abs(Math.cos(th))*(1-sq)+.12*tk,0);
     sr(r.L.sh,-1.5*tk,0,.5);sr(r.R.sh,-1.5*tk,0,-.5);sr(r.L.el,-.7,0,0);sr(r.R.el,-.7,0,0)}
-  else if(a==='drink'){const k=key(T,[[0,[0]],[.3,[1]],[.8,[1]],[1.05,[0]]])[0],g=T>.62&&T<1.02?Math.sin((T-.62)*28)*(1-(T-.62)/.4):0;
+  else if(a==='drink'||a==='quaff'){const T2=a==='quaff'?T*1.31:T,k=key(T2,[[0,[0]],[.3,[1]],[.8,[1]],[1.05,[0]]])[0],g=T2>.62&&T2<1.02?Math.sin((T2-.62)*28)*(1-(T2-.62)/.4):0;
     sr(r.L.sh,-1.9*k,0,-.65*k+.24*(1-k));sr(r.L.el,-1.3*k-.3,0,0);sr(r.neck,-.25*k,0,0);r._rx=-.26*k;r._sq=-.06*k+g*.05;r._rz=g*.06}
   else if(a==='diag'){const k=key(T,[[0,[0]],[.22,[1],'o'],[.5,[1]],[.72,[0]]])[0];sr(r.L.sh,-2.7*k,0,.24+.25*k);sr(r.L.el,-.2,0,0);sr(r.spine,-.12*k,0,0);r._rx=-.16*k;r._sq=-.09*k;r._lift=.06*k}
   else if(a==='hurt'){const k=Math.sin(Math.PI*clamp(T/.38,0,1)),sd=(r.seed|0)%2?1:-1;r._rx=-.4*k;r._rz=.15*k*sd;r._sq=.12*k;r._lift=0;r.L.sh.rotation.z+=.8*k;r.R.sh.rotation.z-=.8*k;r.spine.rotation.x-=.2*k}
@@ -426,7 +433,8 @@ function posePlayer(r,s,dt,time){
     r._lift=.34*j;r._sq=.12*sq-.08*j;r._rx=0;r._rz=0;r._ry=easeIO(u)*TAU;sr(r.L.sh,-.3,0,.3+2.2*j);sr(r.R.sh,-.3,0,-.3-2.2*j);sr(r.L.el,-.2,0,0);sr(r.R.el,-.2,0,0)}
   if(!r._free)bodyApply(r);
   if(r.flame){const f=1+Math.sin(time*23)*.08+Math.sin(time*37)*.05;r.flame.scale.setScalar(f)}
-  if(r.lantern){r.lantern.rotation.x=-(r.L.sh.rotation.x+r.L.el.rotation.x+r.spine.rotation.x+r.chest.rotation.x+(r._free?0:r._rx))*.85;r.lantern.rotation.z=Math.sin(time*3)*.05-(r.L.sh.rotation.z+(r._free?0:r._rz))*.8}
+  if(r.lantern&&r.lantern.parent===r.hips){r.lantern.rotation.x=-(r._free?0:r._rx)*.85+Math.sin(time*4.3)*.06;r.lantern.rotation.z=Math.sin(time*3)*.05-(r._free?0:r._rz)*.8}
+  else if(r.lantern){r.lantern.rotation.x=-(r.L.sh.rotation.x+r.L.el.rotation.x+r.spine.rotation.x+r.chest.rotation.x+(r._free?0:r._rx))*.85;r.lantern.rotation.z=Math.sin(time*3)*.05-(r.L.sh.rotation.z+(r._free?0:r._rz))*.8}
   pillSync(r,dt,time)}
 // villager poses: idle, walk, hammer, stir, sit, read, guard, mentor, counter, elder, play, talk, wave
 function poseNPC(r,n,dt,time){const m=n.mode,b=poseBase(r,n.sp||0,dt,time,m==='play'?1.2:m==='elder'?.75:1),s=r.seed,tk=n.talk||0;n.beat=false;

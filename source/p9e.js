@@ -39,7 +39,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     const near=f=>others.some(([,a])=>Math.hypot(a.x-f.x,a.z-f.z)<NL_NEAR);
     s.nf=FOES.filter(f=>!f.remote&&near(f)).slice(0,48).map(f=>[f.id,FOE_TYPES.indexOf(f.type),rnd1(f.x),rnd1(f.z),rnd1(f.r,2),Math.max(0,Math.round(f.hp/f.max*100)),
       f.atk?(f.atk.shoot?NL_ANIM_SHOOT:f.D.atk.concat(f.D.rage||[]).indexOf(f.atk)):f.act==='hurt'?NL_ANIM_HURT:-1,rnd1(f.actT,2),(f.dead?1:0)|(f.state==='alert'?2:0)|(f.glow>.05?4:0)|(f.ward?8:0)|(f.rage?16:0),Math.round(f.lvl*100)]);
-    s.na=ARROWS.filter(a=>near(a)).slice(0,16).map(a=>[rnd1(a.x),rnd1(a.y),rnd1(a.z),rnd1(a.vx),rnd1(a.vy),rnd1(a.vz)])},
+    s.na=ARROWS.filter(a=>near(a)).concat(SHOTS.filter(a=>!a.stuck&&near(a))).slice(0,24).map(a=>[rnd1(a.x),rnd1(a.y),rnd1(a.z),rnd1(a.vx),rnd1(a.vy),rnd1(a.vz)])},
   // read everyone else's state
   in(peers){if(!this.coop())return;const live=new Set();
     for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0}

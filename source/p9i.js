@@ -118,7 +118,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   clearedSet:new Set(),cleared(k){return this.clearedSet.has(k)},
   // a group belonging to an order was wiped out (on the screen of the Warden who ran it)
   groupCleared(g){this.clearedSet.add(g.id);const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);
-    if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);if(Math.random()<.8){const t=['spear','axe','mace','dagger','cleaver'][Math.floor(Math.random()*5)];NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}}
+    if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);if(Math.random()<.8){const L=['spear','axe','mace','dagger','cleaver','bow','buckler'],t=L[Math.floor(Math.random()*L.length)];NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}if(Math.random()<.6)Gear.dropArrows(4+Math.floor(Math.random()*5),P.x-1,P.z+1)}
     else if(m.k==='aid')this.finish(m,200*lv,`answered the ${m.title.toLowerCase()}`);
     else if(m.k==='spy'&&g.role==='officer'){const t=W.terr[m.t];Ctrl.push(t,25);this.finish(m,400*lv,`ran a spy op at ${t.name} and pushed the front`);showBanner(t.name,'The officer is down. The front moves north.',3600,'#ffd27a')}
     else if(m.k==='defend'&&g.role==='wave2'){const t=W.terr[m.t];this.finish(m,300*lv,`held ${t.name} against G.P.T.`);showBanner(t.name,'Held. G.P.T. falls back.',3600,'#ffd27a')}},

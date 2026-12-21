@@ -31,6 +31,7 @@ source/
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
     p9o  waystones (light, rest, fast travel, waking after a fall) and the compass across the top of the screen
+    p9p  gear: shields (hold C), bows and arrows, potions, the bag (I), anvils and the weapon rack at the camp
   models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
          metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
@@ -62,6 +63,7 @@ firestore.rules
 Playing Stage 0
   Finish the Trial of the Lantern, then walk to the north gate and press E. Works solo or in co-op; in co-op the whole party shares the host's world.
   Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.
+  C (held) raises your shield, I opens the bag, T drinks the chosen potion.
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.
@@ -101,6 +103,23 @@ The burning world and XP (Stage 2)
   G.P.T.'s roads. The Watchtower shows what is burning, what is next and what is lost.
   Remedy is gone: everything you do gives XP, and each level opens a screen to choose what to raise.
   Old saves turn unspent remedy into XP. The Triage Lantern is now for resting, healing and respawning.
+
+Gear: shields, bows, potions, the bag, anvils
+  Shields: shieldbearers and bandits drop kite shields and bucklers; you carry two, one on the arm. Hold C and
+  hits from the front are stopped for stamina (the kite shield stops all of a blow, the buckler three quarters).
+  With no stamina left a blow breaks your guard. Not with the pike or a bow. Shields wear down as they block.
+  Bows: the hunting bow (hunts, bandits) and the Yesman longbow (archers). Hold attack to draw, let go to shoot;
+  heavy attack is a slow, strong shot. Arrows fly at your lock-on target, or where the camera points. Each shot
+  uses an arrow (you carry up to 40); archers, captains and hunts give them, and you pick them up by walking over.
+  Potions: Swiftness (faster), Fury (harder blows), Ironbark (less damage taken) and Fortune (more loot). Rare
+  drops from enemies, never from the Lantern; walk over to pick up, up to 5 of each. T drinks the one chosen in the
+  bag; each lasts a minute.
+  The bag (I, the pause menu or the Bag button): weapons with damage, reach and wear; shields; arrows; potions;
+  flasks. Hold, drop, put a shield on the arm, drink, or choose the potion for T.
+  Anvils stand at every waystone (once it is lit) and at the Warden Camp. Pick a weapon to keep and one to give
+  up: two of the same kind mend it, two different kinds make it a level stronger (+10% damage, up to +5). The
+  Warden's blade can be strengthened but never given up. The weapon rack at the camp holds 20 spares.
+  Picking up a weapon compares it with what you hold; a weapon about to break cracks and warns you.
 
 The territory war, part 1 (Stage 3)
   Every territory has a control bar from G.P.T.'s (0) to the Wardens' (100); in between is contested.

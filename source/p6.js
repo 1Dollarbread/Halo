@@ -225,7 +225,9 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 /* ===================== combat, damage, death ===================== */
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
-function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
+function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
+  // potions and a raised shield first; a blow the shield stops whole does nothing more
+  d=Gear.onHit(d,fx,fz);if(d<=.05)return;if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
 function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();
@@ -240,12 +242,15 @@ const input={keys:{},stick:{x:0,y:0},atk:0,hvy:0,roll:0,diag:0,tonic:0,lock:0,us
 const camS={yaw:0,pitch:.28,dist:6.2};
 function tryAct(a){
   if(['down','dead','rest','sit','wake','sleep','rise'].includes(P.act))return false;
+  if((P.act==='draw'||P.act==='drawH')&&a==='roll'){P.act='idle';P.actT=0}
   if(Dlg.on&&a!=='tonic')return false;
   const cur=PA[P.act];const busy=P.act!=='idle'&&P.act!=='hurt'&&!(cur&&P.actT>=cur.dur);
   const cancelable=(P.act==='l1'||P.act==='l2'||P.act==='l3')&&P.actT>(PA[P.act].win+PA[P.act].act+.08);
   if(busy&&!cancelable){P.buf=a;P.bufT=.35;return false}
   if(P.act==='hurt'&&P.actT<.25){P.buf=a;P.bufT=.3;return false}
   if(P.st<=1&&a!=='tonic'&&a!=='diag')return false;
+  // with a bow in hand, attack draws (heavy attack: a slow, strong shot)
+  if((a==='atk'||a==='hvy')&&Wpn.def().bow)return Gear.draw(a==='hvy');
   if(a==='atk'){let n='l1';if(cancelable||(P.combo&&P.comboT>0)){n=P.combo===1?'l2':P.combo===2?'l3':'l1'}P.combo=n==='l1'?1:n==='l2'?2:0;P.comboT=.9;startAct(n);P.st-=14*Wpn.def().st;Snd.swing(false);return true}
   if(a==='hvy'){startAct('hv');P.st-=32*(raceMod().heavyCost||1)*Wpn.def().st;P.combo=0;setTimeout(()=>Snd.swing(true),420);return true}
   if(a==='roll'){startAct('roll');P.st-=22*(raceMod().rollCost||1);Snd.roll();const mv=moveVec();const ang=mv.l>.2?Math.atan2(mv.x,mv.z):P.r;P.r=ang;P.rollDir=ang;emit(P.x,P.y+.2,P.z,{n:10,c:[.9,.75,.55],sp:1.5,up:.5,life:.7,size:.45,grav:.5});return true}
@@ -257,7 +262,7 @@ function moveVec(){let x=0,z=0;const k=input.keys;if(k.KeyW||k.ArrowUp)z+=1;if(k
   const fx=-Math.sin(camS.yaw),fz=-Math.cos(camS.yaw),rx=Math.cos(camS.yaw),rz=-Math.sin(camS.yaw),n=Math.hypot(x,z);return{x:(fx*z+rx*x)/n*l,z:(fz*z+rz*x)/n*l,l}}
 function playerHits(heavy){const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
   for(const t of targets()){const dx=t.x-P.x,dz=t.z-P.z,d=Math.hypot(dx,dz)||1e-3;if(d-t.rad>range)continue;if(Math.abs(angD(P.r,Math.atan2(dx,dz)))>arc/2&&d>t.rad+.6)continue;n++;
-    const m=raceMod();let dmg=(heavy?S.heavy:S.light)*WD.dmg*(heavy&&WD.heavy?WD.heavy:1)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1);const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
+    const m=raceMod();let dmg=(heavy?S.heavy:S.light)*WD.dmg*(heavy&&WD.heavy?WD.heavy:1)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1)*Gear.mul();const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
     D.hit(dmg,heavy,P.x,P.z,true);if(lk&&lk===D)lockHit=true}
   P.hitSeq++;P.hits.push([P.hitSeq,heavy?1:0]);if(P.hits.length>8)P.hits.shift();
   if(n){G.hitstop=heavy?.1:.05;G.trauma=Math.min(1,G.trauma+(heavy?.3:.14));P.fp=Math.min(S.fp,P.fp+3*n);G.stats.hits++;save.ch1.hits=(save.ch1.hits|0)+1;
@@ -270,7 +275,7 @@ function updatePlayer(dt){
   if(P.act==='down'){P.bleed-=dt;if(P.bleed<=0){P.act='idle';respawnPlayer(true)}P.sp=0;interact(dt);return}
   if(P.act==='dead'){P.sp=0;setPrompt('');return}
   if(P.act==='sit'){P.sp=0;if(moveVec().l>.2||input.atk||input.roll||input.use){input.atk=input.roll=input.use=0;startAct('wake')}P.y=H(P.x,P.z);return}
-  P.stDelay-=dt;const mvl=moveVec().l,sprinting=input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0;
+  P.stDelay-=dt;const mvl=moveVec().l,sprinting=input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0&&!P.blk;
   if(sprinting){P.st-=14*dt;P.stDelay=.5}else if(P.stDelay<=0&&(P.act==='idle'||P.act==='rest'||P.act==='hurt'||P.act==='wake'))P.st=Math.min(S.st,P.st+44*(raceMod().stRegen||1)*dt);
   if(raceMod().regen&&P.hp>0)P.hp=Math.min(S.hp,P.hp+raceMod().regen*dt);
   if(['l1','l2','l3','hv','roll'].includes(P.act))P.stDelay=.6;
@@ -285,12 +290,14 @@ function updatePlayer(dt){
   if(atk&&!P.hitDone&&P.actT>=PA[P.act].win){P.hitDone=true;playerHits(P.act==='hv')}
   if(P.act==='drink'&&!P.actDone&&P.actT>=PA.drink.at){P.actDone=true;P.tonic--;P.hp=Math.min(S.hp,P.hp+S.hp*.6*(raceMod().tonicHeal||1));Snd.heal();emit(P.x,P.y+1.4,P.z,{n:24,c:[3,1.3,.6],sp:1.2,up:2,life:1.2,size:.22,grav:2,spread:.6});Tut.inc('tonic')}
   if(P.act==='diag'&&!P.actDone&&P.actT>=PA.diag.at){P.actDone=true;Snd.diag();diagPulse.t=0;diagPulse.x=P.x;diagPulse.z=P.z;emit(P.x,P.y+2.2,P.z,{n:40,c:[3.2,1.5,.7],sp:7,up:.4,life:.8,size:.28,grav:0});diagnoseAt(P.x,P.z);P.diagSeq=(P.diagSeq||0)+1}
-  // movement
+  // movement (the shield goes up or down first)
+  Gear.tick(dt);
   const mv=moveVec();let tx=0,tz=0,face=null;const lock=P.lock&&validLock();
-  if(P.act==='idle'||(P.act==='hurt'&&P.actT>.25)){const spd=(lock&&!sprinting?3.4:sprinting?6.8:4.3)*(raceMod().speed||1)*(1-ST.drowsy/250);tx=mv.x*spd;tz=mv.z*spd;if(lock)face=Math.atan2(lock.x-P.x,lock.z-P.z);else if(mv.l>.1)face=Math.atan2(mv.x,mv.z)}
+  if(P.act==='idle'||(P.act==='hurt'&&P.actT>.25)){const spd=(lock&&!sprinting?3.4:sprinting?6.8:4.3)*(raceMod().speed||1)*(1-ST.drowsy/250)*Gear.speed();tx=mv.x*spd;tz=mv.z*spd;if(lock)face=Math.atan2(lock.x-P.x,lock.z-P.z);else if(P.blk)face=camS.yaw+Math.PI;else if(mv.l>.1)face=Math.atan2(mv.x,mv.z)}
   else if(P.act==='roll'){const k=P.actT<.5?6.4:2;tx=Math.sin(P.rollDir)*k;tz=Math.cos(P.rollDir)*k}
   else if(atk){const w=PA[P.act].win;if(P.actT<w*.6){const f=lock?Math.atan2(lock.x-P.x,lock.z-P.z):mv.l>.2?Math.atan2(mv.x,mv.z):null;if(f!=null)P.r=dampAng(P.r,f,14,dt)}if(P.actT>w-.1&&P.actT<w+.08){const k=P.act==='hv'?3.2:2.4;tx=Math.sin(P.r)*k;tz=Math.cos(P.r)*k}}
-  else if(P.act==='drink'||P.act==='diag'){tx=mv.x*1.4;tz=mv.z*1.4}
+  else if(P.act==='draw'||P.act==='drawH'||P.act==='loose'){tx=mv.x*1.7;tz=mv.z*1.7;face=Gear.aimYaw()}
+  else if(P.act==='drink'||P.act==='diag'||P.act==='quaff'){tx=mv.x*1.4;tz=mv.z*1.4}
   const acc=P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
   if(face!=null)P.r=dampAng(P.r,face,lock?12:11,dt);
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.sp=Math.hypot(P.vx,P.vz)/4.3;
