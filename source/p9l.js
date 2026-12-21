@@ -10,7 +10,7 @@
      Praise: smaller squads with no drummers.  Ash: every village not yet burning burns 6 hours later.
      Hunger: the felling of the woods stops.   Certainty: counterattacks come weaker and cost less ground.
    Each also pushes its stronghold's land 50 toward the Wardens and leaves a weapon no one else carries.
-   Deep in the north (past roughly half way to the spire) the Yesmen bring brutes and pale knights, and gaunt hounds
+   Deep in the north (past roughly half way to the spire) the Yesmen bring minotaurs and crow knights, and gaunt hounds
    run where wolves did. */
 Object.assign(WPN,{
   chorus:{n:'Chorus blade',dmg:1.45,reach:.3,arc:1.2,st:1.1,dur:160,unique:true},
@@ -52,9 +52,9 @@ Object.assign(FOE_DEF,{
     ranged:{min:8,max:18,cd:3.4,dmg:20,speed:30},atk:[{a:'l3',r:4.2,dmg:26,arc:.8},{a:'l1',r:3,dmg:20,arc:1.4}],rage:[{a:'hv',r:5,dmg:30,aoe:true}],
     // the ward: up for 7 seconds, down for 6; only a heavy blow gets through it (and breaks it)
     special(f,dt){f.wT=(f.wT==null?3:f.wT)-dt;if(f.wT<=0){f.ward=!f.ward;f.wT=f.ward?7:(f.rage?4:6);if(f.ward){ringFx(f.x,f.z,3,[2.2,2.2,2.6]);if(Math.hypot(P.x-f.x,P.z-f.z)<30)callout('His ward rises. Only a heavy blow will break it.')}}}}),
-  yes_brute:{n:'Yesman brute',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
+  yes_brute:{n:'Minotaur',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
     atk:[{a:'hv',r:3.5,dmg:30,arc:1.3},{a:'hv',r:4.2,dmg:24,aoe:true}],xp:55},
-  pale_knight:{n:'Pale knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
+  pale_knight:{n:'Crow knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
     atk:[{a:'l3',r:3.8,dmg:22,arc:.8,bleed:3},{a:'l1',r:2.6,dmg:16,arc:1.3}],xp:45},
   gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'gaunt',drop:0,poise:40,aggro:22,
     atk:[{a:'bite',r:2.7,dmg:18,arc:1.3,bleed:3,wind:.4,dur:.85}],xp:30}});

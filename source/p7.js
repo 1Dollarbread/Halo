@@ -153,12 +153,13 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
 
 /* ===================== menus ===================== */
 function show(id,on){$(id).classList.toggle('hidden',!on)}
-function togglePause(){if(G.mode!=='play')return;const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
+function togglePause(){if(G.mode!=='play')return;if(G.lvlOpen&&$('pauseWrap').classList.contains('hidden'))return; // the level-up choice comes first: no pause menu on top of it
+  const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
 $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
-$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=true};
+$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=Tower.on};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
 $('lanClose').onclick=()=>closeLantern();$('lanGrow').onclick=()=>{closeLantern();openLevelUp()};
 $('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};

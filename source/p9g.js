@@ -97,7 +97,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     const siteNames=this.siteNames||(this.siteNames=new Set(W.sites.map(s=>s.name)));
     if(z>=1.4)for(const t of W.terr){if(siteNames.has(t.name))continue;if(!vis(t.x,t.z,0))continue;const[sx,sy]=this.toS(t.x,t.z);g.save();label(t.name.toUpperCase().split('').join('\u200a'),sx,sy+8*d,10,'italic','rgba(70,52,32,.62)');g.restore()}
     // orders
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),c=(TW_KIND[m.k]||['#333'])[0],tr=Missions.track===m.id;
+    for(const{m,x:sx,y:sy}of this.pins()){const c=(TW_KIND[m.k]||['#333'])[0],tr=Missions.track===m.id;
       if(m.k==='battle'){const[ex,ey]=this.toS(m.ex,m.ez);g.strokeStyle='rgba(176,138,46,.85)';g.lineWidth=2.5*d;g.setLineDash([6*d,4*d]);g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([])}
       g.fillStyle=c;g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,(tr?8:6.5)*d,0,TAU);g.fill();g.stroke();g.beginPath();g.moveTo(sx-3*d,sy-5*d);g.lineTo(sx,sy);g.lineTo(sx+3*d,sy-5*d);g.fill();
       if(tr){g.strokeStyle=c;g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,13*d+Math.sin(performance.now()/250)*2*d,0,TAU);g.stroke()}}
@@ -126,33 +126,38 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     g.fillStyle='rgba(246,238,216,.85)';g.fillRect(x-6*d,y-16*d,px+40*d,24*d);g.strokeStyle='#3b2c1c';g.lineWidth=2*d;g.beginPath();g.moveTo(x,y);g.lineTo(x+px,y);g.moveTo(x,y-5*d);g.lineTo(x,y+3*d);g.moveTo(x+px,y-5*d);g.lineTo(x+px,y+3*d);g.stroke();
     g.fillStyle='#3b2c1c';g.font=`${11*d}px Georgia`;g.textAlign='left';g.fillText(len>=1000?(len/1000)+' km':len+' m',x+px+5*d,y+4*d)},
   // ----- reading the map: what is under the pointer -----
+  // where each order's pin stands on screen; orders at the same place fan out side by side so each can be tapped
+  pins(){const d=this.dpr||1,out=[],seen=[];for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,wx=sp?m.sx:m.x,wz=sp?m.sz:m.z;
+      const n=seen.filter(q=>Math.hypot(q[0]-wx,q[1]-wz)<25).length;seen.push([wx,wz]);const[x,y]=this.toS(wx,wz);out.push({m,x:x+(n?(n%2?1:-1)*Math.ceil(n/2)*17*d:0),y})}return out},
   under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[x,y]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),dd=Math.hypot(x-sx,y-sy+10*d);if(dd<bd){bd=dd;best={m}}}
+    for(const p of this.pins()){const dd=Math.hypot(p.x-sx,p.y-10*d-sy);if(dd<bd){bd=dd;best={m:p.m}}}
     if(best)return best;const[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1)return null;return{t:W.terrAt(x,z)}},
   describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
     if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
     if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Burning: ${Math.ceil(Burn.left(s)*60)} minutes left to save it`,ash:Endgame.won()?'Burned. It can be raised again.':'Burned to the ground',saved:'Saved from the flames',threatened:`Scouts circling: fire in ${fmtClock((Burn.when(s)-Burn.hours())*3600)}`,rebuilt:'Raised again'}[st]||'A village'}
       else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here';else if(s.k==='waystone')line='A Waystone';
-      return`<b>${esc(s.name)}</b><br>${line} \u00b7 ${own(t)}`}
+      return`<b>${esc(s.name)}</b><br>${line?line+' \u00b7 ':''}${own(t)}`}
     return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
   showTip(sx,sy,u){const el=$('twTip');if(!u){this.hideTip();return}const k=$('towerMap').width/($('towerMap').getBoundingClientRect().width||1);el.innerHTML=this.describe(u);el.style.left=(sx/k+14)+'px';el.style.top=(sy/k+10)+'px';el.classList.remove('hidden')},
   hideTip(){const el=$('twTip');if(el)el.classList.add('hidden')},
   // a tap on the map: show what is there, and track it if it is an order
-  pick(sx,sy){if(!this.base)return null;const u=this.under(sx,sy);this.showTip(sx,sy,u);if(u&&u.m){Missions.track=u.m.id;Missions.manual=true;Missions.hud();this.side()}return u},
+  pick(sx,sy){if(!this.base)return null;const u=this.under(sx,sy);this.showTip(sx,sy,u);if(u&&u.m){Missions.track=u.m.id;Missions.off=false;Missions.manual=true;Missions.hud();this.side()}return u},
   // ----- the side panel: Orders and Party -----
   side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),el=$('towerSide');let h=`<div class="tw-tabs"><button data-tab="orders" class="${this.tab==='orders'?'on':''}">Orders</button><button data-tab="party" class="${this.tab==='party'?'on':''}">Party</button></div>`;
+    // visiting a friend's war: the offer to join stays in view, whichever tab is open
+    if(vis)h+=`<div class="tw-visit"><span>You are a guest in <b>${esc(c.name)}</b>.</span><button class="btn pri" id="twJoin">Join this party</button></div>`;
     const left=CLOCK_MAX-c.clock,won=c.won!=null;
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
     if(this.tab==='orders'){const L=Missions.list();if(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
         h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
       const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
-    else{if(vis)h+=`<p class="note">You are fighting in <b>${esc(c.name)}</b>'s war.</p><button class="btn pri" id="twJoin">Join this party</button>`;
+    else{
       h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');
       h+=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last).map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?'here':online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('');
       const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')}
     if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.tab=b.dataset.tab;this.side()});
-      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.manual=true;Missions.hud();this.side();this.draw()});
+      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.off=!Missions.track;Missions.manual=true;Missions.hud();this.side();this.draw()});
       const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}}},
   tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0)this.draw();if(this.t%30===0)this.side()}};
 // join pixel-edge segments that continue each other into longer lines (far fewer to draw)
@@ -160,10 +165,18 @@ function joinSegs(S){const out=[];S.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const bySt
   for(const s of S){if(used.has(s))continue;used.add(s);let cur=[...s];for(;;){const n=byStart.get(cur[2]+','+cur[3]);if(!n||used.has(n))break;const sameDir=(n[2]-n[0])*(cur[3]-cur[1])===(n[3]-n[1])*(cur[2]-cur[0]);if(!sameDir)break;used.add(n);cur[2]=n[2];cur[3]=n[3]}out.push(cur)}return out}
 // pointer and wheel control of the map, and the hover tooltip
 (function(){const cv=$('towerMap');let moved=0;const px=e=>{const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1);return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);Tower.drag={x:e.clientX,y:e.clientY};moved=0});
-  cv.addEventListener('pointermove',e=>{const d=Tower.drag;if(!d){if(e.pointerType==='mouse'&&Tower.base){const[sx,sy]=px(e);Tower.showTip(sx,sy,Tower.under(sx,sy))}return}
+  // one finger (or the mouse) drags; two fingers pinch to zoom around their midpoint; a tap or click picks
+  const pts=new Map();let pinch=null;const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
+  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){/* a pointer already gone */}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){Tower.drag={x:e.clientX,y:e.clientY};moved=0;pinch=null}
+    else if(pts.size===2){const m=mid(),[sx,sy]=px({clientX:m.x,clientY:m.y});pinch={d:m.d,zoom:Tower.zoom,w:Tower.toW(sx,sy)};Tower.drag=null;moved=99;Tower.hideTip()}});
+  cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size>=2){const m=mid(),[sx,sy]=px({clientX:m.x,clientY:m.y});Tower.zoom=pinch.zoom*m.d/pinch.d;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=pinch.w[0]-nx;Tower.cz+=pinch.w[1]-nz;Tower.clampView();Tower.draw();return}
+    const d=Tower.drag;if(!d){if(e.pointerType==='mouse'&&Tower.base){const[sx,sy]=px(e);Tower.showTip(sx,sy,Tower.under(sx,sy))}return}
     const k=cv.width/(cv.getBoundingClientRect().width||1),m=Tower.mpp();Tower.cx-=(e.clientX-d.x)*k*m;Tower.cz-=(e.clientY-d.y)*k*m;moved+=Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;Tower.hideTip();Tower.clampView();Tower.draw()});
-  cv.addEventListener('pointerup',e=>{if(Tower.drag&&moved<6){const[sx,sy]=px(e);Tower.pick(sx,sy)}Tower.drag=null});
+  const lift=(e,tap)=>{pts.delete(e.pointerId);if(tap&&Tower.drag&&moved<6&&!pinch){const[sx,sy]=px(e);Tower.pick(sx,sy)}
+    if(pts.size===1){const p=[...pts.values()][0];pinch=null;Tower.drag={x:p.x,y:p.y}}else if(!pts.size){Tower.drag=null;pinch=null}};
+  cv.addEventListener('pointerup',e=>lift(e,true));cv.addEventListener('pointercancel',e=>lift(e,false));
   cv.addEventListener('pointerleave',()=>Tower.hideTip());
   cv.addEventListener('wheel',e=>{e.preventDefault();const[sx,sy]=px(e),[wx,wz]=Tower.toW(sx,sy);Tower.zoom*=e.deltaY<0?1.2:1/1.2;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=wx-nx;Tower.cz+=wz-nz;Tower.hideTip();Tower.draw()},{passive:false});
   $('twIn').onclick=()=>{Tower.zoom*=1.5;Tower.draw()};$('twOut').onclick=()=>{Tower.zoom/=1.5;Tower.draw()};

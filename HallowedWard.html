@@ -57,6 +57,7 @@
 .tw-card:hover{border-color:#c9a45c}.tw-card.on{border-color:#ffd27a;background:rgba(255,210,122,.1)}.tw-card i{flex:0 0 12px;height:12px;border-radius:50%;margin-top:4px;border:1.5px solid #f6eed8}
 .tw-card b{display:block;font-size:15px;color:#f3e6c8}.tw-card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.tw-card>div{flex:1;min-width:0}.tw-card span{flex:none;margin-left:4px;font:600 12px Cinzel,serif;color:#c9a45c;white-space:nowrap}
 .tw-warn{color:#ff9a6a;font-size:14px}
+.tw-visit{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(201,164,92,.45);background:rgba(201,164,92,.1);font-size:14px}.tw-visit .btn{flex:none;padding:6px 12px}
 @media (max-width:760px),(orientation:portrait){.tw-body{flex-direction:column}.tw-mapbox{max-height:none}.tw-side{flex:none;max-height:none}}
 @media (max-height:520px) and (orientation:landscape){.tw-top h2{font-size:18px}.tw-mapbox{max-height:calc(100vh - 120px);width:auto;aspect-ratio:1/1;height:calc(100vh - 120px)}.tw-legend{display:none}.tw-side{flex-basis:260px;max-height:calc(100vh - 80px)}}
 
@@ -2507,7 +2508,7 @@ const NLGen=(()=>{
   return{make,digest,rng,hash,CHUNK:64}})();
 
 /* ===================== weapons =====================
-   Every weapon wears out with each hit on a living enemy and breaks at zero. Training dummies cost nothing.
+   Every found weapon wears out with each hit on a living enemy and breaks at zero (the Warden's own blade never does). Training dummies cost nothing.
    The Warden carries up to five, swaps with 1-5 or X, and always has bare hands to fall back on. */
 const WPN={
   fists:{n:'Bare hands',dmg:.45,reach:-.7,arc:1,st:.7,dur:0},
@@ -2553,7 +2554,7 @@ const Wpn={
 
 /* ===================== status effects =====================
    Burn: fire damage for a few seconds; a roll puts it out sooner. Bleed: damage over time that stacks.
-   Drowsy: a meter that fills from blight attacks; full, the Warden falls asleep where they stand. */
+   Drowsy: a meter that fills from blight attacks (the mothmen's dust); the fuller it is, the slower the Warden moves (at full, 40% slower). */
 const ST={burn:0,bleed:0,drowsy:0,sleepT:0};
 function applyStatus(k,v){if(P.act==='dead'||P.act==='down')return;
   if(k==='burn'){if(ST.burn<=0)callout('Burning: roll to put it out');ST.burn=Math.max(ST.burn,v)}
@@ -2574,7 +2575,7 @@ function statusHud(){const el=$('sts');if(!el)return;const k=`${ST.burn>0?1:0}${
 /* ===================== enemies =====================
    One AI core drives every enemy. Yesmen fight in squads under a captain: they circle and flank, take turns to
    attack (at most two swing at the Warden at once, so a horde stays fightable), shout for help, and scatter when
-   their captain falls. Wild threats (wolves, boars, sleepwalkers, bandits) roam on their own.
+   their captain falls. Wild threats (wolves, boars, mothmen whose dust makes you drowsy, bandits) roam on their own.
    Attacks are telegraphed by a glowing wind-up and can be rolled through like the quintain's arm. */
 const FOE_DEF={
   yes_blade:{n:'Yesman',hp:62,sp:3.7,rad:.42,look:{top:'#e4dfd2',bot:'#6f6c76',head:'hood'},wpn:'blade',drop:.45,poise:20,aggro:15,
@@ -2593,7 +2594,7 @@ const FOE_DEF={
     atk:[{a:'l1',r:2.6,dmg:13,arc:1.4},{a:'hv',r:3.1,dmg:24,arc:1.2}],xp:40},
   bandit:{n:'Bandit',hp:52,sp:4.2,rad:.42,look:{top:'#6b5a44',bot:'#3e3a33',head:'bandana'},wpn:'dagger',drop:.55,poise:14,aggro:13,
     atk:[{a:'l1',r:2.1,dmg:8,arc:1.4,bleed:2},{a:'l2',r:2.1,dmg:8,arc:1.4}],xp:10},
-  sleeper:{n:'Sleepwalker',hp:38,sp:1.5,rad:.42,look:{top:'#b9b6c2',bot:'#8d8a96',head:'none'},wpn:null,drop:0,poise:8,aggro:9,sleeper:true,
+  sleeper:{n:'Mothman',hp:38,sp:1.5,rad:.42,look:{top:'#b9b6c2',bot:'#8d8a96',head:'none'},wpn:null,drop:0,poise:8,aggro:9,sleeper:true,
     atk:[{a:'l1',r:1.9,dmg:4,arc:1.6,drowsy:34}],xp:6},
   wolf:{n:'Blighted wolf',hp:42,sp:6.4,rad:.5,beast:'wolf',drop:0,poise:10,aggro:17,flee:.22,
     atk:[{a:'bite',r:2,dmg:9,arc:1.3,bleed:2,wind:.32,dur:.75}],xp:8},
@@ -2725,7 +2726,7 @@ class Foe{
     if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
       if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
     NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A);if(A.drain)this.hp=Math.min(this.max,this.hp+this.max*A.drain)}
-  pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;
+  pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;const fx=FOE_FX[this.type];if(fx)fx(this,dt,time);
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
       if(this.act==='hurt')lean=-.35*Math.sin(Math.PI*clamp(this.actT/.42,0,1));
@@ -2741,7 +2742,7 @@ class Foe{
     const show=!this.dead&&(this.hp<this.max||(P.lock&&P.lock.o===this))&&Math.hypot(this.x-P.x,this.z-P.z)<30;
     if(show){_v.set(this.x,this.y+2.35*(this.D.scale||1),this.z).project(camera);if(_v.z<1){this.bar.style.display='block';this.bar.style.left=((_v.x*.5+.5)*innerWidth)+'px';this.bar.style.top=((-_v.y*.5+.5)*innerHeight)+'px';this.bar.firstChild.style.transform=`scaleX(${clamp(this.hp/this.max,0,1)})`}else this.bar.style.display='none'}
     else if(this.bar.style.display!=='none')this.bar.style.display='none'}
-  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
+  dispose(){if(this.gone)return;this.gone=true;if(Array.isArray(this._fx))for(const q of this._fx)scene.remove(q.m);if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
 Foe.n=0;Foe.tok={};
 const NL_SHOT={a:'l1',wind:.75,dur:1.05};
 function arrowGeo(){return Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})]))}
@@ -2777,7 +2778,7 @@ function spawnPack(type,x,z,lvl,n,R){if(type==='wolf'&&lvl>.6)type='gaunt';const
      Praise: smaller squads with no drummers.  Ash: every village not yet burning burns 6 hours later.
      Hunger: the felling of the woods stops.   Certainty: counterattacks come weaker and cost less ground.
    Each also pushes its stronghold's land 50 toward the Wardens and leaves a weapon no one else carries.
-   Deep in the north (past roughly half way to the spire) the Yesmen bring brutes and pale knights, and gaunt hounds
+   Deep in the north (past roughly half way to the spire) the Yesmen bring minotaurs and crow knights, and gaunt hounds
    run where wolves did. */
 Object.assign(WPN,{
   chorus:{n:'Chorus blade',dmg:1.45,reach:.3,arc:1.2,st:1.1,dur:160,unique:true},
@@ -2819,9 +2820,9 @@ Object.assign(FOE_DEF,{
     ranged:{min:8,max:18,cd:3.4,dmg:20,speed:30},atk:[{a:'l3',r:4.2,dmg:26,arc:.8},{a:'l1',r:3,dmg:20,arc:1.4}],rage:[{a:'hv',r:5,dmg:30,aoe:true}],
     // the ward: up for 7 seconds, down for 6; only a heavy blow gets through it (and breaks it)
     special(f,dt){f.wT=(f.wT==null?3:f.wT)-dt;if(f.wT<=0){f.ward=!f.ward;f.wT=f.ward?7:(f.rage?4:6);if(f.ward){ringFx(f.x,f.z,3,[2.2,2.2,2.6]);if(Math.hypot(P.x-f.x,P.z-f.z)<30)callout('His ward rises. Only a heavy blow will break it.')}}}}),
-  yes_brute:{n:'Yesman brute',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
+  yes_brute:{n:'Minotaur',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
     atk:[{a:'hv',r:3.5,dmg:30,arc:1.3},{a:'hv',r:4.2,dmg:24,aoe:true}],xp:55},
-  pale_knight:{n:'Pale knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
+  pale_knight:{n:'Crow knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
     atk:[{a:'l3',r:3.8,dmg:22,arc:.8,bleed:3},{a:'l1',r:2.6,dmg:16,arc:1.3}],xp:45},
   gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'gaunt',drop:0,poise:40,aggro:22,
     atk:[{a:'bite',r:2.7,dmg:18,arc:1.3,bleed:3,wind:.4,dur:.85}],xp:30}});
@@ -3039,7 +3040,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K);if(mp)return mp}
     for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
-    const hm=W.sites.find(s=>s.k==='home');if(hm&&Math.hypot(P.x-hm.x-9,P.z-hm.z+4)<3.4)return{t:`<kbd>${K}</kbd>Climb the Watchtower`,fn:()=>{Tower.open();if(Net.mode==='solo')G.paused=true}};
+    const hm=W.sites.find(s=>s.k==='home');if(hm&&Math.hypot(P.x-hm.x-9,P.z-hm.z+4)<3.4)return{t:`<kbd>${K}</kbd>Climb the Watchtower`,fn:()=>{Tower.open();if(Net.mode==='solo')G.paused=Tower.on}};
     return null},
   pick(it){const full=Wpn.inv().length>=WPN_MAX;if(full){const c=Wpn.cur();if(c){const v=Wpn.inv();v.splice(v.indexOf(c),1);this.dropItem(c.t,c.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8)}}
     Wpn.add(it.t,it.d);scene.remove(it.g);this.items.splice(this.items.indexOf(it),1);Snd.chime();callout(WPN[it.t].n)},
@@ -3478,7 +3479,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     const siteNames=this.siteNames||(this.siteNames=new Set(W.sites.map(s=>s.name)));
     if(z>=1.4)for(const t of W.terr){if(siteNames.has(t.name))continue;if(!vis(t.x,t.z,0))continue;const[sx,sy]=this.toS(t.x,t.z);g.save();label(t.name.toUpperCase().split('').join('\u200a'),sx,sy+8*d,10,'italic','rgba(70,52,32,.62)');g.restore()}
     // orders
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[sx,sy]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),c=(TW_KIND[m.k]||['#333'])[0],tr=Missions.track===m.id;
+    for(const{m,x:sx,y:sy}of this.pins()){const c=(TW_KIND[m.k]||['#333'])[0],tr=Missions.track===m.id;
       if(m.k==='battle'){const[ex,ey]=this.toS(m.ex,m.ez);g.strokeStyle='rgba(176,138,46,.85)';g.lineWidth=2.5*d;g.setLineDash([6*d,4*d]);g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([])}
       g.fillStyle=c;g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,(tr?8:6.5)*d,0,TAU);g.fill();g.stroke();g.beginPath();g.moveTo(sx-3*d,sy-5*d);g.lineTo(sx,sy);g.lineTo(sx+3*d,sy-5*d);g.fill();
       if(tr){g.strokeStyle=c;g.lineWidth=2*d;g.beginPath();g.arc(sx,sy-10*d,13*d+Math.sin(performance.now()/250)*2*d,0,TAU);g.stroke()}}
@@ -3507,33 +3508,38 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     g.fillStyle='rgba(246,238,216,.85)';g.fillRect(x-6*d,y-16*d,px+40*d,24*d);g.strokeStyle='#3b2c1c';g.lineWidth=2*d;g.beginPath();g.moveTo(x,y);g.lineTo(x+px,y);g.moveTo(x,y-5*d);g.lineTo(x,y+3*d);g.moveTo(x+px,y-5*d);g.lineTo(x+px,y+3*d);g.stroke();
     g.fillStyle='#3b2c1c';g.font=`${11*d}px Georgia`;g.textAlign='left';g.fillText(len>=1000?(len/1000)+' km':len+' m',x+px+5*d,y+4*d)},
   // ----- reading the map: what is under the pointer -----
+  // where each order's pin stands on screen; orders at the same place fan out side by side so each can be tapped
+  pins(){const d=this.dpr||1,out=[],seen=[];for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,wx=sp?m.sx:m.x,wz=sp?m.sz:m.z;
+      const n=seen.filter(q=>Math.hypot(q[0]-wx,q[1]-wz)<25).length;seen.push([wx,wz]);const[x,y]=this.toS(wx,wz);out.push({m,x:x+(n?(n%2?1:-1)*Math.ceil(n/2)*17*d:0),y})}return out},
   under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
-    for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,[x,y]=this.toS(sp?m.sx:m.x,sp?m.sz:m.z),dd=Math.hypot(x-sx,y-sy+10*d);if(dd<bd){bd=dd;best={m}}}
+    for(const p of this.pins()){const dd=Math.hypot(p.x-sx,p.y-10*d-sy);if(dd<bd){bd=dd;best={m:p.m}}}
     if(best)return best;const[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1)return null;return{t:W.terrAt(x,z)}},
   describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
     if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
     if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Burning: ${Math.ceil(Burn.left(s)*60)} minutes left to save it`,ash:Endgame.won()?'Burned. It can be raised again.':'Burned to the ground',saved:'Saved from the flames',threatened:`Scouts circling: fire in ${fmtClock((Burn.when(s)-Burn.hours())*3600)}`,rebuilt:'Raised again'}[st]||'A village'}
       else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here';else if(s.k==='waystone')line='A Waystone';
-      return`<b>${esc(s.name)}</b><br>${line} \u00b7 ${own(t)}`}
+      return`<b>${esc(s.name)}</b><br>${line?line+' \u00b7 ':''}${own(t)}`}
     return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
   showTip(sx,sy,u){const el=$('twTip');if(!u){this.hideTip();return}const k=$('towerMap').width/($('towerMap').getBoundingClientRect().width||1);el.innerHTML=this.describe(u);el.style.left=(sx/k+14)+'px';el.style.top=(sy/k+10)+'px';el.classList.remove('hidden')},
   hideTip(){const el=$('twTip');if(el)el.classList.add('hidden')},
   // a tap on the map: show what is there, and track it if it is an order
-  pick(sx,sy){if(!this.base)return null;const u=this.under(sx,sy);this.showTip(sx,sy,u);if(u&&u.m){Missions.track=u.m.id;Missions.manual=true;Missions.hud();this.side()}return u},
+  pick(sx,sy){if(!this.base)return null;const u=this.under(sx,sy);this.showTip(sx,sy,u);if(u&&u.m){Missions.track=u.m.id;Missions.off=false;Missions.manual=true;Missions.hud();this.side()}return u},
   // ----- the side panel: Orders and Party -----
   side(){const c=Party.cur(),r=Party.rec,vis=Party.visiting(),el=$('towerSide');let h=`<div class="tw-tabs"><button data-tab="orders" class="${this.tab==='orders'?'on':''}">Orders</button><button data-tab="party" class="${this.tab==='party'?'on':''}">Party</button></div>`;
+    // visiting a friend's war: the offer to join stays in view, whichever tab is open
+    if(vis)h+=`<div class="tw-visit"><span>You are a guest in <b>${esc(c.name)}</b>.</span><button class="btn pri" id="twJoin">Join this party</button></div>`;
     const left=CLOCK_MAX-c.clock,won=c.won!=null;
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
     if(this.tab==='orders'){const L=Missions.list();if(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
         h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
       const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
-    else{if(vis)h+=`<p class="note">You are fighting in <b>${esc(c.name)}</b>'s war.</p><button class="btn pri" id="twJoin">Join this party</button>`;
+    else{
       h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');
       h+=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last).map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?'here':online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('');
       const lg=(vis?c.log:r.log).slice(-6).reverse();if(lg.length)h+=`<div class="tw-k">Lately</div>`+lg.map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')}
     if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.tab=b.dataset.tab;this.side()});
-      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.manual=true;Missions.hud();this.side();this.draw()});
+      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.off=!Missions.track;Missions.manual=true;Missions.hud();this.side();this.draw()});
       const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}}},
   tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0)this.draw();if(this.t%30===0)this.side()}};
 // join pixel-edge segments that continue each other into longer lines (far fewer to draw)
@@ -3541,10 +3547,18 @@ function joinSegs(S){const out=[];S.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const bySt
   for(const s of S){if(used.has(s))continue;used.add(s);let cur=[...s];for(;;){const n=byStart.get(cur[2]+','+cur[3]);if(!n||used.has(n))break;const sameDir=(n[2]-n[0])*(cur[3]-cur[1])===(n[3]-n[1])*(cur[2]-cur[0]);if(!sameDir)break;used.add(n);cur[2]=n[2];cur[3]=n[3]}out.push(cur)}return out}
 // pointer and wheel control of the map, and the hover tooltip
 (function(){const cv=$('towerMap');let moved=0;const px=e=>{const r=cv.getBoundingClientRect(),k=cv.width/(r.width||1);return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);Tower.drag={x:e.clientX,y:e.clientY};moved=0});
-  cv.addEventListener('pointermove',e=>{const d=Tower.drag;if(!d){if(e.pointerType==='mouse'&&Tower.base){const[sx,sy]=px(e);Tower.showTip(sx,sy,Tower.under(sx,sy))}return}
+  // one finger (or the mouse) drags; two fingers pinch to zoom around their midpoint; a tap or click picks
+  const pts=new Map();let pinch=null;const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
+  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){/* a pointer already gone */}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){Tower.drag={x:e.clientX,y:e.clientY};moved=0;pinch=null}
+    else if(pts.size===2){const m=mid(),[sx,sy]=px({clientX:m.x,clientY:m.y});pinch={d:m.d,zoom:Tower.zoom,w:Tower.toW(sx,sy)};Tower.drag=null;moved=99;Tower.hideTip()}});
+  cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size>=2){const m=mid(),[sx,sy]=px({clientX:m.x,clientY:m.y});Tower.zoom=pinch.zoom*m.d/pinch.d;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=pinch.w[0]-nx;Tower.cz+=pinch.w[1]-nz;Tower.clampView();Tower.draw();return}
+    const d=Tower.drag;if(!d){if(e.pointerType==='mouse'&&Tower.base){const[sx,sy]=px(e);Tower.showTip(sx,sy,Tower.under(sx,sy))}return}
     const k=cv.width/(cv.getBoundingClientRect().width||1),m=Tower.mpp();Tower.cx-=(e.clientX-d.x)*k*m;Tower.cz-=(e.clientY-d.y)*k*m;moved+=Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;Tower.hideTip();Tower.clampView();Tower.draw()});
-  cv.addEventListener('pointerup',e=>{if(Tower.drag&&moved<6){const[sx,sy]=px(e);Tower.pick(sx,sy)}Tower.drag=null});
+  const lift=(e,tap)=>{pts.delete(e.pointerId);if(tap&&Tower.drag&&moved<6&&!pinch){const[sx,sy]=px(e);Tower.pick(sx,sy)}
+    if(pts.size===1){const p=[...pts.values()][0];pinch=null;Tower.drag={x:p.x,y:p.y}}else if(!pts.size){Tower.drag=null;pinch=null}};
+  cv.addEventListener('pointerup',e=>lift(e,true));cv.addEventListener('pointercancel',e=>lift(e,false));
   cv.addEventListener('pointerleave',()=>Tower.hideTip());
   cv.addEventListener('wheel',e=>{e.preventDefault();const[sx,sy]=px(e),[wx,wz]=Tower.toW(sx,sy);Tower.zoom*=e.deltaY<0?1.2:1/1.2;Tower.clampView();const[nx,nz]=Tower.toW(sx,sy);Tower.cx+=wx-nx;Tower.cz+=wz-nz;Tower.hideTip();Tower.draw()},{passive:false});
   $('twIn').onclick=()=>{Tower.zoom*=1.5;Tower.draw()};$('twOut').onclick=()=>{Tower.zoom/=1.5;Tower.draw()};
@@ -3783,12 +3797,12 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // where the tracked order wants you to go next
   target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
   // with nothing chosen (or the chosen order gone), track the nearest sensible order automatically
-  auto(){if(!NLH.on)return;const L=this.list();if(this.track&&L.some(q=>q.id===this.track))return;this.manual=false;let b=null,bd=1e9;
+  auto(){if(!NLH.on)return;const L=this.list();if(this.track&&L.some(q=>q.id===this.track))return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
     for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
   hud(){if(!NLH.on)return;this.auto();const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
     $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
     $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
-    const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order (pick another in the Watchtower, M)'):''}};
+    const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
 
 /* ===================== companions =====================
@@ -4201,7 +4215,7 @@ const artCache={};
 function artBuild(type,bones,root,d){root.updateMatrixWorld(true);const per={},put=(b,g,cat)=>{const P=per[b]||(per[b]={});(P[cat]||(P[cat]=[])).push(g)};
   if(!ART_NOBASE[type]){const pal=HUM_PAL[type]||{},metal=new Set(pal.metal||[]),cols=ART_SLOTS.map(s=>new THREE.Color(pal[s]||({skin:'#b99a84',belt:'#3d2b20'})[s]||'#777777'));
     for(const b in ART.base){if(!bones[b])continue;const at=ART_BASE_AT[b],girth=/^(hips|chest|sh|el|th|kn)/.test(b)?d.w:1,ky=/^th/.test(b)?d.th/.45:/^kn/.test(b)?d.sn/.43:1;
-      for(const e of ART.base[b]){const g=e.g.clone().translate(-at[0],-at[1],-at[2]);g.scale(girth,ky,girth);if(girth!==1||ky!==1)g.computeVertexNormals();
+      for(const e of ART.base[b]){const g=e.g.clone().translate(-at[0],-at[1],-at[2]);g.scale(girth,ky,girth);
         if(e.slot>=0){const c=cols[e.slot],C=g.attributes.color;for(let i=0;i<C.count;i++)C.setXYZ(i,c.r,c.g,c.b)}
         put(b,g,e.slot>=0&&metal.has(ART_SLOTS[e.slot])?'metal':e.cat)}}}
   const T=ART.types[type]||{},inv=new THREE.Matrix4();
@@ -4244,6 +4258,23 @@ function poseHum(r,s,dt,time){posePlayer(r,s,dt,time);const A=r.amp||0,ph=r.phas
   if(r.cape)r.cape.rotation.x=.08+A*.4+Math.sin(time*2.2+r.seed)*.05+(atk?.15:0);
   if(r.ownCrown&&HUM_CROWN_SPIN[r.type])r.ownCrown.rotation.z+=dt*.25}
 const HUM_CROWN_SPIN={herald_praise:1};
+// small signs of life, run every frame on every screen (proxies included): the mothman's wings beat and shed
+// sleep-dust (thicker while he swings), the crow knight bursts into black feathers when he falls, the minotaur's
+// heavy blow throws up dust where it lands
+const FEATHER={};
+const FOE_FX={
+  sleeper(f,dt,time){const g=f.rig;if(g.hum&&g.cape)g.cape.scale.x=f.dead?1:1-.3*Math.abs(Math.sin(time*6+f.id));
+    if(!f.dead&&Math.random()<dt*(f.atk?16:2.5))emit(f.x+(Math.random()-.5)*.9,f.y+1.1+Math.random()*.7,f.z+(Math.random()-.5)*.9,{n:1,c:[1.25,1.2,1],sp:.3,up:.25,grav:-.05,life:1.6,size:.06,spread:.3})},
+  pale_knight(f,dt){if(!f.dead)return;
+    if(!f._fx){f._fx=[];const geo=FEATHER.geo||(FEATHER.geo=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,.09,0, .025,0,0, 0,-.09,0, -.025,0,0],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();return g})()),
+        mat=FEATHER.mat||(FEATHER.mat=new THREE.MeshBasicMaterial({color:0x0c0c10,side:THREE.DoubleSide})),k=f.D.scale||1;
+      for(let i=0;i<22;i++){const m=new THREE.Mesh(geo,mat),a=Math.random()*TAU,sp=1.5+Math.random()*2.5;m.position.set(f.x,f.y+1.6*k,f.z);m.scale.setScalar(k*(1+Math.random()*.6));scene.add(m);
+        f._fx.push({m,vx:Math.sin(a)*sp,vy:2+Math.random()*2.5,vz:Math.cos(a)*sp,s:Math.random()*6})}}
+    // the feathers: thrown out, then drifting down, see-sawing as they fall, gone after three seconds
+    for(const q of f._fx){if(!q.m.parent)continue;q.vy=Math.max(q.vy-6*dt,-.9);q.vx*=1-2*dt;q.vz*=1-2*dt;q.m.position.x+=q.vx*dt+Math.sin(f.deadT*5+q.s)*.012;q.m.position.y=Math.max(f.y+.03,q.m.position.y+q.vy*dt);q.m.position.z+=q.vz*dt;
+      q.m.rotation.set(Math.sin(f.deadT*6+q.s)*.9,q.s+f.deadT,Math.cos(f.deadT*4+q.s)*.6);if(f.deadT>3)scene.remove(q.m)}},
+  yes_brute(f){if(f.atk&&f.atk.a==='hv'){if(!f._stomp&&f.actT>=foeTiming(f.atk).wind){f._stomp=1;const k=(f.D.scale||1)*1.1;
+      emit(f.x+Math.sin(f.r)*k,f.y+.15,f.z+Math.cos(f.r)*k,{n:28,c:[.6,.5,.36],sp:3.2,up:.9,life:.8,size:.17,grav:3,spread:.5})}}else f._stomp=0}};
 
 /* ----- beasts ----- */
 const beastCache={};
@@ -4439,12 +4470,13 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
 
 /* ===================== menus ===================== */
 function show(id,on){$(id).classList.toggle('hidden',!on)}
-function togglePause(){if(G.mode!=='play')return;const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
+function togglePause(){if(G.mode!=='play')return;if(G.lvlOpen&&$('pauseWrap').classList.contains('hidden'))return; // the level-up choice comes first: no pause menu on top of it
+  const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
 $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
-$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=true};
+$('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=Tower.on};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
 $('lanClose').onclick=()=>closeLantern();$('lanGrow').onclick=()=>{closeLantern();openLevelUp()};
 $('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};

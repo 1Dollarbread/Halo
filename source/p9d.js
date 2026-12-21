@@ -1,6 +1,6 @@
 
 /* ===================== weapons =====================
-   Every weapon wears out with each hit on a living enemy and breaks at zero. Training dummies cost nothing.
+   Every found weapon wears out with each hit on a living enemy and breaks at zero (the Warden's own blade never does). Training dummies cost nothing.
    The Warden carries up to five, swaps with 1-5 or X, and always has bare hands to fall back on. */
 const WPN={
   fists:{n:'Bare hands',dmg:.45,reach:-.7,arc:1,st:.7,dur:0},
@@ -46,7 +46,7 @@ const Wpn={
 
 /* ===================== status effects =====================
    Burn: fire damage for a few seconds; a roll puts it out sooner. Bleed: damage over time that stacks.
-   Drowsy: a meter that fills from blight attacks; full, the Warden falls asleep where they stand. */
+   Drowsy: a meter that fills from blight attacks (the mothmen's dust); the fuller it is, the slower the Warden moves (at full, 40% slower). */
 const ST={burn:0,bleed:0,drowsy:0,sleepT:0};
 function applyStatus(k,v){if(P.act==='dead'||P.act==='down')return;
   if(k==='burn'){if(ST.burn<=0)callout('Burning: roll to put it out');ST.burn=Math.max(ST.burn,v)}

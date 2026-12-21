@@ -2,7 +2,7 @@
 /* ===================== enemies =====================
    One AI core drives every enemy. Yesmen fight in squads under a captain: they circle and flank, take turns to
    attack (at most two swing at the Warden at once, so a horde stays fightable), shout for help, and scatter when
-   their captain falls. Wild threats (wolves, boars, sleepwalkers, bandits) roam on their own.
+   their captain falls. Wild threats (wolves, boars, mothmen whose dust makes you drowsy, bandits) roam on their own.
    Attacks are telegraphed by a glowing wind-up and can be rolled through like the quintain's arm. */
 const FOE_DEF={
   yes_blade:{n:'Yesman',hp:62,sp:3.7,rad:.42,look:{top:'#e4dfd2',bot:'#6f6c76',head:'hood'},wpn:'blade',drop:.45,poise:20,aggro:15,
@@ -21,7 +21,7 @@ const FOE_DEF={
     atk:[{a:'l1',r:2.6,dmg:13,arc:1.4},{a:'hv',r:3.1,dmg:24,arc:1.2}],xp:40},
   bandit:{n:'Bandit',hp:52,sp:4.2,rad:.42,look:{top:'#6b5a44',bot:'#3e3a33',head:'bandana'},wpn:'dagger',drop:.55,poise:14,aggro:13,
     atk:[{a:'l1',r:2.1,dmg:8,arc:1.4,bleed:2},{a:'l2',r:2.1,dmg:8,arc:1.4}],xp:10},
-  sleeper:{n:'Sleepwalker',hp:38,sp:1.5,rad:.42,look:{top:'#b9b6c2',bot:'#8d8a96',head:'none'},wpn:null,drop:0,poise:8,aggro:9,sleeper:true,
+  sleeper:{n:'Mothman',hp:38,sp:1.5,rad:.42,look:{top:'#b9b6c2',bot:'#8d8a96',head:'none'},wpn:null,drop:0,poise:8,aggro:9,sleeper:true,
     atk:[{a:'l1',r:1.9,dmg:4,arc:1.6,drowsy:34}],xp:6},
   wolf:{n:'Blighted wolf',hp:42,sp:6.4,rad:.5,beast:'wolf',drop:0,poise:10,aggro:17,flee:.22,
     atk:[{a:'bite',r:2,dmg:9,arc:1.3,bleed:2,wind:.32,dur:.75}],xp:8},
@@ -153,7 +153,7 @@ class Foe{
     if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
       if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
     NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A);if(A.drain)this.hp=Math.min(this.max,this.hp+this.max*A.drain)}
-  pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;
+  pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;const fx=FOE_FX[this.type];if(fx)fx(this,dt,time);
     if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;
       let lean=0,lunge=0;if(this.atk){const k=this.actT/(this.atk.wind||.4);lean=k<1?-.25*k:.3;lunge=k<1?0:.15}
       if(this.act==='hurt')lean=-.35*Math.sin(Math.PI*clamp(this.actT/.42,0,1));
@@ -169,7 +169,7 @@ class Foe{
     const show=!this.dead&&(this.hp<this.max||(P.lock&&P.lock.o===this))&&Math.hypot(this.x-P.x,this.z-P.z)<30;
     if(show){_v.set(this.x,this.y+2.35*(this.D.scale||1),this.z).project(camera);if(_v.z<1){this.bar.style.display='block';this.bar.style.left=((_v.x*.5+.5)*innerWidth)+'px';this.bar.style.top=((-_v.y*.5+.5)*innerHeight)+'px';this.bar.firstChild.style.transform=`scaleX(${clamp(this.hp/this.max,0,1)})`}else this.bar.style.display='none'}
     else if(this.bar.style.display!=='none')this.bar.style.display='none'}
-  dispose(){if(this.gone)return;this.gone=true;if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
+  dispose(){if(this.gone)return;this.gone=true;if(Array.isArray(this._fx))for(const q of this._fx)scene.remove(q.m);if(this.remote)NLNet.proxies.delete(this.owner+':'+this.fid);this.dropToken();if(this.D.beast){this.rig.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose()});scene.remove(this.rig.root)}else disposePill(this.rig);this.bar.remove();const i=FOES.indexOf(this);if(i>=0)FOES.splice(i,1)}}
 Foe.n=0;Foe.tok={};
 const NL_SHOT={a:'l1',wind:.75,dur:1.05};
 function arrowGeo(){return Arrow.geo||(Arrow.geo=mergeGeometries([part(cyl(.012,.012,.7,4),'#6b4b33',{r:[Math.PI/2,0,0]}),part(cone(.03,.1,4),'#8d9094',{p:[0,0,.38],r:[Math.PI/2,0,0]})]))}

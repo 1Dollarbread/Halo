@@ -242,7 +242,7 @@ const artCache={};
 function artBuild(type,bones,root,d){root.updateMatrixWorld(true);const per={},put=(b,g,cat)=>{const P=per[b]||(per[b]={});(P[cat]||(P[cat]=[])).push(g)};
   if(!ART_NOBASE[type]){const pal=HUM_PAL[type]||{},metal=new Set(pal.metal||[]),cols=ART_SLOTS.map(s=>new THREE.Color(pal[s]||({skin:'#b99a84',belt:'#3d2b20'})[s]||'#777777'));
     for(const b in ART.base){if(!bones[b])continue;const at=ART_BASE_AT[b],girth=/^(hips|chest|sh|el|th|kn)/.test(b)?d.w:1,ky=/^th/.test(b)?d.th/.45:/^kn/.test(b)?d.sn/.43:1;
-      for(const e of ART.base[b]){const g=e.g.clone().translate(-at[0],-at[1],-at[2]);g.scale(girth,ky,girth);if(girth!==1||ky!==1)g.computeVertexNormals();
+      for(const e of ART.base[b]){const g=e.g.clone().translate(-at[0],-at[1],-at[2]);g.scale(girth,ky,girth);
         if(e.slot>=0){const c=cols[e.slot],C=g.attributes.color;for(let i=0;i<C.count;i++)C.setXYZ(i,c.r,c.g,c.b)}
         put(b,g,e.slot>=0&&metal.has(ART_SLOTS[e.slot])?'metal':e.cat)}}}
   const T=ART.types[type]||{},inv=new THREE.Matrix4();
@@ -285,6 +285,23 @@ function poseHum(r,s,dt,time){posePlayer(r,s,dt,time);const A=r.amp||0,ph=r.phas
   if(r.cape)r.cape.rotation.x=.08+A*.4+Math.sin(time*2.2+r.seed)*.05+(atk?.15:0);
   if(r.ownCrown&&HUM_CROWN_SPIN[r.type])r.ownCrown.rotation.z+=dt*.25}
 const HUM_CROWN_SPIN={herald_praise:1};
+// small signs of life, run every frame on every screen (proxies included): the mothman's wings beat and shed
+// sleep-dust (thicker while he swings), the crow knight bursts into black feathers when he falls, the minotaur's
+// heavy blow throws up dust where it lands
+const FEATHER={};
+const FOE_FX={
+  sleeper(f,dt,time){const g=f.rig;if(g.hum&&g.cape)g.cape.scale.x=f.dead?1:1-.3*Math.abs(Math.sin(time*6+f.id));
+    if(!f.dead&&Math.random()<dt*(f.atk?16:2.5))emit(f.x+(Math.random()-.5)*.9,f.y+1.1+Math.random()*.7,f.z+(Math.random()-.5)*.9,{n:1,c:[1.25,1.2,1],sp:.3,up:.25,grav:-.05,life:1.6,size:.06,spread:.3})},
+  pale_knight(f,dt){if(!f.dead)return;
+    if(!f._fx){f._fx=[];const geo=FEATHER.geo||(FEATHER.geo=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,.09,0, .025,0,0, 0,-.09,0, -.025,0,0],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();return g})()),
+        mat=FEATHER.mat||(FEATHER.mat=new THREE.MeshBasicMaterial({color:0x0c0c10,side:THREE.DoubleSide})),k=f.D.scale||1;
+      for(let i=0;i<22;i++){const m=new THREE.Mesh(geo,mat),a=Math.random()*TAU,sp=1.5+Math.random()*2.5;m.position.set(f.x,f.y+1.6*k,f.z);m.scale.setScalar(k*(1+Math.random()*.6));scene.add(m);
+        f._fx.push({m,vx:Math.sin(a)*sp,vy:2+Math.random()*2.5,vz:Math.cos(a)*sp,s:Math.random()*6})}}
+    // the feathers: thrown out, then drifting down, see-sawing as they fall, gone after three seconds
+    for(const q of f._fx){if(!q.m.parent)continue;q.vy=Math.max(q.vy-6*dt,-.9);q.vx*=1-2*dt;q.vz*=1-2*dt;q.m.position.x+=q.vx*dt+Math.sin(f.deadT*5+q.s)*.012;q.m.position.y=Math.max(f.y+.03,q.m.position.y+q.vy*dt);q.m.position.z+=q.vz*dt;
+      q.m.rotation.set(Math.sin(f.deadT*6+q.s)*.9,q.s+f.deadT,Math.cos(f.deadT*4+q.s)*.6);if(f.deadT>3)scene.remove(q.m)}},
+  yes_brute(f){if(f.atk&&f.atk.a==='hv'){if(!f._stomp&&f.actT>=foeTiming(f.atk).wind){f._stomp=1;const k=(f.D.scale||1)*1.1;
+      emit(f.x+Math.sin(f.r)*k,f.y+.15,f.z+Math.cos(f.r)*k,{n:28,c:[.6,.5,.36],sp:3.2,up:.9,life:.8,size:.17,grav:3,spread:.5})}}else f._stomp=0}};
 
 /* ----- beasts ----- */
 const beastCache={};

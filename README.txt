@@ -19,7 +19,7 @@ source/
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
-    p9c  enemies: Yesman squads, captains, wolves, boars, sleepwalkers, bandits
+    p9c  enemies: Yesman squads, captains, wolves, boars, mothmen, bandits
     p9b  the Northlands: entering and leaving, streaming the land in 64 m squares, sites, loot
     p9e  the Northlands in co-op: one shared world per session, each Warden runs the enemies nearest them
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
@@ -38,7 +38,7 @@ source/
          art_export.py text (export_all) to write art/all.glb, then shrink it with gltf-transform (dedup, weld,
          simplify ratio 0.5 error 0.01, prune, meshopt high) into models/foes.glb. If it fails to load, the
          hand-built bodies stand in.
-    p9l  the four Heralds (bosses), their unique weapons, and the deep north's brutes, pale knights and gaunt hounds
+    p9l  the four Heralds (bosses), their unique weapons, and the deep north's minotaurs, crow knights and gaunt hounds
     p9m  the end of the war: the Grand Plague Tyrant, the Last Stand, victory, and raising the burned villages
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
@@ -144,7 +144,7 @@ The Heralds and the deep north (Stage 4)
   Certainty), and weakens G.P.T. for the rest of the war:
     Praise: smaller squads, no drummers.   Ash: villages not yet burning get six more hours.
     Hunger: the felling of the woods stops.   Certainty: counterattacks weaker, losses smaller.
-  Past roughly half way to the spire, squads bring Yesman brutes (huge, slow, ground slams) and pale
+  Past roughly half way to the spire, squads bring minotaurs (huge, slow, ground slams) and crow
   knights (shields, long spears), and gaunt hounds hunt where wolves did.
 
 The end of the war (Stage 5)
