@@ -6,6 +6,7 @@
    - in Firebase (only if CFG.FIREBASE is filled in), so the party is shared even when members play on different nights.
    The clock ticks while anyone in the session is in the Northlands and playing; time in Kindlewick or the menus is free.
    With Firebase, each Warden adds the minutes they spent north, but a minute counts once however many were playing. */
+const VILLAGE_TOP=['level','xp','pts','attrs','remedy'],VILLAGES_MAX=12;
 const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.gstatic.com/firebasejs/10.14.1/';
 function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
@@ -103,8 +104,25 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb&&own)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
       tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:a.k==='ord'?{ord:d.ord}:{ca:d.ca})})}catch(e){}},
-  leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
-  joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  leave(){this.tripEnd();const old=this.rec.name;this.keep();this.rec=this.blank(0);this.wear(this.rec.code,this.rec.seed);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
+  joinRec(r,back){const other=!this.rec||String(r.code||'').toUpperCase()!==this.rec.code;if(other)this.keep();this.rec=this.clean(r);this.rec.up=r.up?1:0;if(other)this.wear(this.rec.code,this.rec.seed);
+    this.member();this.note(back?'came back to the party':'joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  // ----- your parties: each keeps its own level, XP and gear; your name, race and clothes are the same in all of them -----
+  villages(){if(!save.villages||typeof save.villages!=='object'||Array.isArray(save.villages))save.villages={};return save.villages},
+  // put away the current party's progress (and a copy of its record, so it can be rejoined even offline)
+  keep(){const r=this.rec;if(!r||!r.code)return;const v=this.villages(),top={},cp=o=>JSON.parse(JSON.stringify(o==null?null:o));for(const k of VILLAGE_TOP)top[k]=cp(save[k]);
+    v[r.code]={name:r.name,t:Date.now(),top,nl:cp(save.nl),rec:cp(r)};for(const k of Object.keys(v).sort((a,b)=>v[b].t-v[a].t).slice(VILLAGES_MAX))delete v[k]},
+  // take up the progress kept for this party, or start fresh in it: level 1, the Warden's blade
+  wear(code,seed){const v=this.villages()[code],d=defSave();this.fresh=!v;for(const k of VILLAGE_TOP)save[k]=v&&v.top&&v.top[k]!=null?v.top[k]:d[k];
+    save.nl=Object.assign(d.nl,v&&v.nl&&typeof v.nl==='object'?v.nl:{});save.nl.seed=seed;delete this.villages()[code];
+    if(NLH.on)Comp.exit();const S=stats();P.hp=Math.min(P.hp,S.hp);P.st=Math.min(P.st,S.st);P.fp=Math.min(P.fp,S.fp);P.tonic=Math.min(P.tonic,maxTonic());
+    Wpn.dress();Wpn.hud(true);Gear.hud(true)},
+  // every party this Warden has been in, the current one first
+  list(){const L=[{code:this.rec.code,name:this.rec.name,lv:save.level,t:Date.now(),now:true}];const v=this.villages();
+    for(const k of Object.keys(v).sort((a,b)=>v[b].t-v[a].t))if(k!==this.rec.code)L.push({code:k,name:v[k].name,lv:(v[k].top&&v[k].top.level)||1,t:v[k].t});return L},
+  // back to a party from the list: its kept record, brought up to date from the party server when there is one
+  async rejoin(code){const v=this.villages()[code];if(!v||!v.rec){if(this.fb)return this.fbJoin(code);throw new Error('That party is no longer on this computer.')}
+    this.tripEnd();this.joinRec(Object.assign({},v.rec,{code}),true);if(this.fb){try{await this.fbOpen()}catch{ /* the kept copy is used until the server answers */ }}return this.rec.name},
   rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
   // ----- "while you were away" -----
   away(){const me=this.pid(),since=this.seenAt;if(!since)return null;const ev=this.rec.log.filter(e=>e.t>since&&!e.id.startsWith(me+'-'));if(!ev.length)return null;return ev.slice(-6)},
@@ -136,4 +154,4 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
     code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
     const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code.');
-    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}));await this.fbMember();this.fbWatch();return this.rec.name}};
+    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}),!!this.villages()[code]);await this.fbMember();this.fbWatch();return this.rec.name}};

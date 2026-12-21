@@ -115,6 +115,10 @@
 @media (max-width:640px){.book2{grid-template-columns:1fr}.bk-side{position:static}.bk-big{width:120px;height:120px}.bk-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 .sv-h{font:700 13px Cinzel,serif;letter-spacing:.06em;color:#e6d7b6;margin-bottom:2px}.sv-row{gap:8px;flex-wrap:wrap;margin-top:8px}
 .sv-ask{margin-top:10px;padding:10px 12px;border:1px solid rgba(201,164,92,.5);background:rgba(201,164,92,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
+.pyv{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.pyv-r{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n a" "s a";align-items:center;gap:0 12px;text-align:left;padding:8px 12px;border:1px solid rgba(201,164,92,.35);border-radius:5px;background:rgba(10,8,5,.35);color:#e6d7b6;cursor:pointer;font:500 15px "Cormorant Garamond",serif}
+.pyv-r b{grid-area:n;font:700 14px Cinzel,serif;color:#f1e3c3}.pyv-r small{grid-area:s;color:#9a8b6c;font-size:13px}.pyv-r span{grid-area:a;font:700 12px Cinzel,serif;color:#c9a45c;letter-spacing:.06em}
+.pyv-r:hover:not(:disabled){border-color:#f1e3c3}.pyv-r.now{cursor:default;border-color:#c9a45c;background:rgba(201,164,92,.08)}.pyv-r.now span{color:#9a8b6c}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -578,6 +582,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="row"><input class="inp" id="pyCodeIn" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="pyJoin">Join</button></div></div></div>
   <p class="note" id="pyMsg"></p>
   <div class="rule"></div>
+  <div class="tw-k">Your parties</div><p class="note" style="margin:0 0 6px">Each party keeps its own level and gear; a party you're new to starts you at level 1 with the Warden's blade. Your name, race and clothes go everywhere with you.</p><div class="pyv" id="pyList"></div>
   <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
   <div class="tw-k">Lately</div><div id="pyLog"></div>
   <div class="rule"></div>
@@ -3419,6 +3424,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
    - in Firebase (only if CFG.FIREBASE is filled in), so the party is shared even when members play on different nights.
    The clock ticks while anyone in the session is in the Northlands and playing; time in Kindlewick or the menus is free.
    With Firebase, each Warden adds the minutes they spent north, but a minute counts once however many were playing. */
+const VILLAGE_TOP=['level','xp','pts','attrs','remedy'],VILLAGES_MAX=12;
 const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.gstatic.com/firebasejs/10.14.1/';
 function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
@@ -3516,8 +3522,25 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb&&own)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
       tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:a.k==='ord'?{ord:d.ord}:{ca:d.ca})})}catch(e){}},
-  leave(){this.tripEnd();const old=this.rec.name;this.rec=this.blank(0);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
-  joinRec(r){this.rec=this.clean(r);this.rec.up=r.up?1:0;this.member();this.note('joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  leave(){this.tripEnd();const old=this.rec.name;this.keep();this.rec=this.blank(0);this.wear(this.rec.code,this.rec.seed);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
+  joinRec(r,back){const other=!this.rec||String(r.code||'').toUpperCase()!==this.rec.code;if(other)this.keep();this.rec=this.clean(r);this.rec.up=r.up?1:0;if(other)this.wear(this.rec.code,this.rec.seed);
+    this.member();this.note(back?'came back to the party':'joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
+  // ----- your parties: each keeps its own level, XP and gear; your name, race and clothes are the same in all of them -----
+  villages(){if(!save.villages||typeof save.villages!=='object'||Array.isArray(save.villages))save.villages={};return save.villages},
+  // put away the current party's progress (and a copy of its record, so it can be rejoined even offline)
+  keep(){const r=this.rec;if(!r||!r.code)return;const v=this.villages(),top={},cp=o=>JSON.parse(JSON.stringify(o==null?null:o));for(const k of VILLAGE_TOP)top[k]=cp(save[k]);
+    v[r.code]={name:r.name,t:Date.now(),top,nl:cp(save.nl),rec:cp(r)};for(const k of Object.keys(v).sort((a,b)=>v[b].t-v[a].t).slice(VILLAGES_MAX))delete v[k]},
+  // take up the progress kept for this party, or start fresh in it: level 1, the Warden's blade
+  wear(code,seed){const v=this.villages()[code],d=defSave();this.fresh=!v;for(const k of VILLAGE_TOP)save[k]=v&&v.top&&v.top[k]!=null?v.top[k]:d[k];
+    save.nl=Object.assign(d.nl,v&&v.nl&&typeof v.nl==='object'?v.nl:{});save.nl.seed=seed;delete this.villages()[code];
+    if(NLH.on)Comp.exit();const S=stats();P.hp=Math.min(P.hp,S.hp);P.st=Math.min(P.st,S.st);P.fp=Math.min(P.fp,S.fp);P.tonic=Math.min(P.tonic,maxTonic());
+    Wpn.dress();Wpn.hud(true);Gear.hud(true)},
+  // every party this Warden has been in, the current one first
+  list(){const L=[{code:this.rec.code,name:this.rec.name,lv:save.level,t:Date.now(),now:true}];const v=this.villages();
+    for(const k of Object.keys(v).sort((a,b)=>v[b].t-v[a].t))if(k!==this.rec.code)L.push({code:k,name:v[k].name,lv:(v[k].top&&v[k].top.level)||1,t:v[k].t});return L},
+  // back to a party from the list: its kept record, brought up to date from the party server when there is one
+  async rejoin(code){const v=this.villages()[code];if(!v||!v.rec){if(this.fb)return this.fbJoin(code);throw new Error('That party is no longer on this computer.')}
+    this.tripEnd();this.joinRec(Object.assign({},v.rec,{code}),true);if(this.fb){try{await this.fbOpen()}catch{ /* the kept copy is used until the server answers */ }}return this.rec.name},
   rename(n){n=String(n||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32);if(!n)return;this.rec.name=n;this.store();if(this.fb)this.fbSet({name:n})},
   // ----- "while you were away" -----
   away(){const me=this.pid(),since=this.seenAt;if(!since)return null;const ev=this.rec.log.filter(e=>e.t>since&&!e.id.startsWith(me+'-'));if(!ev.length)return null;return ev.slice(-6)},
@@ -3549,7 +3572,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
     code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
     const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code.');
-    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}));await this.fbMember();this.fbWatch();return this.rec.name}};
+    this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}),!!this.villages()[code]);await this.fbMember();this.fbWatch();return this.rec.name}};
 
 /* ===================== the Watchtower =====================
    The war map, drawn like a hand-inked map on parchment: shaded hills, contour lines, mountains, forests, marsh,
@@ -3719,7 +3742,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.tab=b.dataset.tab;this.side()});
       el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.off=!Missions.track;Missions.manual=true;Missions.hud();this.side();this.draw()});
       const go=$('twGo');if(go)go.onclick=()=>{const s=this.sel;this.sel=null;Ways.go(s)};
-      const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}}},
+      const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.${Party.fresh?" You start here at level 1 with the Warden's blade.":''}`);this.side()}}},
   tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0)this.draw();if(this.t%30===0)this.side()}};
 // join pixel-edge segments that continue each other into longer lines (far fewer to draw)
 function joinSegs(S){const out=[];S.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const byStart=new Map();for(const s of S)byStart.set(s[0]+','+s[1],s);const used=new Set();
@@ -3757,13 +3780,16 @@ const partyUI={
     $('pyMembers').innerHTML=ms.map(([k,m])=>`<div><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small style="margin-left:auto">${k===Party.pid()?'here now':fmtAgo(m.last)} \u00b7 ${fmtClock(m.north||0)} north</small></div>`).join('');
     $('pyLog').innerHTML=r.log.slice(-6).reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')||'<p class="note">Nothing yet.</p>';
     show('pyEnd',r.won!=null);
-    $('pyLeave').textContent=this.armed?'Really leave? Tap again to found a new party':'Leave and found a new party'}};
+    $('pyList').innerHTML=Party.list().map(p=>`<button class="pyv-r${p.now?' now':''}" data-code="${esc(p.code)}"${p.now?' disabled':''}><b>${esc(p.name)}</b><small>${esc(p.code)} \u00b7 level ${p.lv|0} \u00b7 ${p.now?'playing now':fmtAgo(p.t)}</small><span>${p.now?'Here now':'Rejoin'}</span></button>`).join('');
+    $('pyList').querySelectorAll('[data-code]:not(:disabled)').forEach(b=>b.onclick=async()=>{b.disabled=true;$('pyMsg').textContent='Heading back\u2026';
+      try{const n=await Party.rejoin(b.dataset.code);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`Back in ${n}, at level ${save.level}.`}catch(e){$('pyMsg').textContent=e.message}this.render();updateSaveLine()});
+    $('pyLeave').textContent=this.armed?'Sure? You start it at level 1 (this party stays in your list)':'Found a new party'}};
 $('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();$('pyEnd').onclick=()=>{partyUI.close();endCard()};
 $('pyName').onchange=()=>{Party.rename($('pyName').value);partyUI.render();updateSaveLine()};
 $('pyCopy').onclick=()=>{try{navigator.clipboard.writeText(Party.rec.code);$('pyCopy').textContent='Copied'}catch(e){}};
-$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You left ${old}. A new world waits beyond the gate.`);partyUI.render();updateSaveLine()};
+$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You founded a new party. ${old} stays in your list.`);partyUI.render();updateSaveLine()};
 $('pyJoin').onclick=async()=>{const b=$('pyJoin');b.disabled=true;$('pyMsg').textContent='Looking for the party\u2026';
-  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
+  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}${Party.fresh?': you start here at level 1 with the Warden\'s blade':`, at level ${save.level}`}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
 
 /* "while you were away": shown once when you start playing, if friends did things since you were last here */
 function awayCard(){const ev=Party.away();Party.seenAt=Date.now();if(!ev)return;

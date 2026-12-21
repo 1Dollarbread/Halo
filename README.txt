@@ -67,6 +67,9 @@ Playing Stage 0
   Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.
   C (held) raises your shield, I opens the bag, T drinks the chosen potion.
   B opens the bestiary, ? labels everything on the screen (hover over or tap a piece of the HUD for one line on it).
+  Your parties: Title > Party lists every party you have been in; click one to rejoin it, no code needed. Each party
+  keeps its own level, XP, attributes and gear, and a party you are new to starts you at level 1 with the Warden's
+  blade. Your name, race, clothes and bestiary are the same in all of them.
   Moving to another browser or computer: Settings > Save to a file (your Warden, gear, bestiary and party in one
   file), then on the other one, from the title screen, Settings > Load a save file.
 

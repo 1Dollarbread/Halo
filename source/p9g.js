@@ -167,7 +167,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.tab=b.dataset.tab;this.side()});
       el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{Missions.track=Missions.track===b.dataset.m?null:b.dataset.m;Missions.off=!Missions.track;Missions.manual=true;Missions.hud();this.side();this.draw()});
       const go=$('twGo');if(go)go.onclick=()=>{const s=this.sel;this.sel=null;Ways.go(s)};
-      const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.`);this.side()}}},
+      const j=$('twJoin');if(j)j.onclick=()=>{const name=c.name;Party.joinRec(c);toast(`You joined ${name}.${Party.fresh?" You start here at level 1 with the Warden's blade.":''}`);this.side()}}},
   tick(){if(!this.on)return;this.t=(this.t||0)+1;if(this.t%6===0)this.draw();if(this.t%30===0)this.side()}};
 // join pixel-edge segments that continue each other into longer lines (far fewer to draw)
 function joinSegs(S){const out=[];S.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const byStart=new Map();for(const s of S)byStart.set(s[0]+','+s[1],s);const used=new Set();
@@ -205,13 +205,16 @@ const partyUI={
     $('pyMembers').innerHTML=ms.map(([k,m])=>`<div><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small style="margin-left:auto">${k===Party.pid()?'here now':fmtAgo(m.last)} \u00b7 ${fmtClock(m.north||0)} north</small></div>`).join('');
     $('pyLog').innerHTML=r.log.slice(-6).reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')||'<p class="note">Nothing yet.</p>';
     show('pyEnd',r.won!=null);
-    $('pyLeave').textContent=this.armed?'Really leave? Tap again to found a new party':'Leave and found a new party'}};
+    $('pyList').innerHTML=Party.list().map(p=>`<button class="pyv-r${p.now?' now':''}" data-code="${esc(p.code)}"${p.now?' disabled':''}><b>${esc(p.name)}</b><small>${esc(p.code)} \u00b7 level ${p.lv|0} \u00b7 ${p.now?'playing now':fmtAgo(p.t)}</small><span>${p.now?'Here now':'Rejoin'}</span></button>`).join('');
+    $('pyList').querySelectorAll('[data-code]:not(:disabled)').forEach(b=>b.onclick=async()=>{b.disabled=true;$('pyMsg').textContent='Heading back\u2026';
+      try{const n=await Party.rejoin(b.dataset.code);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`Back in ${n}, at level ${save.level}.`}catch(e){$('pyMsg').textContent=e.message}this.render();updateSaveLine()});
+    $('pyLeave').textContent=this.armed?'Sure? You start it at level 1 (this party stays in your list)':'Found a new party'}};
 $('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();$('pyEnd').onclick=()=>{partyUI.close();endCard()};
 $('pyName').onchange=()=>{Party.rename($('pyName').value);partyUI.render();updateSaveLine()};
 $('pyCopy').onclick=()=>{try{navigator.clipboard.writeText(Party.rec.code);$('pyCopy').textContent='Copied'}catch(e){}};
-$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You left ${old}. A new world waits beyond the gate.`);partyUI.render();updateSaveLine()};
+$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You founded a new party. ${old} stays in your list.`);partyUI.render();updateSaveLine()};
 $('pyJoin').onclick=async()=>{const b=$('pyJoin');b.disabled=true;$('pyMsg').textContent='Looking for the party\u2026';
-  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
+  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}${Party.fresh?': you start here at level 1 with the Warden\'s blade':`, at level ${save.level}`}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
 
 /* "while you were away": shown once when you start playing, if friends did things since you were last here */
 function awayCard(){const ev=Party.away();Party.seenAt=Date.now();if(!ev)return;

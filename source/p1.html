@@ -115,6 +115,10 @@
 @media (max-width:640px){.book2{grid-template-columns:1fr}.bk-side{position:static}.bk-big{width:120px;height:120px}.bk-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 .sv-h{font:700 13px Cinzel,serif;letter-spacing:.06em;color:#e6d7b6;margin-bottom:2px}.sv-row{gap:8px;flex-wrap:wrap;margin-top:8px}
 .sv-ask{margin-top:10px;padding:10px 12px;border:1px solid rgba(201,164,92,.5);background:rgba(201,164,92,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
+.pyv{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.pyv-r{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n a" "s a";align-items:center;gap:0 12px;text-align:left;padding:8px 12px;border:1px solid rgba(201,164,92,.35);border-radius:5px;background:rgba(10,8,5,.35);color:#e6d7b6;cursor:pointer;font:500 15px "Cormorant Garamond",serif}
+.pyv-r b{grid-area:n;font:700 14px Cinzel,serif;color:#f1e3c3}.pyv-r small{grid-area:s;color:#9a8b6c;font-size:13px}.pyv-r span{grid-area:a;font:700 12px Cinzel,serif;color:#c9a45c;letter-spacing:.06em}
+.pyv-r:hover:not(:disabled){border-color:#f1e3c3}.pyv-r.now{cursor:default;border-color:#c9a45c;background:rgba(201,164,92,.08)}.pyv-r.now span{color:#9a8b6c}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -578,6 +582,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="row"><input class="inp" id="pyCodeIn" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="pyJoin">Join</button></div></div></div>
   <p class="note" id="pyMsg"></p>
   <div class="rule"></div>
+  <div class="tw-k">Your parties</div><p class="note" style="margin:0 0 6px">Each party keeps its own level and gear; a party you're new to starts you at level 1 with the Warden's blade. Your name, race and clothes go everywhere with you.</p><div class="pyv" id="pyList"></div>
   <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
   <div class="tw-k">Lately</div><div id="pyLog"></div>
   <div class="rule"></div>
