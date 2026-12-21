@@ -14,7 +14,7 @@ const CFG={
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Optional. Paste your Firebase web app's config here (see README.txt) to share parties online:
-  // FIREBASE:{apiKey:'...',authDomain:'...',projectId:'...',appId:'...'}
+  // FIREBASE:{apiKey:'AIzaSyAvpl3u6pO6YchFKSk2FixphJymRNduUhA',authDomain:'halo-ce420.firebaseapp.com',projectId:'halo-ce420',appId:'halo-ce420.firebasestorage.app'}
   FIREBASE:null
 };
 
