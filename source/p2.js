@@ -11,6 +11,8 @@
    CONFIGURATION: edit these before deploying
    ===================================================================== */
 const CFG={
+  // the version shown in the corner of the title screen and in the pause menu (build.py fills it in from VERSION)
+  VERSION:'__HW_VERSION__',
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // The Firebase web app that shares parties online (see README.txt). These values are public by design; firestore.rules

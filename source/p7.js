@@ -242,6 +242,7 @@ function startGame(kind,wake){
   setTimeout(()=>{if(G.mode==='play')awayCard()},kind==='coop'?4000:900);
   canvas.focus()}
 function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+$('verTag').textContent='v'+CFG.VERSION;$('pauseVer').textContent='Version '+CFG.VERSION;
 function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',NL.canEnter());if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
