@@ -228,8 +228,11 @@ function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
   else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
-function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();showBanner('You collapse',NLH.on?'You wake at the Warden Camp. Your weapons are still with you.':'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
-function respawnPlayer(msg){const S=stats(),sp=NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(msg&&!NLH.on)showArea('Lantern Square',true)}
+function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();
+  // in the north you wake at the nearest lit waystone, or the Warden Camp if that is nearer
+  P.wakeAt=NLH.on?Ways.wake(P.x,P.z):null;const wn=P.wakeAt?Ways.name(P.wakeAt):'the Warden Camp';
+  showBanner('You collapse',NLH.on?`You wake at ${wn}. Your weapons are still with you.`:'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
+function respawnPlayer(msg){const S=stats(),wk=NLH.on&&P.wakeAt,sp=wk?Ways.spot(wk):NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.wakeAt=null;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(NLH.on){NL.stream(true);P.y=H(P.x,P.z);if(wk&&wk.k==='waystone')showArea(wk.name,true)}if(msg&&!NLH.on)showArea('Lantern Square',true)}
 function revivePlayer(){P.act='idle';P.actT=0;P.hp=stats().hp*.45;Snd.heal();toast('Revived')}
 
 /* ===================== player ===================== */

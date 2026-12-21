@@ -30,6 +30,7 @@ source/
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
+    p9o  waystones (light, rest, fast travel, waking after a fall) and the compass across the top of the screen
   models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
          metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
@@ -114,6 +115,12 @@ The territory war, part 1 (Stage 3)
       Each one pushes that territory's bar 25 toward the Wardens.
   Track an order and it shows on the HUD and as a waypoint. With nothing tracked, the nearest sensible order is
   tracked for you (defences and the Last Stand count as closer than they are).
+  Waystones: walk up to one and press E to light it (it stays lit in your save). At a lit waystone, E rests:
+  health, focus, stamina and flasks come back. On the Watchtower map, tap a lit waystone or the Warden Camp
+  and choose Travel here; it works from anywhere, Kindlewick included, unless an enemy is fighting you.
+  Fall in the north and you wake at the nearest lit waystone, or the Warden Camp if that is nearer.
+  The compass across the top of the screen shows where you face, the tracked order (with its distance),
+  the camp, lit waystones, the spire and the other Wardens.
   Counterattacks: G.P.T. marches on the party's front, more often as the clock runs, with a warning
   15 minutes ahead. Beat both waves to hold it; if nobody does, the bar there drops by 40.
   Companions: Brann the hunter waits at the Warden Camp; every village saved from the flames offers
