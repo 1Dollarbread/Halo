@@ -108,7 +108,7 @@ function diagnoseAt(x,z){if(NLH.on){NL.diagnose(x,z);G.stats.diag++;return}let f
    One panel serves both modal conversations (E or click to continue, typewriter text) and
    short ambient barks that fade on their own. */
 const Dlg={on:false,bark:false,npc:null,lines:[],i:0,ch:0,cb:null,barkT:0,far:false,
-  open(npc,lines,cb,far){this.on=true;this.bark=false;this.npc=npc;this.lines=lines;this.i=0;this.ch=0;this.cb=cb||null;this.far=far||false;this.snd=npc&&npc.gpt?'gpt':'talk';const el=$('dlg');el.classList.remove('hidden','bark');el.classList.toggle('gpt',!!(npc&&npc.gpt));document.body.classList.add('dlgon');$('dlgName').textContent=npc?npc.name:'';$('dlgHint').textContent=(isTouch?'Tap Use':'E or click')+' to continue';this.render();Snd[this.snd]()},
+  open(npc,lines,cb,far){this.on=true;this.bark=false;this.free=false;this.t0=performance.now();this.npc=npc;this.lines=lines;this.i=0;this.ch=0;this.cb=cb||null;this.far=far||false;this.snd=npc&&npc.gpt?'gpt':'talk';const el=$('dlg');el.classList.remove('hidden','bark');el.classList.toggle('gpt',!!(npc&&npc.gpt));document.body.classList.add('dlgon');$('dlgName').textContent=npc?npc.name:'';$('dlgHint').textContent=(isTouch?'Tap Use':'E or click')+' to continue';this.render();Snd[this.snd]()},
   render(){$('dlgText').textContent=this.lines[this.i].slice(0,Math.floor(this.ch))},
   advance(){if(!this.on)return;const L=this.lines[this.i];if(this.ch<L.length){this.ch=L.length;this.render();return}this.i++;if(this.i>=this.lines.length){this.close(true);return}this.ch=0;Snd[this.snd]();this.render()},
   close(done){const cb=this.cb;this.on=false;this.cb=null;this.npc=null;$('dlg').classList.add('hidden');document.body.classList.remove('dlgon');if(done&&cb)cb()},

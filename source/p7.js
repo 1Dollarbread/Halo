@@ -139,7 +139,8 @@ canvas.addEventListener('mousedown',e=>{if(G.mode!=='play'||anyPanel())return;Sn
   if(e.button===1){e.preventDefault();input.lock=1}});
 addEventListener('mouseup',e=>{if(e.button===0)input.atkHeld=false;if(e.button===2){input.hvyHeld=false;if(!locked&&!rmb.drag&&rmb.down&&G.mode==='play')input.hvy=1;rmb.down=false}if(e.button===0&&lmbDrag.down){if(!lmbDrag.drag&&G.mode==='play'&&!locked)input.atk=1;lmbDrag.down=false}});
 addEventListener('mousemove',e=>{if(G.mode!=='play'||anyPanel())return;const s=.0026*save.settings.sens,iv=save.settings.inv?-1:1;
-  if(locked){camS.yaw-=e.movementX*s;camS.pitch=clamp(camS.pitch+e.movementY*s*iv,-.45,1.2);G.lastMouse=performance.now()}
+  if(locked){if(Math.abs(e.movementX)>350||Math.abs(e.movementY)>350)return;// Firefox can report one huge jump just after the pointer is captured
+    camS.yaw-=e.movementX*s;camS.pitch=clamp(camS.pitch+e.movementY*s*iv,-.45,1.2);G.lastMouse=performance.now()}
   else if(rmb.down||lmbDrag.down){const o=rmb.down?rmb:lmbDrag;if(Math.hypot(e.clientX-o.x,e.clientY-o.y)>6)o.drag=true;if(o.drag){camS.yaw-=e.movementX*s*1.2;camS.pitch=clamp(camS.pitch+e.movementY*s*iv*1.2,-.45,1.2);G.lastMouse=performance.now()}}});
 addEventListener('wheel',e=>{if(G.mode==='play')camS.dist=clamp(camS.dist+e.deltaY*.004,3.4,10)},{passive:true});
 addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;input.keys[e.code]=true;
@@ -290,7 +291,9 @@ function updateCamera(dt,time){
   if(lock){const want=Math.atan2(P.x-lock.x,P.z-lock.z);camS.yaw=dampAng(camS.yaw,want,5,dt);camS.pitch=damp(camS.pitch,.2,3,dt)}
   else if(performance.now()-(G.lastMouse||0)>1800&&P.sp>.4&&!locked){camS.yaw=dampAng(camS.yaw,P.r+Math.PI,.9,dt)}
   // conversations frame both speakers over the Warden's shoulder, so a wide pill or tall hat never hides the face being spoken to
-  const anch=!!(Dlg.far&&Dlg.far.x!=null),dl=Dlg.on&&Dlg.npc&&(!Dlg.far||anch)&&!lock&&Math.hypot(Dlg.npc.x-P.x,Dlg.npc.z-P.z)<(anch?13:6)?Dlg.npc:null;
+  // ...but only until the Warden walks off or turns the camera: from then on the camera is theirs until the talk ends
+  if(Dlg.on&&!Dlg.free&&(P.sp>.6||(G.lastMouse||0)>(Dlg.t0||0)+80))Dlg.free=true;
+  const anch=!!(Dlg.far&&Dlg.far.x!=null),dl=Dlg.on&&!Dlg.free&&Dlg.npc&&(!Dlg.far||anch)&&!lock&&Math.hypot(Dlg.npc.x-P.x,Dlg.npc.z-P.z)<(anch?13:6)?Dlg.npc:null;
   if(dl){const ang=Math.atan2(dl.x-P.x,dl.z-P.z);
     // pick the side once per conversation, preferring the one that keeps the low sun behind the camera
     if(G.dlgNpc!==dl){G.dlgNpc=dl;const glare=y=>-(Math.sin(y)*SUN.x+Math.cos(y)*SUN.z);G.dlgSide=glare(ang+2.3)<=glare(ang-2.3)?1:-1}
