@@ -106,7 +106,8 @@ The territory war, part 1 (Stage 3)
   The bars live in the party record, so the front is the same for everyone, and everything that asks
   who holds a place (enemies, burning, the map, banners) follows it. Land the party takes back before
   its village burns out stays standing.
-  The Watchtower's Orders list (new every 2 hours of clock, the same for the whole party):
+  The Watchtower's Orders list (new orders come in every few minutes of play and stay until done, the same
+  for the whole party; the nearest are listed first):
     Hunt: bring down wolves, a great boar or bandits. XP and a weapon.
     Distress call: drive raiders off a village.
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.

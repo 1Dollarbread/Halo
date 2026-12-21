@@ -5,10 +5,11 @@
    stamped with the clock time it happened so two Wardens' copies always agree on the latest. Full bar = the party's
    land, empty = G.P.T.'s, anything between is contested. Every system that asks who owns a place (spawns, burning,
    the map, banners) reads it live, so the front moves everywhere at once.
-   Orders: hunts, distress calls and spy ops, refreshed every 2 hours of clock, the same for the whole party.
+   Orders: hunts, distress calls and spy ops come in over time on the party clock and stay until done, the same for
+   the whole party (big battles still change with each 2-hour block of the clock).
    Counterattacks: G.P.T. marches on a piece of the party's front, more often as the clock runs. Beat the attack in
    time and the land holds; if nobody does, the bar drops by 40. */
-const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN=.5;
+const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN=.5,ORD_FIRST=6,ORD_CAP=15;
 const Ctrl={
   // who holds a territory right now
   value(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[0]:CTRL_START[t.gen]},
@@ -33,28 +34,51 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   phase(id){return((Party.cur().prog||{})[id])|0},
   // a free spot near (x,z): on dry land and clear of buildings
   spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
-  // the orders on the board right now: worked out from the seed, the clock's 2-hour block and the front, so every
-  // Warden in the party sees the same list
-  list(){const W=NL.W;if(!W)return[];const E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(Party.cur().done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(Party.cur().reb||[]).length+':'+(Party.cur().won!=null)+':'+JSON.stringify(Party.cur().prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length;if(this.cacheKey===key)return this.cache;
-    const R=NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)),out=[],lvl=z=>W.north(z),pick=a=>a.length?a[Math.floor(R()*a.length)]:null,won=Endgame.won();
-    const home=W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140);
-    for(let i=0;i<2;i++){const t=pick(home);if(!t)break;const s=this.spot(W,t.x,t.z,R,90),beast=R()<.6?'wolf':R()<.6?'boar':'bandit';
-      out.push({id:`hunt-${E}-${t.id}-${i}`,k:'hunt',t:t.id,beast,n:beast==='boar'?1:3+Math.floor(R()*2),x:s.x,z:s.z,lvl:lvl(s.z)+(beast==='boar'?.4:.1),
-        title:beast==='wolf'?`Wolves at ${t.name}`:beast==='boar'?`A great boar near ${t.name}`:`Bandits on the road at ${t.name}`,who:'1 Warden'})}
-    if(won){// after the war: hunts, and the villages to raise again
-      for(const r of Endgame.ruins())if(r.done<r.n)out.push({id:'reb-'+r.s.id,k:'rebuild',x:r.s.x,z:r.s.z,title:`Raise ${r.s.name} again (${r.done} of ${r.n} houses)`,who:'Anyone'});
-      this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))}
-    {const sp=W.spire;out.push(Endgame.lastStand()?{id:'laststand-'+Endgame.lsTry(),k:'stand',x:Endgame.camp().x,z:Endgame.camp().z-30,title:`The Last Stand (wave ${Math.min(LS_WAVES,Endgame.lsWave())+1})`,who:'Every Warden'}
-      :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'})}
-    const vill=W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s)));
-    for(let i=0;i<2&&vill.length;i++){const s=vill.splice(Math.floor(R()*vill.length),1)[0],p=this.spot(W,s.x+18,s.z+18,R,14);
-      out.push({id:`aid-${E}-${s.id}`,k:'aid',site:s.id,x:p.x,z:p.z,lvl:lvl(s.z)+.1,title:`Distress call from ${s.name}`,who:'1 or 2 Wardens'})}
-    const fr=Ctrl.enemyFront(W);for(let i=0;i<2&&fr.length;i++){const t=fr.splice(Math.floor(R()*fr.length),1)[0];
-      const camp=W.sites.find(s=>W.terrAt(s.x,s.z)===t&&['camp','watchpost','depot','ruin'].includes(s.k)),a=camp?{x:camp.x+1.6,z:camp.z+.4}:this.spot(W,t.x,t.z,R,70),b=this.spot(W,t.x,t.z,R,110);
-      out.push({id:`spy-${E}-${t.id}`,k:'spy',t:t.id,x:a.x,z:a.z,sx:b.x,sz:b.z,lvl:lvl(t.z)+.2,title:`Spy op: ${t.name}`,who:'2 to 4 (companions fill seats)'})}
-    const bo=Battle.order(W,E,R);if(bo)out.push(bo);
-    const ca=this.attack();if(ca)out.unshift(ca);
+  // the orders on the board right now. Hunts, distress calls and spy ops arrive one at a time on the party clock and
+  // stay until they are done; each one's kind and place is fixed in the party's record when it arrives (ord), and the
+  // rest is worked out from the seed, so every Warden in the party sees the same board. The special orders (the
+  // spire or the Last Stand, big battles, counterattacks and, after the war, rebuilding) come on top.
+  list(){const W=NL.W;if(!W)return[];const c=Party.cur(),E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(c.done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(c.reb||[]).length+':'+(c.won!=null)+':'+JSON.stringify(c.prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length+':'+Object.keys(c.ord||{}).length;if(this.cacheKey===key)return this.cache;
+    const out=[],won=Endgame.won();
+    if(won){// after the war: the villages to raise again (and any hunts still open)
+      for(const r of Endgame.ruins())if(r.done<r.n)out.push({id:'reb-'+r.s.id,k:'rebuild',x:r.s.x,z:r.s.z,title:`Raise ${r.s.name} again (${r.done} of ${r.n} houses)`,who:'Anyone'})}
+    else{const sp=W.spire;out.push(Endgame.lastStand()?{id:'laststand-'+Endgame.lsTry(),k:'stand',x:Endgame.camp().x,z:Endgame.camp().z-30,title:`The Last Stand (wave ${Math.min(LS_WAVES,Endgame.lsWave())+1})`,who:'Every Warden'}
+      :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'});
+      const bo=Battle.order(W,E,NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)));if(bo)out.push(bo);
+      const ca=this.attack();if(ca)out.unshift(ca)}
+    for(const m of this.recorded(W))if(!this.done(m.id)&&this.valid(W,m)&&(!won||m.k==='hunt'))out.push(m);
     this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
+  // every order that has arrived, newest first (built once each: where it stands comes from the seed)
+  recorded(W){const c=Party.cur(),o=c.ord||{};if(this._bw!==W.seed){this._bw=W.seed;this.built=new Map()}
+    const L=[];for(const k of Object.keys(o).map(Number).sort((a,b)=>b-a)){const src=String(o[k]);let m=this.built.get(k);if(!m||m._src!==src){m=this.build(W,k,o[k]);if(!m)continue;m._src=src;this.built.set(k,m)}L.push(m)}return L},
+  build(W,i,e){const[kc,tid]=e,R=NLGen.rng(Math.floor(NLGen.hash(i,11,W.seed,505)*4294967296)),lvl=z=>W.north(z),id='o-'+i;
+    if(kc===0){const t=W.terr[tid];if(!t)return null;const s=this.spot(W,t.x,t.z,R,90),beast=R()<.6?'wolf':R()<.6?'boar':'bandit';
+      return{id,ord:i,k:'hunt',t:t.id,beast,n:beast==='boar'?1:3+Math.floor(R()*2),x:s.x,z:s.z,lvl:lvl(s.z)+(beast==='boar'?.4:.1),
+        title:beast==='wolf'?`Wolves at ${t.name}`:beast==='boar'?`A great boar near ${t.name}`:`Bandits on the road at ${t.name}`,who:'1 Warden'}}
+    if(kc===1){const s=W.sites.find(q=>q.id===tid&&q.k==='village');if(!s)return null;const p=this.spot(W,s.x+18,s.z+18,R,14);
+      return{id,ord:i,k:'aid',site:s.id,x:p.x,z:p.z,lvl:lvl(s.z)+.1,title:`Distress call from ${s.name}`,who:'1 or 2 Wardens'}}
+    if(kc===2){const t=W.terr[tid];if(!t)return null;const camp=W.sites.find(s=>W.terrAt(s.x,s.z)===t&&['camp','watchpost','depot','ruin'].includes(s.k)),a=camp?{x:camp.x+1.6,z:camp.z+.4}:this.spot(W,t.x,t.z,R,70),b=this.spot(W,t.x,t.z,R,110);
+      return{id,ord:i,k:'spy',t:t.id,x:a.x,z:a.z,sx:b.x,sz:b.z,lvl:lvl(t.z)+.2,title:`Spy op: ${t.name}`,who:'2 to 4 (companions fill seats)'}}
+    return null},
+  // can this order still be done? (a hunt on land G.P.T. took, a village already burning, a spy op on land we hold: no)
+  valid(W,m){if(m.k==='hunt')return W.terr[m.t].owner!=='gpt';if(m.k==='spy')return W.terr[m.t].owner!=='party';
+    if(m.k==='aid'){const s=W.sites.find(q=>q.id===m.site);return!!s&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))}return true},
+  // the keeper of the clock brings in new orders: the first few at once, then one every few minutes of play while
+  // the board has room; when it is full, the next one comes a little while after a place opens up
+  arrive(W){const c=Party.cur();if(!c.ord)c.ord={};
+    for(const m of this.recorded(W))if(!this.done(m.id)&&!this.valid(W,m))Party.act({k:'done',id:m.id});
+    for(let guard=0;guard<8;guard++){const now=c.clock,keys=Object.keys(c.ord).map(Number),n=keys.length?Math.max(...keys)+1:0;
+      if(this.list().length>=ORD_CAP){this._wait=true;return}
+      if(this._wait){this._wait=false;this._after=now+120+180*NLGen.hash(n,19,W.seed,3)}
+      let due=n<ORD_FIRST?0:(c.ord[n-1]?c.ord[n-1][2]:now)+300+600*NLGen.hash(n,17,W.seed,3);if(this._after!=null)due=Math.max(due,this._after);
+      if(now<due)return;const o=this.choose(W,n);if(!o)return;this._after=null;Party.act({k:'ord',i:n,o:[o[0],o[1],Math.floor(now)]})}},
+  // what the new order is: the first few are two of each kind, after that a weighted draw (only hunts after the war)
+  choose(W,n){const open=this.recorded(W).filter(m=>!this.done(m.id)),has=(k,f)=>open.some(m=>m.k===k&&f(m)),h=NLGen.hash(n,13,W.seed,6),won=Endgame.won();
+    const C=[W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140&&!has('hunt',m=>m.t===t.id)).map(t=>t.id),
+      won?[]:W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))&&!has('aid',m=>m.site===s.id)).map(s=>s.id),
+      won?[]:Ctrl.enemyFront(W).filter(t=>!has('spy',m=>m.t===t.id)).map(t=>t.id)];
+    const first=n<ORD_FIRST?[0,0,1,1,2,2][n]:NLGen.hash(n,23,W.seed,6)<.4?0:NLGen.hash(n,23,W.seed,6)<.7?1:2;
+    for(const k of[first,0,1,2])if(C[k].length)return[k,C[k][Math.floor(h*C[k].length)]];return null},
   // ----- counterattacks: start hours from the clock, quicker as it runs -----
   starts(){if(this._st)return this._st;const L=[];for(let t=3;t<50;t+=Math.max(1.2,4-t*.06))L.push(+t.toFixed(3));return this._st=L},
   // the counterattack happening now (or about to), with its target fixed in the party's record the first time it is seen
@@ -68,19 +92,29 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     // an attack nobody beat in time: the keeper of the clock marks the loss once (its id makes it count once anywhere)
     const h=Burn.hours();if(Net.mode==='solo'||Net.host)this.starts().forEach((s,i)=>{const id='ca-'+i,c=Party.cur();if(h>=s+CA_LEN&&h<s+CA_LEN+3&&!this.done(id)&&(c.ca||{})[i]!=null){const t=W.terr[c.ca[i]];
       Party.act({k:'done',id});if(t.owner==='party'||Ctrl.value(t)>0){Ctrl.push(t,Heralds.dead('certainty')?-25:-40);Party.note(`took back ground at ${t.name}`,{id:'lost-'+i,who:'G.P.T.'});if(G.mode==='play')toast(`G.P.T. took back ground at ${t.name}.`)}}});
-    if(NLH.on)for(const m of L)this.need(m,W);
-    for(const[k,g]of this.spawned)if(g.m.every(f=>f.gone&&!f.dead)){this.spawned.delete(k)}
+    if((Net.mode==='solo'||Net.host)&&Party.on&&!Endgame.won())this.arrive(W);
+    this.news(W);
+    if(NLH.on)for(const m of this.list())this.need(m,W);
+    // an order's enemies that wandered off or were left behind are taken away; when you come back the survivors
+    // return (the ones you killed stay dead), so a half-finished fight can always be finished
+    for(const[k,g]of this.spawned)if(g.m.every(f=>f.dead||f.gone)&&g.m.some(f=>!f.dead)){const alive=g.m.filter(f=>!f.dead);if(alive.length<g.m.length)this.left.set(k,alive.map(f=>({t:f.type,lv:f.lvl,mx:f.max,o:!!f.officer,l:g.lead===f})));this.spawned.delete(k)}
     for(const[k,o]of this.props)if(this.done(o.mid)||this.phase(o.mid)>0||Math.hypot(o.x-P.x,o.z-P.z)>220){scene.remove(o.m);this.props.delete(k)}
     this.hud()},
   // spawn an order's enemies when this Warden is the nearest one to them (as with the land's own enemies)
   near(x,z,r){if(!NLH.on||Math.hypot(P.x-x,P.z-z)>r)return false;const d0=Math.hypot(P.x-x,P.z-z);for(const[id,a]of NLNet.north())if(Math.hypot(a.x-x,a.z-z)<d0-2||(Math.abs(Math.hypot(a.x-x,a.z-z)-d0)<=2&&id<Net.me))return false;return true},
-  need(m,W){const R=W.chunkRng(m.x|0,m.z|0,55),grp=(role,fn)=>{const k=m.id+':'+role;if(this.spawned.has(k)||NLNet.takenBy(k))return;const g=fn();g.mission=m.id;g.role=role;g.id=k;for(const f of g.m)f.group=g;this.spawned.set(k,g)};
-    if(m.k==='hunt'&&this.near(m.x,m.z,140))grp('prey',()=>spawnPack(m.beast,m.x,m.z,m.lvl,m.n,R));
-    if(m.k==='aid'&&this.near(m.x,m.z,140))grp('raid',()=>spawnSquad(m.x,m.z,m.lvl,R,4));
-    if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){const weak=Heralds.dead('certainty')?1:0;grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5-weak));if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6-weak);return q})}
+  need(m,W){const R=W.chunkRng(m.x|0,m.z|0,55),grp=(role,fn,x,z)=>{const k=m.id+':'+role;if(this.spawned.has(k)||NLNet.takenBy(k))return;const sv=this.left.get(k),g=sv?this.survivors(sv,x,z,R):fn();this.left.delete(k);g.mission=m.id;g.role=role;g.id=k;for(const f of g.m)f.group=g;this.spawned.set(k,g)};
+    if(m.k==='hunt'&&this.near(m.x,m.z,140))grp('prey',()=>spawnPack(m.beast,m.x,m.z,m.lvl,m.n,R),m.x,m.z);
+    if(m.k==='aid'&&this.near(m.x,m.z,140))grp('raid',()=>spawnSquad(m.x,m.z,m.lvl,R,4),m.x,m.z);
+    if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){const weak=Heralds.dead('certainty')?1:0;grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5-weak),m.x,m.z);if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6-weak);return q},m.x+10,m.z-8)}
     if(m.k==='spy'){const ph=this.phase(m.id);
-      if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3));if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
-      else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq})}},
+      if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3),m.x+3,m.z-3);if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
+      else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq},m.sx,m.sz)}},
+  left:new Map(),
+  // the survivors of a fight left half-finished, back where the group stood
+  survivors(sv,x,z,R){const sq={m:[]};sv.forEach((e,i)=>{const a=i/sv.length*TAU+R()*.5,r=i?2.5+R()*2.5:0,f=new Foe(e.t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,e.lv);f.max=f.hp=e.mx;if(e.o)f.officer=true;sq.m.push(f);if(e.l)sq.lead=f});return sq},
+  // a short note when new orders reach the board (not for the ones already there when you arrive)
+  news(W){const L=this.list().filter(m=>m.ord!=null);if(this._nw!==W.seed||!this.seen){this._nw=W.seed;this.seen=new Set(L.map(m=>m.id));return}
+    const nw=L.filter(m=>!this.seen.has(m.id));for(const m of nw)this.seen.add(m.id);if(nw.length&&NLH.on&&G.mode==='play')toast(nw.length===1?`New order: ${nw[0].title}`:`${nw.length} new orders on the Watchtower board`)},
   clearedSet:new Set(),cleared(k){return this.clearedSet.has(k)},
   // a group belonging to an order was wiped out (on the screen of the Warden who ran it)
   groupCleared(g){this.clearedSet.add(g.id);const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);

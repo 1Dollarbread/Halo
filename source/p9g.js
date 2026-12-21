@@ -148,7 +148,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     if(vis)h+=`<div class="tw-visit"><span>You are a guest in <b>${esc(c.name)}</b>.</span><button class="btn pri" id="twJoin">Join this party</button></div>`;
     const left=CLOCK_MAX-c.clock,won=c.won!=null;
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
-    if(this.tab==='orders'){const L=Missions.list();if(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
+    if(this.tab==='orders'){const L0=Missions.list(),far=m=>{const sp=m.k==='spy'&&Missions.phase(m.id)>0;return Math.hypot((sp?m.sx:m.x)-P.x,(sp?m.sz:m.z)-P.z)},rg=L0.filter(m=>m.ord!=null);if(NLH.on)rg.sort((a,b)=>far(a)-far(b));const L=L0.filter(m=>m.ord==null).concat(rg); // the war's big orders first, then the nearestif(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
         h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
       const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
