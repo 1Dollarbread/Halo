@@ -550,14 +550,14 @@ claude-share,claude-people{display:inline-flex}
 
 <div class="wrap hidden" id="coopWrap"><div class="panel" role="dialog" aria-labelledby="coopH"><div class="pin">
   <h2 id="coopH">Co-op expedition</h2>
-  <p>Up to four Wardens share Kindlewick. Train side by side and face whatever comes down from the spire together.</p>
+  <p>Up to eight Wardens share Kindlewick and the north. One hosts; everyone else joins with the code shown in the host's lobby.</p>
   <div class="row" style="margin:6px 0"><span class="tag" id="netTag">Detecting connection</span><claude-share></claude-share><claude-people></claude-people></div>
   <p class="note" id="netNote"></p>
   <div class="field"><label for="nameInput">Your name</label><input class="inp" id="nameInput" maxlength="16" autocomplete="off" spellcheck="false"></div>
   <div class="rule"></div>
   <div id="lobbyIdle">
     <div class="row"><button class="btn pri" id="hostBtn">Host expedition</button></div>
-    <div class="field" style="margin-top:16px"><label for="codeInput">Join with a room code</label>
+    <div class="field" style="margin-top:16px"><label for="codeInput">Join with the host's code</label>
       <div class="row"><input class="inp" id="codeInput" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="joinBtn">Join</button></div></div>
   </div>
   <div id="lobbyActive" class="hidden">

@@ -8,7 +8,8 @@ function detectRoom(){if(roomPromise)return roomPromise;roomPromise=(async()=>{t
 const hasRTC=()=>typeof RTCPeerConnection!=='undefined';
 function loadScript(src){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load failed'));document.head.appendChild(s)})}
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-async function netHost(){return netConnect(genCode(),true)}
+// hosting uses the party's own code when it can, so friends need one code for both the live session and the party
+async function netHost(){const pc=Party.rec&&Party.rec.code;if(pc&&/^[A-Z0-9]{6}$/.test(pc)){try{return await netConnect(pc,true)}catch(e){if(!/taken/.test(e.message))throw e}}return netConnect(genCode(),true)}
 async function netConnect(code,host){
   code=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(code.length<4)throw new Error('Enter the room code you were given.');
   netLeave();Net.code=code;Net.host=host;Net.states={};Net.seen={};
@@ -22,7 +23,7 @@ async function netConnect(code,host){
       rej(new Error(reached?'Found the matchmaking server but could not link to the host. Check that the host is still in the lobby, or try another network.':'Could not reach the matchmaking server. If this page runs inside a sandboxed preview, host the file on any static site and try again.'))}},15000);
     peer.on('open',id=>{reached=true;if(done)return;Net.me=id;if(host){done=true;clearTimeout(to);res(code)}else{const c=peer.connect(CFG.PEER_PREFIX+code,{serialization:'json'});wireConn(c);c.on('open',()=>{if(!done){done=true;clearTimeout(to);Net.hostId=c.peer;res(code)}})}});
     peer.on('connection',c=>{if(Net.host)wireConn(c)});
-    peer.on('error',err=>{if(!done){done=true;clearTimeout(to);rej(new Error(err.type==='peer-unavailable'?'No village found with that code.':err.type==='unavailable-id'?'That room code is taken. Try hosting again.':'Connection failed: '+(err.type||'unknown')))}else if(err.type!=='peer-unavailable'||!Net.host)netStatus('Connection issue: '+(err.type||'unknown'))})})}
+    peer.on('error',err=>{if(!done){done=true;clearTimeout(to);rej(new Error(err.type==='peer-unavailable'?'Nobody is hosting with that code right now. The host presses Co-op expedition > Host expedition and stays in the lobby, then gives you the code shown there.':err.type==='unavailable-id'?'That room code is taken. Try hosting again.':'Connection failed: '+(err.type||'unknown')))}else if(err.type!=='peer-unavailable'||!Net.host)netStatus('Connection issue: '+(err.type||'unknown'))})})}
 function wireConn(c){Net.conns.push(c);c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.all&&typeof d.all==='object'){if(!Net.host)for(const k in d.all){if(k!==Net.me){Net.states[k]=d.all[k];Net.seen[k]=performance.now()}}}else if(d.s){Net.states[c.peer]=d.s;Net.seen[c.peer]=performance.now()}bgFrame()});const drop=()=>{Net.conns=Net.conns.filter(x=>x!==c);delete Net.states[c.peer]};c.on('close',drop);c.on('error',drop)}
 function netLeave(){try{Net.r&&Net.r.leave()}catch(e){}Net.r=null;try{Net.peerjs&&Net.peerjs.destroy()}catch(e){}Net.peerjs=null;Net.conns=[];Net.states={};Net.mode='solo';Net.host=true;Net.me='local';Net.started=false;Net.quiet=false}
 function netPeers(){

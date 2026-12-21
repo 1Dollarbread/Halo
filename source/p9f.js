@@ -152,6 +152,6 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
         if(fresh.length)tx.update(ref,{clock:Math.min(CLOCK_MAX,(+d.clock||0)+fresh.length*60),lastMin:fresh[fresh.length-1]})});for(const m of mins)this.mins.delete(m)}
       if(code===this.rec.code&&Date.now()-(this.memT||0)>120000){this.memT=Date.now();await this.fbMember()}}catch(e){}this.flushing=false},
   async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
-    code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
-    const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code.');
+    code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length===5)throw new Error('That is a co-op room code: use Co-op expedition > Join on the title screen to play together.');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');
+    const s=await this.fb.F.getDoc(this.ref(code));if(!s.exists())throw new Error('No party found with that code. To play together right now, use Co-op expedition > Join instead.');
     this.tripEnd();this.joinRec(Object.assign({},s.data(),{code,up:1}),!!this.villages()[code]);await this.fbMember();this.fbWatch();return this.rec.name}};
