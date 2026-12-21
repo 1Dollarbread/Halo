@@ -2,3 +2,7 @@
 *.blend1
 art/*.glb
 art/gpt.blend
+
+# Netlify builds into _site/ (see netlify.toml); local Netlify CLI state
+_site/
+.netlify/

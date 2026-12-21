@@ -59,6 +59,9 @@ tests/gen.test.js
   Checks the world generator: the same seed always builds the same world, and every world is
   complete (spire, villages, Waystones, roads reaching everything). Run: node tests/gen.test.js
 
+netlify.toml
+  How Netlify publishes the playtest site: with the repo linked to the Netlify project, every push to main copies
+  HallowedWard.html to the site's front page. No zips needed.
 VERSION
   The game's version number. build.py shows it in the corner of the title screen and in the pause menu, with a
   short fingerprint of the build (so every build's label is different). Raise it for each update you publish.

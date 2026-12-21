@@ -1,0 +1,11 @@
+# Netlify: every push to main publishes the game. Nothing is compiled here; build.py has already joined
+# everything into HallowedWard.html, which becomes the site's front page.
+[build]
+  command = "mkdir -p _site && cp HallowedWard.html _site/index.html"
+  publish = "_site"
+
+# browsers check for a newer version of the game each time the page loads
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
