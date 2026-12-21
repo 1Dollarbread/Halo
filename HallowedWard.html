@@ -56,22 +56,63 @@
 .tw-card{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;margin-bottom:7px;border:1px solid rgba(201,164,92,.28);cursor:pointer;background:rgba(0,0,0,.18)}
 .tw-card:hover{border-color:#c9a45c}.tw-card.on{border-color:#ffd27a;background:rgba(255,210,122,.1)}.tw-card i{flex:0 0 12px;height:12px;border-radius:50%;margin-top:4px;border:1.5px solid #f6eed8}
 .tw-card b{display:block;font-size:15px;color:#f3e6c8}.tw-card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.tw-card>div{flex:1;min-width:0}.tw-card span{flex:none;margin-left:4px;font:600 12px Cinzel,serif;color:#c9a45c;white-space:nowrap}
-.tw-warn{color:#ff9a6a;font-size:14px}
+.tw-warn{color:#ff9a6a;font-size:14px}.tw-time{color:#ff8a6a;font-weight:700}
 .tw-travel{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(95,212,196,.55);background:rgba(95,212,196,.12);font-size:14px}.tw-travel small{display:block;opacity:.8;font-size:12px}.tw-travel .btn{flex:none;padding:6px 12px}.tw-travel .btn:disabled{opacity:.45;cursor:default}
 
-/* the bag */
-.panel.bag{width:min(720px,100%)}
-#bagBody h3{font:700 15px/1.2 Cinzel,serif;color:#e6d7b6;margin:16px 0 6px;letter-spacing:.04em;border-bottom:1px solid rgba(201,164,92,.3);padding-bottom:4px}#bagBody h3 small{font:500 13px "Cormorant Garamond",serif;color:#bfae8c;margin-left:6px}
-.bg-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 120px minmax(150px,auto);align-items:center;gap:10px;padding:6px 8px;border:1px solid transparent;font:500 14px "Cormorant Garamond",serif;color:#d9cba8}
-.bg-row b{font:600 14px Cinzel,serif;color:#f1e3c3}.bg-row b em{font-style:normal;color:#9ee37a}.bg-row.sel{border-color:rgba(158,227,122,.6);background:rgba(158,227,122,.08)}
-.bg-row .bs{font-size:13px;color:#bfae8c}.bw{display:inline-block;width:56px;height:5px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.45);vertical-align:middle;margin-right:6px}.bw i{display:block;height:100%}
-.bg-row small{font-size:12px;color:#bfae8c}.ba{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.bk{font:600 12px Cinzel,serif;color:#9a8b6c;align-self:center;padding:0 6px}
+/* the bag: a grid of pictures and a side panel for the one you clicked */
+.panel.bag{width:min(800px,100%)}
+.bag2{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}
+.bg-sec{display:flex;justify-content:space-between;align-items:baseline;font:700 13px Cinzel,serif;letter-spacing:.06em;color:#e6d7b6;margin:14px 0 7px;border-bottom:1px solid rgba(201,164,92,.28);padding-bottom:3px}.bg-sec:first-child{margin-top:2px}.bg-sec small{font:600 12px Cinzel,serif;color:#9a8b6c}
+.bg-grid{display:grid;grid-template-columns:repeat(auto-fill,68px);gap:8px}
+.bt{position:relative;width:68px;height:68px;padding:0;margin:0;border:1px solid rgba(201,164,92,.32);border-radius:5px;background:radial-gradient(circle at 50% 40%,#2a2016,#140f0a);overflow:hidden;cursor:pointer;display:block;transition:border-color .12s,transform .12s}
+.bt img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+.bt:hover{border-color:rgba(241,227,195,.75)}.bt:focus-visible{outline:2px solid #f1e3c3;outline-offset:2px}
+.bt.on{border-color:#c9a45c;box-shadow:inset 0 0 0 1px #c9a45c}.bt.on::before{content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#c9a45c;box-shadow:0 0 6px #c9a45c}
+.bt.sel{border-color:#f1e3c3;box-shadow:0 0 0 2px #f1e3c3,0 0 14px rgba(241,227,195,.35);transform:translateY(-1px)}
+.bt em{position:absolute;right:4px;top:2px;font:700 12px Cinzel,serif;font-style:normal;color:#9ee37a;text-shadow:0 1px 2px #000}
+.bt small{position:absolute;right:5px;bottom:4px;font:700 13px Cinzel,serif;color:#f1e3c3;text-shadow:0 1px 3px #000,0 0 4px #000}
+.bt>i{position:absolute;left:0;bottom:0;height:3px}
+.bt .tg{position:absolute;left:0;right:0;top:0;font:700 10px Cinzel,serif;letter-spacing:.05em;color:#14100b;background:#9ee37a;padding:1px 0;text-align:center}
+.bt.empty{border-style:dashed;border-color:rgba(201,164,92,.22);background:rgba(0,0,0,.18);cursor:default}
+.bg-side{position:sticky;top:0;border:1px solid rgba(201,164,92,.3);border-radius:6px;background:rgba(10,8,5,.45);padding:14px;min-height:270px;font:500 15px "Cormorant Garamond",serif;color:#d9cba8}
+.bg-big{width:132px;height:132px;display:block;margin:0 auto 10px;border-radius:6px;border:1px solid rgba(201,164,92,.25)}
+.bg-side .bn{font:700 16px Cinzel,serif;color:#f1e3c3;text-align:center}.bg-side .bn em{font-style:normal;color:#9ee37a}.bg-side .bn small{font:600 13px Cinzel,serif;color:#bfae8c}
+.bsub{font:600 11px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:#9a8b6c;text-align:center;margin:2px 0 10px}
+.bf{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.bf span:nth-child(odd){color:#9a8b6c}.bf span:nth-child(even){color:#f1e3c3;text-align:right}
+.bf em{font-style:normal;font-weight:700}.bf em.up{color:#9ee37a}.bf em.dn{color:#e07a5a}
+.bf-w{margin:10px 0 0;font-size:14px;color:#bfae8c}.bw{display:inline-block;width:70px;height:6px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.45);vertical-align:middle;margin-right:8px}.bw i{display:block;height:100%}
+.bg-d{margin:8px 0 0;font-size:15px;color:#d9cba8;text-align:center}
+.bg-hint{margin:6px 0;font-size:15px;color:#9a8b6c;text-align:center}
+.bg-cmb{margin:10px 0 0;padding:7px 9px;border:1px solid rgba(158,227,122,.5);background:rgba(158,227,122,.08);font-size:15px;color:#e6d7b6}.bg-cmb.no{border-color:rgba(224,122,90,.5);background:rgba(224,122,90,.08)}
+.ba{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:14px}.bk{font:600 12px Cinzel,serif;color:#9a8b6c;align-self:center;padding:0 6px}
 .btn.sm{min-height:32px;padding:4px 14px;font-size:12px}
 .bg-note{font:500 14px "Cormorant Garamond",serif;color:#bfae8c;margin:4px 0}
-.bg-pots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bg-pot{display:flex;flex-direction:column;gap:3px;padding:8px 10px 8px 30px;position:relative;border:1px solid rgba(201,164,92,.25);font:500 13px "Cormorant Garamond",serif;color:#bfae8c}
-.bg-pot i{position:absolute;left:10px;top:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 8px currentColor}.bg-pot b{font:600 13px Cinzel,serif;color:#f1e3c3}.bg-pot.sel{border-color:rgba(201,164,92,.7);background:rgba(201,164,92,.08)}.bg-pot.none{opacity:.5}.bg-pot .ba{justify-content:flex-start;margin-top:3px}
-.bg-combine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin:8px 0;border:1px solid rgba(158,227,122,.5);background:rgba(158,227,122,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
-@media (max-width:640px){.bg-row{grid-template-columns:1fr auto;grid-template-areas:"n a" "s s" "w w"}.bg-row b{grid-area:n}.bg-row .ba{grid-area:a}.bg-row .bs{grid-area:s}.bg-row>.bwr{grid-column:1/-1}.bg-pots{grid-template-columns:1fr}}
+@media (max-width:640px){.bag2{grid-template-columns:1fr}.bg-side{position:static;min-height:0}.bg-big{width:96px;height:96px}.bg-grid{grid-template-columns:repeat(auto-fill,60px)}.bt{width:60px;height:60px}}
+/* the HUD, explained */
+#hudTip{position:fixed;z-index:60;max-width:300px;padding:8px 11px;font:500 15px/1.35 "Cormorant Garamond",serif;color:#f1e3c3;background:rgba(18,13,9,.94);border:1px solid rgba(201,164,92,.6);border-radius:5px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none}
+#hudLabels{position:fixed;inset:0;z-index:55;pointer-events:none;background:rgba(8,6,4,.35)}
+.hl{position:absolute;pointer-events:auto;cursor:help;white-space:nowrap;font:700 12px Cinzel,serif;letter-spacing:.04em;color:#14100b;background:#e6c97a;padding:3px 9px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.hl::before{content:'';position:absolute;border:5px solid transparent}
+.hl-l::before{right:100%;top:50%;margin-top:-5px;border-right-color:#e6c97a}
+.hl-r::before{left:100%;top:50%;margin-top:-5px;border-left-color:#e6c97a}
+.hl-b::before{bottom:100%;left:50%;margin-left:-5px;border-bottom-color:#e6c97a}
+.hl-t::before{top:100%;left:50%;margin-left:-5px;border-top-color:#e6c97a}
+.hl-bar{position:absolute;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);display:flex;gap:12px;align-items:center;pointer-events:auto;padding:8px 10px 8px 16px;background:rgba(18,13,9,.92);border:1px solid rgba(201,164,92,.55);border-radius:6px;font:500 15px "Cormorant Garamond",serif;color:#e6d7b6;white-space:nowrap}
+@media (max-width:640px){.hl-bar{white-space:normal;width:calc(100% - 32px)}}@media (max-height:500px){.hl-bar{bottom:auto;top:46%}}
+/* the bestiary */
+.panel.book{width:min(860px,100%)}
+.bk-count{text-align:center;font:600 13px Cinzel,serif;color:#9a8b6c;margin:-4px 0 10px;letter-spacing:.06em}
+.book2{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.bk-tile{position:relative;padding:0 0 6px;margin:0;border:1px solid rgba(201,164,92,.3);border-radius:5px;background:radial-gradient(circle at 50% 35%,#2a2016,#120d09);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;align-items:center;font:600 11px/1.15 Cinzel,serif;color:#e6d7b6}
+.bk-tile img{width:100%;aspect-ratio:1;display:block;pointer-events:none}.bk-tile b{font-weight:600;padding:0 4px;text-align:center}
+.bk-tile:hover{border-color:rgba(241,227,195,.7)}.bk-tile.sel{border-color:#f1e3c3;box-shadow:0 0 0 2px #f1e3c3}
+.bk-tile.unk{cursor:default;color:#6d6250}.bk-tile.unk span{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;font:700 34px Cinzel,serif;color:rgba(201,164,92,.25)}
+.bk-side{position:sticky;top:0;border:1px solid rgba(201,164,92,.3);border-radius:6px;background:rgba(10,8,5,.45);padding:14px;font:500 15px/1.4 "Cormorant Garamond",serif;color:#d9cba8}
+.bk-big{width:170px;height:170px;display:block;margin:0 auto 8px;border-radius:6px;border:1px solid rgba(201,164,92,.25)}
+.bk-side h3{font:700 17px Cinzel,serif;color:#f1e3c3;text-align:center;margin:0 0 6px}.bk-side h4{font:700 12px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:#c9a45c;margin:12px 0 2px}
+.bk-side p{margin:0}.bk-from{font-style:italic;color:#e6d7b6}.bk-kills{margin-top:12px!important;font:600 12px Cinzel,serif;color:#9a8b6c;text-align:center}
+@media (max-width:640px){.book2{grid-template-columns:1fr}.bk-side{position:static}.bk-big{width:120px;height:120px}.bk-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -96,7 +137,7 @@
 .cp-m.cp-order{background:#ffd27a;width:11px;height:11px;top:3px!important}
 .cp-m.cp-order:not(:empty){rotate:none;background:none;border:none;width:auto;height:auto;top:30px!important;font-size:11px;text-shadow:0 1px 3px #000,0 0 6px #000}
 .cp-m.cp-order:not(:empty)::before{content:'';position:absolute;left:50%;top:-27px;width:9px;height:9px;margin-left:-5px;rotate:45deg;background:#ffd27a;border:1px solid rgba(0,0,0,.6)}
-.cp-home{rotate:none;width:11px;height:10px;top:4px!important;border:none;background:#f0cf72;clip-path:polygon(50% 0,100% 48%,86% 48%,86% 100%,14% 100%,14% 48%,0 48%)}.cp-way{background:#3fb5a5;width:7px;height:7px;top:5px!important}.cp-spire{background:#c9302a}.cp-ally{background:#7fb4ff;border-radius:50%;rotate:none}
+.cp-home{rotate:none;width:11px;height:10px;top:4px!important;border:none;background:#f0cf72;clip-path:polygon(50% 0,100% 48%,86% 48%,86% 100%,14% 100%,14% 48%,0 48%)}.cp-way{background:#3fb5a5;width:7px;height:7px;top:5px!important}.cp-spire{background:#c9302a}.cp-fire{rotate:none;width:10px;height:13px;top:2px!important;border:none;background:#ff7a2a;clip-path:polygon(50% 0,80% 40%,100% 70%,80% 100%,20% 100%,0 70%,20% 40%);filter:drop-shadow(0 0 3px #ff5a1a)}.cp-ally{background:#7fb4ff;border-radius:50%;rotate:none}
 .battle{top:calc(66px + var(--sat))}
 @media (orientation:portrait) and (max-width:640px){.compass{top:calc(107px + var(--sat));left:calc(14px + var(--sal));transform:none;width:min(200px,50vw);height:22px}.cp-l{top:11px!important;font-size:10px}.cp-m.cp-order:not(:empty){color:transparent;text-shadow:none}.battle{top:calc(304px + var(--sat))}}
 .tw-visit{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(201,164,92,.45);background:rgba(201,164,92,.1);font-size:14px}.tw-visit .btn{flex:none;padding:6px 12px}
@@ -547,7 +588,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-mapcol"><div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
       <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
       <div class="tw-tip hidden" id="twTip"></div></div>
-      <div class="tw-legend"><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Burning</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span></div></div>
+      <div class="tw-legend"><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span></div></div>
     <div class="tw-side" id="towerSide"></div>
   </div>
 </div></div></div>
@@ -606,6 +647,8 @@ claude-share,claude-people{display:inline-flex}
     <button class="mbtn" id="pSkip">Skip the trial</button>
     <button class="mbtn" id="pMap">Watchtower map</button>
     <button class="mbtn" id="pBag">Bag</button>
+    <button class="mbtn" id="pBook">Bestiary</button>
+    <button class="mbtn" id="pHelp">Explain the screen</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
@@ -616,6 +659,13 @@ claude-share,claude-people{display:inline-flex}
   <h2 id="bagH">Your bag</h2>
   <div id="bagBody"></div>
   <div class="menu" style="margin-top:14px"><button class="btn" id="bagClose">Close</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="bookWrap"><div class="panel book" role="dialog" aria-labelledby="bookH"><div class="pin">
+  <h2 id="bookH">Bestiary</h2>
+  <p class="bk-count" id="bookCount"></p>
+  <div class="book2"><div class="bk-grid" id="bookGrid"></div><aside class="bk-side" id="bookSide"></aside></div>
+  <div class="menu" style="margin-top:14px"><button class="btn" id="bookClose">Close</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="doneWrap"><div class="panel" role="dialog" aria-labelledby="doneH"><div class="pin">
@@ -643,10 +693,10 @@ claude-share,claude-people{display:inline-flex}
     <div class="vial"><div class="bar hp" id="hpBar"><b id="hpChip"></b><i id="hpFill"></i></div></div>
     <div class="vial"><div class="bar fp" id="fpBar"><i id="fpFill"></i></div></div>
     <div class="vial"><div class="bar st" id="stBar"><i id="stFill"></i></div></div>
-    <div class="xpb" title="XP to the next level"><i id="xpFill"></i></div>
+    <div class="xpb" aria-label="XP to the next level"><i id="xpFill"></i></div>
     <div class="items">
-      <span title="Tonic flasks"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="#3b1a12" stroke="#c9a45c" stroke-width="1.2"/><path d="M6.5 15a5.5 5.5 0 0 0 11 0z" fill="#e07a52"/></svg><span id="tonicN">4</span></span>
-      <span title="Level"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
+      <span aria-label="Tonic flasks"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="#3b1a12" stroke="#c9a45c" stroke-width="1.2"/><path d="M6.5 15a5.5 5.5 0 0 0 11 0z" fill="#e07a52"/></svg><span id="tonicN">4</span></span>
+      <span aria-label="Level"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
     </div>
     <div class="raceTag" id="raceTag"></div>
     <div class="sts" id="sts"></div>
@@ -667,9 +717,12 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
+
+<div id="hudTip" class="hidden" role="tooltip"></div>
+<div id="hudLabels" class="hidden"><div id="hudLabelsList"></div><div class="hl-bar"><span>Hover over or tap a label to learn more.</span><button class="btn sm" id="hudLabelsOk">Got it</button></div></div>
 
 <div id="touch" class="hidden">
   <div id="stick"><div id="knob"></div></div>
@@ -2723,13 +2776,13 @@ class Foe{
   dropToken(){if(this.token){Foe.tok[this.token]=Math.max(0,(Foe.tok[this.token]|0)-1);this.token=false}}
   // the nearest Warden in the Northlands, sticking with the current one unless another is clearly closer
   pick(){let b=null,bd=1e9;for(const T of NLNet.pl){let d=Math.hypot(T.x-this.x,T.z-this.z);if(T.id===this.tgt)d-=6;if(d<bd){bd=d;b=T}}this.tgt=b?b.id:null;return b}
-  die(){Battle.kill(this);if(this.D.herald)Heralds.slain(this);if(this.D.tyrant)Endgame.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+  die(){Battle.kill(this);Book.kill(this);if(this.D.herald)Heralds.slain(this);if(this.D.tyrant)Endgame.slain(this);this.dead=true;this.dropToken();this.state='dead';this.act='dead';this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     const near=Math.hypot(P.x-this.x,P.z-this.z)<45;NL.onKill(this,near);
     if(near&&this.D.wpn&&Math.random()<this.D.drop*(Gear.on('luck')?1.5:1)){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}if(near)Gear.loot(this);
     if(this.squad&&this.D.captain){for(const m of this.squad.m)if(!m.dead&&m!==this&&Math.random()<.7){m.state='flee';m.fleeT=4+Math.random()*3;m.dropToken()}if(near)callout('The captain falls. His squad breaks')}}
   // ----- a copy of another Warden's enemy: drawn here, run on their screen -----
-  netDie(){this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
+  netDie(){Book.kill(this);this.dead=true;this.state='dead';this.act='dead';this.atk=null;this.actT=0;this.deadT=0;this.bar.style.display='none';Snd.thud?.();
     if(P.lock&&P.lock.o===this){P.lock=null;$('reticle').classList.add('hidden')}
     if(Math.hypot(P.x-this.x,P.z-this.z)<45){NL.onKill(this,true);if(this.D.wpn&&Math.random()<this.D.drop*(Gear.on('luck')?1.5:1)){const t=this.D.wpn,f=WPN[t].unique?1:.35+Math.random()*.6;NL.dropItem(t,WPN[t].dur*f,this.x,this.z)}Gear.loot(this);if(this.D.captain)callout('The captain falls. His squad breaks')}}
   netHit(dmg,heavy,fx,fz){if(this.dead)return;const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;
@@ -3253,7 +3306,6 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
     if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z,lvl+.2,R,6));grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
     if(s.k==='village'&&terr.owner!=='party'){const st=Burn.state(s);
       if(st==='untouched'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
-      else if(st==='threatened'){grp(()=>spawnSquad(s.x+24,s.z-16,lvl,R,3));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
       else if(st==='burning')grp(()=>{const q=spawnCrew(s.x+4,s.z+4,lvl,R);q.crew=s.id;return q});
       else if(st==='ash'&&R()<.6)grp(()=>spawnPack('bandit',s.x+6,s.z+5,lvl,2+Math.floor(R()*2),R))}}
   const own=terr.owner,pSquad=own==='gpt'?.16+lvl*.2:own==='contested'?.12:.03;
@@ -3360,7 +3412,7 @@ const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.g
 function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
 function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'}
-// orders in the party record: index -> [kind 0 hunt / 1 distress / 2 spy, territory or village id, clock second it came in]
+// orders in the party record: index -> [kind 0 hunt / 1 distress (no longer made) / 2 spy, territory or village id, clock second it came in]
 const DONE_KEEP=1000,ordOk=(i,e)=>Number.isInteger(i)&&i>=0&&i<3000&&Array.isArray(e)&&e.length===3&&[0,1,2].includes(+e[0])&&e.every(v=>isFinite(v)),
   // what goes to friends: the orders not yet done, and the newest few
   ordOut=r=>{const o={},d=new Set(r.done),K=Object.keys(r.ord||{}).map(Number),top=K.length?Math.max(...K):0;for(const k of K)if(k>top-40||!d.has('o-'+k))o[k]=r.ord[k];return o};
@@ -3497,8 +3549,8 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
    The land is painted once per world (in slices, so nothing freezes); the ownership wash is repainted when the
    front moves; lines, symbols and labels are drawn fresh at every zoom so they stay sharp. */
 const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={tundra:[226,224,212],mount:[206,194,166],marsh:[190,200,166],orchard:[204,208,156],heath:[222,206,158]},TW_BIOMES=Object.keys(TW_BIOME);
-const TW_KIND={hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
-const TW_HELP={hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Pushes the front.',
+const TW_KIND={fire:['#c9302a','Village attack'],hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
+const TW_HELP={fire:'Beat the torch crew before the timer runs out, or the village burns down.',hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Pushes the front.',
   defend:'G.P.T. attacks our land. Beat both waves or lose ground.',battle:'Four or more Wardens. Push the front line north.',rebuild:'Raise the burned houses again.',stand:'Hold the Warden Camp against the last army.',tyrant:'The Grand Plague Tyrant. The end of the war.'};
 const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx:0,cz:-2000,drag:null,tab:'orders',tip:null,
   open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
@@ -3597,7 +3649,9 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     if(s.k==='village'){const st=Burn.state(s),u=5*d;g.fillStyle=st==='ash'?'#8d857a':st==='burning'?'#e2783a':st==='saved'?'#f0cf72':'#f6eed8';
       g.beginPath();g.moveTo(x-u,y+u*.8);g.lineTo(x-u,y-u*.2);g.lineTo(x,y-u*1.1);g.lineTo(x+u,y-u*.2);g.lineTo(x+u,y+u*.8);g.closePath();g.fill();g.stroke();
       if(st==='burning'){g.fillStyle='#ffb347';g.beginPath();g.moveTo(x,y-u*2.4+Math.sin(performance.now()/120)*d);g.quadraticCurveTo(x+u*.8,y-u*1.2,x,y-u*.9);g.quadraticCurveTo(x-u*.8,y-u*1.2,x,y-u*2.4);g.fill()}
-      if(st==='threatened'){g.fillStyle='#a8322a';g.font=`bold ${10*d}px Georgia`;g.textAlign='center';g.fillText('!',x+u*1.4,y-u*.6)}
+      // under attack: a red ring that pulses, and the minutes left under the house
+      if(st==='burning'){const k=.5+.5*Math.sin(performance.now()/260);g.save();g.strokeStyle=`rgba(200,40,30,${.5+.4*k})`;g.lineWidth=2.4*d;g.beginPath();g.arc(x,y-u*.3,u*2.2+k*2*d,0,TAU);g.stroke();
+        g.font=`bold ${10*d}px Georgia`;g.textAlign='center';g.lineWidth=3*d;g.strokeStyle='rgba(246,238,216,.9)';const tl=Burn.timeLeft(s);g.strokeText(tl,x,y+u*2.6);g.fillStyle='#a8322a';g.fillText(tl,x,y+u*2.6);g.restore()}
       if(st==='ash'){g.strokeStyle='#3b2c1c';g.beginPath();g.moveTo(x-u*.6,y-u*.4);g.lineTo(x+u*.6,y+u*.5);g.stroke()}}
     else if(s.k==='stronghold'){const dead=Heralds.dead(Heralds.key(s)),u=5.5*d;g.fillStyle=dead?'#9c9284':'#8a2a22';g.beginPath();g.rect(x-u,y-u*.6,u*2,u*1.4);g.fill();g.stroke();
       for(const o of[-u,u-u*.7]){g.beginPath();g.rect(x+o,y-u*1.5,u*.7,u*1);g.fill();g.stroke()}if(dead){g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.moveTo(x-u,y-u);g.lineTo(x+u,y+u*.8);g.moveTo(x+u,y-u);g.lineTo(x-u,y+u*.8);g.stroke()}}
@@ -3624,7 +3678,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
   ring(g,s,d){if(this.sel!==s)return;const[x,y]=this.toS(s.x,s.z);g.save();g.strokeStyle='#1f7f73';g.lineWidth=2.4*d;g.setLineDash([5*d,3*d]);g.beginPath();g.arc(x,y-2*d,13*d,0,TAU);g.stroke();g.restore()},
   describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
     if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
-    if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Burning: ${Math.ceil(Burn.left(s)*60)} minutes left to save it`,ash:Endgame.won()?'Burned. It can be raised again.':'Burned to the ground',saved:'Saved from the flames',threatened:`Scouts circling: fire in ${fmtClock((Burn.when(s)-Burn.hours())*3600)}`,rebuilt:'Raised again'}[st]||'A village'}
+    if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Under attack! ${Burn.timeLeft(s)} left to beat the torch crew`,ash:Endgame.won()?'Burned down. It can be raised again.':'Burned down',saved:'Saved for good',rebuilt:'Raised again',untouched:'G.P.T. will attack it one day',safe:'Safe on our land'}[st]||'A village'}
       else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here. You can travel here';else if(s.k==='waystone')line=Ways.isLit(s)?'Lit. You can travel here':'Not lit yet: walk up to it and press E';
       return`<b>${esc(s.name)}</b><br>${line?line+' \u00b7 ':''}${own(t)}`}
     return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
@@ -3644,8 +3698,8 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
     if(this.tab==='orders'){const L0=Missions.list(),far=m=>{const sp=m.k==='spy'&&Missions.phase(m.id)>0;return Math.hypot((sp?m.sx:m.x)-P.x,(sp?m.sz:m.z)-P.z)},rg=L0.filter(m=>m.ord!=null);if(NLH.on)rg.sort((a,b)=>far(a)-far(b));const L=L0.filter(m=>m.ord==null).concat(rg); // the war's big orders first, then the nearestif(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
-        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
-      const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
+        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${m.k==='fire'?`<span class="tw-time">${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left</span> \u00b7 `:''}${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
+      const burn=Burn.burningNow();if(burn.length)h+=`<p class="tw-warn">${burn.map(s=>`${esc(s.name)} is under attack: ${Burn.timeLeft(s)} left`).join('<br>')}</p>`}
     else{
       h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');
       h+=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last).map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?'here':online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('');
@@ -3706,13 +3760,14 @@ function awayCard(){const ev=Party.away();Party.seenAt=Date.now();if(!ev)return;
 $('awayClose').onclick=()=>{show('awayWrap',false);canvas.focus()};
 
 /* ===================== the burning world =====================
-   Every village on G.P.T.'s side of the front has a time to burn, worked out from the world seed: soonest near the
-   front, latest near the spire. On the party's clock each one goes untouched -> threatened (scouts arrive, 3 hours
-   before) -> burning (a torch crew is at work; 45 minutes of clock to stop them) -> ash. Beat the crew while the
-   houses burn and the village is saved for the whole party, for good. Nothing here is stored except which villages
-   were saved and which of the fallen you buried: the rest is worked out again from the seed and the clock.
+   One rule: G.P.T. attacks the villages one at a time. When an attack starts, a banner says so and a torch crew sets
+   the village alight; beat the crew within 15 minutes of play and the village is saved for good, for the whole
+   party. Run out of time and it burns down (after the war it can be raised again).
+   Each village on G.P.T.'s side of the front has its hour on the party's clock, worked out from the world seed:
+   soonest near the front, latest near the spire. Nothing here is stored except which villages were saved and which
+   of the fallen you buried: the rest is worked out again from the seed and the clock.
    The Herald of Hunger's camp also fells the woods outward as the hours pass, and G.P.T.'s roads fill with wrecks. */
-const BURN_WARN=3,BURN_LEN=.75;
+const BURN_LEN=.25; // hours of the party clock (15 minutes of play) to beat the torch crew
 const EPITAPHS=["A letter in her apron: 'The Tyrant says the harvest was perfect this year. Then why are we hungry?'",
   "He died holding the door shut. The door is the only thing still standing.",
   "A note pinned to his coat: 'Agreed with everything. Burned anyway.'",
@@ -3742,7 +3797,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
     // after the war: villages that burned before it ended are ash until every house is raised again
     const w=Endgame.wonAt();if(w!=null){if(a+BURN_LEN>w)return'safe';const n=villageHouses(s,NL.W);for(let i=0;i<n;i++)if(!Endgame.isReb(`${s.id}:${i}`))return'ash';return'rebuilt'}
     // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
-    const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
+    const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a?'untouched':h<a+BURN_LEN?'burning':'ash'},
   // what a village's square was built with (its state, and how many houses have been raised again)
   sig(s){return this.state(s)+':'+(Party.cur().reb||[]).filter(x=>x.startsWith(s.id+':')).length},
   // clock hours left before a burning village falls
@@ -3751,13 +3806,16 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,hh=Heralds.deadAt('hunger'),r=150+Math.min(this.hours(),hh==null?1e9:hh)*45;
     const dx=x-g.x,dz=z-g.z;if(dx*dx+dz*dz>r*r)return false;return W.terrAt(x,z).owner!=='party'},
   // ----- every few seconds: state changes, news and rebuilding what changed -----
+  ver:0, // goes up whenever a village changes state, so the orders board notices
+  // how long a village under attack has left, as m:ss of play
+  timeLeft(s){const sec=Math.max(0,Math.round(this.left(s)*3600));return`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`},
+  burningNow(){const W=NL.W;return W&&!Endgame.won()?W.sites.filter(s=>s.k==='village'&&this.state(s)==='burning'):[]},
   update(rdt){if(!NL.W)return;const W=NL.W;if(this.lastSeed!==W.seed){this.lastSeed=W.seed;this.prev.clear();for(const s of W.sites)delete s._bat}
     this.anim(rdt);const now=performance.now();if(now-this.tT<2000)return;this.tT=now;
     if(Endgame.won()){this.columns();if(NLH.on)for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}return}
-    for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s),was=this.prev.get(s.id);this.prev.set(s.id,st);if(!was||was===st)continue;
-      if(st==='burning'&&G.mode==='play')callout(`Smoke over ${s.name}. It burns: 45 minutes on the clock to save it.`);
-      if(st==='threatened'&&G.mode==='play'&&NLH.on)toast(`Yesman scouts are circling ${s.name}.`);
-      if(st==='ash'&&(Net.mode==='solo'||Net.host)){Party.note(`burned ${s.name} to the ground`,{id:'burn-'+s.id,who:'G.P.T.'});if(G.mode==='play')toast(`${s.name} is ash.`)}}
+    for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s),was=this.prev.get(s.id);this.prev.set(s.id,st);if(!was||was===st)continue;this.ver++;
+      if(st==='burning'&&G.mode==='play'){if(NLH.on){showBanner(`${s.name} is under attack`,`Beat the torch crew within ${Math.round(BURN_LEN*60)} minutes or it burns down.`,4200,'#ff8a5a');Snd.horn()}else callout(`${s.name} is under attack in the north.`)}
+      if(st==='ash'&&(Net.mode==='solo'||Net.host)){Party.note(`burned ${s.name} to the ground`,{id:'burn-'+s.id,who:'G.P.T.'});if(G.mode==='play')toast(`${s.name} burned down.`)}}
     if(NLH.on){for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}}
     this.columns()},
   // smoke columns over burning (and freshly burnt) villages, seen from far away
@@ -3772,7 +3830,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   clear(){for(const m of this.cols)scene.remove(m);this.cols=[]},
   // a burning village beaten back: the crew that was setting the fires is gone
   crewBeaten(id){const W=NL.W,s=W&&W.sites[id];if(!s||this.state(s)!=='burning')return;Party.saveVillage(s);gainXP(300*(1+W.north(s.z)),P.x,P.y+2.6,P.z);
-    showBanner(s.name,'Saved. The fires are out, and it stays standing.',3600,'#ffd27a');Snd.bell()},
+    showBanner(`${s.name} is saved`,'The torch crew is beaten. It stays standing for good.',3600,'#ffd27a');Snd.bell();this.ver++},
   // ----- the fallen -----
   bury(b){const id=b.id;if(save.nl.buried.includes(id))return;save.nl.buried.push(id);if(save.nl.buried.length>800)save.nl.buried.splice(0,save.nl.buried.length-800);
     const c=NL.ch.get(b.chunk);if(c){scene.remove(b.m);b.m.geometry.dispose();c.meshes.splice(c.meshes.indexOf(b.m),1);c.bodies.splice(c.bodies.indexOf(b),1);const g=graveMesh(b.x,b.z,b.r);scene.add(g);c.meshes.push(g)}
@@ -3820,7 +3878,7 @@ function spawnCrew(x,z,lvl,R){const sq={m:[]},lead=new Foe('yes_captain',x,z,sq,
    stamped with the clock time it happened so two Wardens' copies always agree on the latest. Full bar = the party's
    land, empty = G.P.T.'s, anything between is contested. Every system that asks who owns a place (spawns, burning,
    the map, banners) reads it live, so the front moves everywhere at once.
-   Orders: hunts, distress calls and spy ops come in over time on the party clock and stay until done, the same for
+   Orders: hunts and spy ops come in over time on the party clock and stay until done, the same for
    the whole party (big battles still change with each 2-hour block of the clock).
    Counterattacks: G.P.T. marches on a piece of the party's front, more often as the clock runs. Beat the attack in
    time and the land holds; if nobody does, the bar drops by 40. */
@@ -3849,18 +3907,20 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   phase(id){return((Party.cur().prog||{})[id])|0},
   // a free spot near (x,z): on dry land and clear of buildings
   spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
-  // the orders on the board right now. Hunts, distress calls and spy ops arrive one at a time on the party clock and
+  // the orders on the board right now. A village under attack is always at the top, with its countdown.
+  // Hunts and spy ops arrive one at a time on the party clock and
   // stay until they are done; each one's kind and place is fixed in the party's record when it arrives (ord), and the
   // rest is worked out from the seed, so every Warden in the party sees the same board. The special orders (the
   // spire or the Last Stand, big battles, counterattacks and, after the war, rebuilding) come on top.
-  list(){const W=NL.W;if(!W)return[];const c=Party.cur(),E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(c.done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(c.reb||[]).length+':'+(c.won!=null)+':'+JSON.stringify(c.prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length+':'+Object.keys(c.ord||{}).length;if(this.cacheKey===key)return this.cache;
+  list(){const W=NL.W;if(!W)return[];const c=Party.cur(),E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(c.done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(c.reb||[]).length+':'+(c.won!=null)+':'+JSON.stringify(c.prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length+':'+Object.keys(c.ord||{}).length+':'+Burn.ver;if(this.cacheKey===key)return this.cache;
     const out=[],won=Endgame.won();
     if(won){// after the war: the villages to raise again (and any hunts still open)
       for(const r of Endgame.ruins())if(r.done<r.n)out.push({id:'reb-'+r.s.id,k:'rebuild',x:r.s.x,z:r.s.z,title:`Raise ${r.s.name} again (${r.done} of ${r.n} houses)`,who:'Anyone'})}
     else{const sp=W.spire;out.push(Endgame.lastStand()?{id:'laststand-'+Endgame.lsTry(),k:'stand',x:Endgame.camp().x,z:Endgame.camp().z-30,title:`The Last Stand (wave ${Math.min(LS_WAVES,Endgame.lsWave())+1})`,who:'Every Warden'}
       :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'});
       const bo=Battle.order(W,E,NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)));if(bo)out.push(bo);
-      const ca=this.attack();if(ca)out.unshift(ca)}
+      const ca=this.attack();if(ca)out.unshift(ca);
+      for(const s of Burn.burningNow())out.unshift({id:'fire-'+s.id,k:'fire',site:s.id,x:s.x,z:s.z,title:`Save ${s.name}`,who:'Anyone nearby'})}
     for(const m of this.recorded(W))if(!this.done(m.id)&&this.valid(W,m)&&(!won||m.k==='hunt'))out.push(m);
     this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
   // every order that has arrived, newest first (built once each: where it stands comes from the seed)
@@ -3877,7 +3937,8 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     return null},
   // can this order still be done? (a hunt on land G.P.T. took, a village already burning, a spy op on land we hold: no)
   valid(W,m){if(m.k==='hunt')return W.terr[m.t].owner!=='gpt';if(m.k==='spy')return W.terr[m.t].owner!=='party';
-    if(m.k==='aid'){const s=W.sites.find(q=>q.id===m.site);return!!s&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))}return true},
+    if(m.k==='aid')return false;// distress calls became the village attacks themselves
+    return true},
   // the keeper of the clock brings in new orders: the first few at once, then one every few minutes of play while
   // the board has room; when it is full, the next one comes a little while after a place opens up
   arrive(W){const c=Party.cur();if(!c.ord)c.ord={};
@@ -3890,9 +3951,9 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // what the new order is: the first few are two of each kind, after that a weighted draw (only hunts after the war)
   choose(W,n){const open=this.recorded(W).filter(m=>!this.done(m.id)),has=(k,f)=>open.some(m=>m.k===k&&f(m)),h=NLGen.hash(n,13,W.seed,6),won=Endgame.won();
     const C=[W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140&&!has('hunt',m=>m.t===t.id)).map(t=>t.id),
-      won?[]:W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))&&!has('aid',m=>m.site===s.id)).map(s=>s.id),
+      [],
       won?[]:Ctrl.enemyFront(W).filter(t=>!has('spy',m=>m.t===t.id)).map(t=>t.id)];
-    const first=n<ORD_FIRST?[0,0,1,1,2,2][n]:NLGen.hash(n,23,W.seed,6)<.4?0:NLGen.hash(n,23,W.seed,6)<.7?1:2;
+    const first=n<ORD_FIRST?[0,2,0,2,0,0][n]:NLGen.hash(n,23,W.seed,6)<.6?0:2;
     for(const k of[first,0,1,2])if(C[k].length)return[k,C[k][Math.floor(h*C[k].length)]];return null},
   // ----- counterattacks: start hours from the clock, quicker as it runs -----
   starts(){if(this._st)return this._st;const L=[];for(let t=3;t<50;t+=Math.max(1.2,4-t*.06))L.push(+t.toFixed(3));return this._st=L},
@@ -3944,11 +4005,14 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // where the tracked order wants you to go next
   target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
   // with nothing chosen (or the chosen order gone), track the nearest sensible order automatically
-  auto(){if(!NLH.on)return;const L=this.list();if(this.track&&L.some(q=>q.id===this.track))return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
-    for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
+  auto(){if(!NLH.on)return;const L=this.list(),fires=L.filter(q=>q.k==='fire'),cur=this.track&&L.find(q=>q.id===this.track);
+    // a village under attack takes over from anything picked for you (never from an order you picked yourself)
+    if(fires.length&&!this.manual&&!this.off&&!(cur&&cur.k==='fire')){let b=fires[0],bd=1e9;for(const m of fires){const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd){bd=d;b=m}}this.track=b.id;return}
+    if(cur)return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
+    for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'||m.k==='fire'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
   hud(){if(!NLH.on)return;this.auto();const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
-    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
-    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
+    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='fire'?'Village under attack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='fire'?`Beat the torch crew \u00b7 ${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left`:m.k==='aid'?'Drive off the raiders':'Bring it down';
     const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
 
@@ -4531,6 +4595,7 @@ const Ways={glow:new Map(),
     const hm=this.home();if(hm)want.push({k:'home',x:hm.x,z:hm.z,cls:'cp-home'});
     for(const s of this.stones())if(this.isLit(s))want.push({k:'w'+s.id,x:s.x,z:s.z,cls:'cp-way'});
     if(W&&W.spire&&!Endgame.won())want.push({k:'spire',x:W.spire.x,z:W.spire.z,cls:'cp-spire'});
+    for(const s of Burn.burningNow())want.push({k:'f'+s.id,x:s.x,z:s.z,cls:'cp-fire',t:`${s.name} is under attack`});
     for(const[id,a]of remotes)if(NLNet.same(a))want.push({k:'p'+id,x:a.x,z:a.z,cls:'cp-ally',t:a.name||'Warden'});
     const seen=new Set();for(const m of want){seen.add(m.k);let e=C.marks.get(m.k);if(!e){e=document.createElement('b');C.el.appendChild(e);C.marks.set(m.k,e)}
       if(e.className!=='cp-m '+m.cls)e.className='cp-m '+m.cls;if(m.t&&e.title!==m.t)e.title=m.t;
@@ -4725,29 +4790,199 @@ const Gear={fx:{},brk:0,
     if(this.sh().indexOf(a)>=0)save.nl.shOn=this.sh().indexOf(a);else save.nl.shOn=Math.min(save.nl.shOn|0,Math.max(0,this.sh().length-1));
     Snd.clang(1);Snd.chime();persist();Wpn.dress();Wpn.hud(true);return r}};
 
-/* ===================== the bag (I) ===================== */
-const Bag={on:false,mode:'bag',pick:null,
-  open(mode){this.mode=mode||'bag';this.pick=null;this.on=true;show('bagWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.draw()},
+/* ===================== the bag (I) =====================
+   A grid of pictures: weapons, shields, then supplies (arrows, potions, flasks). Click one and the side panel shows
+   its picture, its stats and what you can do with it (Equip, Drop, Drink...); double-click does the first of those.
+   The anvil and the weapon rack use the same grid. */
+const Bag={on:false,mode:'bag',sel:null,pick:null,
+  open(mode){this.mode=mode||'bag';this.sel=null;this.pick=null;this.on=true;show('bagWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.draw()},
   close(){if(!this.on)return;this.on=false;show('bagWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
   toggle(){if(this.on)this.close();else if(G.mode==='play'&&!anyPanel())this.open('bag')},
-  stats(w){const W=WPN[w.t];if(W.shield)return`stops ${Math.round(W.guard*100)}% of a blow · ${W.cost} stamina a block`;
-    const dmg=Math.round(W.dmg*(1+UPG_STEP*(w.u|0))*100);return W.bow?`damage ${dmg} · ranged`:`damage ${dmg} · reach ${W.reach>0?'+':''}${W.reach} m${W.bleed?' · bleeds':''}${W.burn?' · burns':''}`},
-  wear(w){const W=WPN[w.t];if(w.t==='warden')return'<span class="bwr"><small class="bk">never breaks</small></span>';const f=w.d/W.dur;return`<span class="bwr"><span class="bw"><i style="width:${Math.round(f*100)}%;background:${f<.25?'#d0563a':f<.5?'#d8a43a':'#c9a45c'}"></i></span><small>${w.d}/${W.dur}</small></span>`},
-  row(w,acts){const W=WPN[w.t];return`<div class="bg-row${this.pick===w?' sel':''}"><b>${esc(W.n)}${w.u?` <em>+${w.u}</em>`:''}</b><span class="bs">${this.stats(w)}</span>${this.wear(w)}<span class="ba">${acts}</span></div>`},
-  draw(){const el=$('bagBody');if(!el)return;const v=Wpn.inv(),S=Gear.sh(),cur=Wpn.cur(),arm=Gear.arm(),p=Gear.pots(),sel=Gear.sel(),m=this.mode,items=[];let h='';const btn=(id,txt,cls='')=>{items.push(id);return`<button class="btn sm ${cls}" data-b="${items.length-1}">${txt}</button>`},act=[];
-    const A=(fn,txt,cls)=>{act.push(fn);return btn(act.length-1,txt,cls)};
+  dmg(w){return Math.round(WPN[w.t].dmg*(1+UPG_STEP*(w.u|0))*100)},
+  // what a weapon or shield does, as label and value rows (damage is compared with what is in hand)
+  facts(w){const W=WPN[w.t],R=[];
+    if(W.shield){R.push(['Blocks',`${Math.round(W.guard*100)}% of a blow`],['Stamina',`${W.cost} a block`]);const a=Gear.arm();if(a&&a!==w){const g=Math.round((W.guard-WPN[a.t].guard)*100);if(g)R[0][1]+=` <em class="${g>0?'up':'dn'}">${g>0?'+':''}${g}</em>`}}
+    else{const c=Wpn.cur(),d=this.dmg(w),cd=c&&c!==w?this.dmg(c):null;
+      R.push(['Damage',`${d}${cd!=null&&cd!==d?` <em class="${d>cd?'up':'dn'}">${d>cd?'+':''}${d-cd}</em>`:''}`]);
+      if(W.bow)R.push(['Draw',`${W.draw} s to full`],['Uses','arrows']);
+      else R.push(['Reach',W.reach>0?`+${W.reach} m`:W.reach<0?`${W.reach} m`:'normal'],['Stamina',W.st<.8?'light':W.st>1.15?'heavy':'normal']);
+      const sp=[W.bleed&&'bleeds',W.burn&&'burns',W.shieldBreak&&'breaks shields',W.heavy&&!W.shieldBreak&&'strong heavy blows',W.unique&&'one of a kind'].filter(Boolean);if(sp.length)R.push(['Special',sp.join(', ')])}
+    return R},
+  wearBar(w){const W=WPN[w.t];if(w.t==='warden')return'<p class="bf-w">Never breaks</p>';const f=w.d/W.dur;return`<p class="bf-w"><span class="bw"><i style="width:${Math.round(f*100)}%;background:${this.wc(f)}"></i></span>${w.d} / ${W.dur} wear left</p>`},
+  wc(f){return f<.25?'#d0563a':f<.5?'#d8a43a':'#c9a45c'},
+  draw(){const el=$('bagBody');if(!el)return;const m=this.mode,v=Wpn.inv(),S=Gear.sh(),st=Gear.stash(),cur=Wpn.cur(),arm=Gear.arm(),p=Gear.pots(),act=[],items=[];
+    const A=(fn,txt,cls='')=>{act.push(fn);return`<button class="btn sm ${cls}" data-b="${act.length-1}">${txt}</button>`};
+    // one picture; it: {ref, kind, L, name, img, on, u, n, wear, tag, dim}
+    const T=it=>{items.push(it);const i=items.length-1,s=this.sel===it.ref;return`<button class="bt${it.on?' on':''}${s?' sel':''}${it.dim?' dim':''}" data-s="${i}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-pressed="${s}"><img alt="" src="${it.img}" draggable="false">${it.u?`<em>+${it.u}</em>`:''}${it.n!=null?`<small>${it.n}</small>`:''}${it.wear!=null?`<i style="width:${Math.round(it.wear*100)}%;background:${this.wc(it.wear)}"></i>`:''}${it.tag?`<b class="tg">${it.tag}</b>`:''}</button>`};
+    const E=n=>'<span class="bt empty" aria-hidden="true"></span>'.repeat(Math.max(0,n));
+    const G2=(w,L,kind)=>{const W=WPN[w.t];return T({ref:w,kind,L,name:(W.n+(w.u?' +'+w.u:'')),img:Pics.item(w.t),on:w===cur||w===arm,u:w.u,wear:w.t==='warden'?null:w.d/W.dur,
+      tag:m==='anvil'?(w===this.pick?'Keep':this.pick&&w===this.sel?'Give up':''):''})};
+    const sec=(t,n)=>`<div class="bg-sec"><span>${t}</span>${n?`<small>${n}</small>`:''}</div>`;
     $('bagH').textContent=m==='anvil'?'The anvil':m==='rack'?'The weapon rack':'Your bag';
-    if(m==='anvil'){h+=`<p class="bg-note">${this.pick?`Keeping <b>${esc(WPN[this.pick.t].n)}</b>. Now pick the one to give up.`:'Pick the weapon to keep, then the one to give up. Two of a kind make one mended weapon; two different kinds make the first one stronger.'}</p>`;
-      if(this.pick&&this.other){const r=Gear.combine(this.pick,this.other);h+=`<div class="bg-combine">${r.no?`<span>${esc(r.no)}</span>`:`<span>${esc(r.say)}</span>${A(()=>{const res=Gear.doCombine(this.pick,this.other);callout(res.no||(res.k==='up'?`Strengthened to +${res.u}`:'Mended'));this.pick=null;this.other=null;this.draw()},'Combine','pri')}`}</div>`}
-      const all=v.concat(S);h+=`<h3>Weapons and shields</h3>`+all.map(w=>this.row(w,this.pick===w?A(()=>{this.pick=null;this.other=null;this.draw()},'Keeping'):this.pick?A(()=>{this.other=w;this.draw()},this.other===w?'Giving up':'Give up',this.other===w?'pri':''):A(()=>{this.pick=w;this.other=null;this.draw()},'Keep'))).join('')}
-    else{h+=`<h3>Weapons <small>${v.length} / ${WPN_MAX}</small></h3>`+(v.length?v.map((w,i)=>this.row(w,(w===cur?'<span class="bk">in hand</span>':A(()=>{Wpn.equip(i);this.draw()},'Hold'))+(w.t==='warden'||(!NLH.on&&m!=='rack')?'':m==='rack'?A(()=>{const st=Gear.stash();if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);v.splice(v.indexOf(w),1);save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,v.length-1));persist();Wpn.dress();Wpn.hud(true);this.draw()},'To the rack'):A(()=>this.drop(w,v),'Drop')))).join(''):'<p class="bg-note">Bare hands.</p>');
-      h+=`<h3>Shields <small>${S.length} / ${SHIELD_MAX}</small></h3>`+(S.length?S.map((w,i)=>this.row(w,(w===arm?A(()=>{save.nl.shOn=-1;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take off'):A(()=>{save.nl.shOn=i;persist();Wpn.dress();Wpn.hud(true);this.draw()},'On the arm'))+(m==='rack'?A(()=>{const st=Gear.stash();if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);S.splice(S.indexOf(w),1);save.nl.shOn=0;persist();Wpn.dress();Wpn.hud(true);this.draw()},'To the rack'):NLH.on?A(()=>this.drop(w,S),'Drop'):''))).join(''):'<p class="bg-note">No shield. Shieldbearers and bandits carry them; hold C to block.</p>');
-      h+=`<h3>Arrows <small>${Gear.arrows()} / ${ARROW_MAX}</small></h3><p class="bg-note">${Gear.arrows()?'Each shot from a bow uses one.':'None. Archers and captains carry them.'}</p>`;
-      h+=`<h3>Potions</h3><div class="bg-pots">`+POT_KEYS.map(k=>{const P2=POTS[k],n=p[k];return`<div class="bg-pot${k===sel?' sel':''}${n?'':' none'}"><i style="background:${P2.c}"></i><b>${esc(P2.n)} <small>×${n}</small></b><span>${esc(P2.d)}, for a minute</span><span class="ba">${n?A(()=>{this.close();Gear.drink(k)},'Drink')+(k===sel?'<span class="bk">on T</span>':A(()=>{save.nl.potSel=k;persist();Gear.hud(true);this.draw()},'Put on T')):''}</span></div>`}).join('')+`</div><p class="bg-note">Potions drop from enemies now and then. Each kind stacks to ${POT_MAX}.</p>`;
-      h+=`<h3>Tonic flasks <small>${P.tonic} / ${maxTonic()}</small></h3><p class="bg-note">R drinks one. They refill at the Lantern and at lit waystones.</p>`;
-      if(m==='rack'){const st=Gear.stash();h+=`<h3>On the rack <small>${st.length} / ${STASH_MAX}</small></h3>`+(st.length?st.map(w=>this.row(w,A(()=>{const W=WPN[w.t];const ok=W.shield?Gear.sh().length<SHIELD_MAX:v.length<WPN_MAX;if(!ok){callout(W.shield?'Your shield arm is full':'Your bag is full');return}st.splice(st.indexOf(w),1);if(W.shield)Gear.sh().push(w);else{v.push(w)}persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take'))).join(''):'<p class="bg-note">Empty. Leave spare weapons here for later.</p>')}}
-    el.innerHTML=h;el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{Snd.tick();act[+b.dataset.b]()})},
+    let h='';
+    if(m==='anvil'){h+=sec('Weapons and shields')+`<div class="bg-grid">${v.map(w=>G2(w,v,'w')).join('')}${S.map(w=>G2(w,S,'s')).join('')}</div>`}
+    else{h+=sec('Weapons',`${v.length} / ${WPN_MAX}`)+`<div class="bg-grid">${v.map(w=>G2(w,v,'w')).join('')}${E(WPN_MAX-v.length)}</div>`;
+      h+=sec('Shields',`${S.length} / ${SHIELD_MAX}`)+`<div class="bg-grid">${S.map(w=>G2(w,S,'s')).join('')}${E(SHIELD_MAX-S.length)}</div>`;
+      if(m==='rack')h+=sec('On the rack',`${st.length} / ${STASH_MAX}`)+`<div class="bg-grid">${st.map(w=>G2(w,st,'r')).join('')}${st.length?'':E(5)}</div>`;
+      else{const sup=[T({ref:'flask',kind:'flask',name:'Tonic flasks',img:Pics.item('flask'),n:`${P.tonic}`})];
+        if(Gear.arrows())sup.push(T({ref:'arrows',kind:'arrows',name:'Arrows',img:Pics.item('arrows'),n:Gear.arrows()}));
+        for(const k of POT_KEYS)if(p[k])sup.push(T({ref:'pot:'+k,kind:'pot',k,name:POTS[k].n,img:Pics.item('pot:'+k),n:p[k],on:k===Gear.sel()}));
+        h+=sec('Supplies')+`<div class="bg-grid">${sup.join('')}</div>`}}
+    // the side panel: whatever was clicked
+    const it=items.find(q=>q.ref===this.sel);let sd='';
+    if(!it){if(this.sel)this.sel=null;sd=m==='anvil'?(this.pick?`<p class="bg-hint">Keeping the <b>${esc(WPN[this.pick.t].n)}</b>. Now click the one to give up.</p>`:'<p class="bg-hint">Click the weapon to keep, then the one to give up.</p><p class="bg-hint">Two of a kind make one mended weapon. Two different kinds make the kept one stronger.</p>'):'<p class="bg-hint">Click something to see it here.</p>'}
+    else if(it.kind==='w'||it.kind==='s'||it.kind==='r'){const w=it.ref,W=WPN[w.t],sh=!!W.shield,inHand=w===cur,onArm=w===arm;
+      sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">${esc(W.n)}${w.u?` <em>+${w.u}</em>`:''}</div><div class="bsub">${it.kind==='r'?'On the rack':inHand?'In your hand':onArm?'On your arm':sh?'Shield':W.bow?'Bow':'Weapon'}</div>
+        <div class="bf">${this.facts(w).map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>${this.wearBar(w)}`;let acts='';
+      if(m==='anvil'){if(!this.pick)acts=A(()=>{this.pick=w;this.sel=null;this.draw()},'Keep this one','pri');
+        else if(this.pick===w)acts='<span class="bk">Keeping this one</span>'+A(()=>{this.pick=null;this.draw()},'Change');
+        else{const r=Gear.combine(this.pick,w);sd+=`<p class="bg-cmb${r.no?' no':''}">${esc(r.no||r.say)}</p>`;acts=(r.no?'':A(()=>{const res=Gear.doCombine(this.pick,w);callout(res.no||(res.k==='up'?`Strengthened to +${res.u}`:'Mended'));this.sel=res.no?w:this.pick;this.pick=null;this.draw()},'Combine','pri'))+A(()=>{this.pick=null;this.sel=null;this.draw()},'Start over')}}
+      else if(it.kind==='r')acts=A(()=>{const ok=sh?Gear.sh().length<SHIELD_MAX:v.length<WPN_MAX;if(!ok){callout(sh?'Your shield arm is full':'Your bag is full');return}st.splice(st.indexOf(w),1);(sh?Gear.sh():v).push(w);persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take','pri');
+      else{if(sh)acts=onArm?A(()=>{save.nl.shOn=-1;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Unequip'):A(()=>{save.nl.shOn=S.indexOf(w);persist();Wpn.dress();Wpn.hud(true);this.draw()},'Equip','pri');
+        else acts=inHand?'<span class="bk">Equipped</span>':A(()=>{Wpn.equip(v.indexOf(w));this.draw()},'Equip','pri');
+        if(w.t!=='warden'){if(m==='rack')acts+=A(()=>{if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);it.L.splice(it.L.indexOf(w),1);if(sh)save.nl.shOn=0;else save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,v.length-1));this.sel=w;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Put on the rack');
+          else if(NLH.on)acts+=A(()=>{this.sel=null;this.drop(w,it.L)},'Drop')}}
+      sd+=`<div class="ba">${acts}</div>`}
+    else if(it.kind==='pot'){const k=it.k,P2=POTS[k];sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">${esc(P2.n)} <small>×${p[k]}</small></div><div class="bsub">Potion</div><p class="bg-d">${esc(P2.d)}, for a minute.</p>
+        <div class="ba">${A(()=>{this.close();Gear.drink(k)},'Drink','pri')}${k===Gear.sel()?'<span class="bk">On T</span>':A(()=>{save.nl.potSel=k;persist();Gear.hud(true);this.draw()},'Put on T')}</div>`}
+    else if(it.kind==='arrows')sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">Arrows <small>${Gear.arrows()} / ${ARROW_MAX}</small></div><p class="bg-d">Each shot from a bow uses one. Archers and captains carry them.</p>`;
+    else sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">Tonic flasks <small>${P.tonic} / ${maxTonic()}</small></div><p class="bg-d">R drinks one to heal. They refill at the Lantern and at lit waystones.</p>`;
+    el.innerHTML=`<div class="bag2"><div class="bg-main">${h}</div><aside class="bg-side" id="bagSide">${sd}</aside></div>`;
+    el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{Snd.tick();act[+b.dataset.b]()});
+    el.querySelectorAll('[data-s]').forEach(b=>{const q=items[+b.dataset.s];b.onclick=()=>{Snd.tick();const now=performance.now(),dbl=m!=='anvil'&&this.lastRef===q.ref&&now-this.lastT<450;this.lastRef=dbl?null:q.ref;this.lastT=now;
+      this.sel=q.ref;this.draw();
+      // a double-click does the main thing the side panel offers (equip, take, drink)
+      if(dbl){const f=$('bagSide')&&$('bagSide').querySelector('[data-b].pri');if(f){f.click();return}}
+      const f=$('bagBody').querySelector(`[data-s="${items.indexOf(q)}"]`);f&&f.focus({preventScroll:true});
+      if(innerWidth<=640){const sd2=$('bagSide');sd2&&sd2.scrollIntoView({block:'nearest',behavior:'smooth'})}}})},
   drop(w,L){if(!NLH.on)return;L.splice(L.indexOf(w),1);NL.dropItem(w.t,w.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8,w.u|0);if(L===Wpn.inv())save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,L.length-1));else save.nl.shOn=0;persist();Wpn.dress();Wpn.hud(true);this.draw()}};
+
+/* ===================== pictures, help and the bestiary =====================
+   Pics draws a 3D model (an enemy, a weapon, a potion) into a small picture, once, for the bag and the bestiary.
+   HudHelp explains the screen: hover or tap a piece of the HUD for one line about it, or press ? (or "Explain the
+   screen" in the pause menu) to label every piece at once.
+   The bestiary (B, or the pause menu) is a book of every enemy you have met: what it is based on, how it fights and
+   how to beat it, with its picture. Enemies you haven't met yet are shown as shadows. */
+const Pics={cache:new Map(),scene:null,cam:null,
+  setup(){if(this.scene)return;const s=new THREE.Scene();s.background=new THREE.Color(0x17120d);s.add(new THREE.HemisphereLight(0xfff2dc,0x3a2c1c,1.4));
+    const d=new THREE.DirectionalLight(0xffffff,2.4);d.position.set(2,4,3);s.add(d);const d2=new THREE.DirectionalLight(0xffc890,.9);d2.position.set(-3,1.5,-2);s.add(d2);
+    this.scene=s;this.cam=new THREE.PerspectiveCamera(28,1,.05,500)},
+  // draw obj (not in any other scene) seen from dir; returns a data URL
+  shot(obj,size=128,dir,zoom=1){this.setup();const s=this.scene;if(scene.environment)s.environment=scene.environment;s.add(obj);obj.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(obj),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),r=Math.max(.05,Math.hypot(sz.x,sz.y,sz.z)*.5);
+    const v=(dir||new THREE.Vector3(.5,.25,1)).clone().normalize(),dist=r/Math.sin(THREE.MathUtils.degToRad(14))/zoom;this.cam.position.copy(c).addScaledVector(v,dist);this.cam.lookAt(c);
+    this.cam.near=dist/30;this.cam.far=dist*4;this.cam.updateProjectionMatrix();
+    const R=renderer,dpr=R.getPixelRatio(),px=Math.round(size*dpr),ch=R.domElement.height,vp=new THREE.Vector4(),sc=R.getScissorTest(),old=R.getRenderTarget();R.getViewport(vp);
+    let url='';try{R.setRenderTarget(null);R.setViewport(0,0,size,size);R.setScissor(0,0,size,size);R.setScissorTest(true);R.render(s,this.cam);
+      const cv=document.createElement('canvas');cv.width=cv.height=px;cv.getContext('2d').drawImage(R.domElement,0,ch-px,px,px,0,0,px,px);url=cv.toDataURL('image/jpeg',.88)}
+    catch(e){console.error(e)}finally{R.setScissorTest(sc);R.setViewport(vp);R.setRenderTarget(old);s.remove(obj)}return url},
+  // a weapon, shield, potion, arrows or flask
+  item(t){const k='i:'+t;if(this.cache.has(k))return this.cache.get(k);let o,dir;
+    if(t==='arrows')o=arrowBundle();else if(t==='flask')o=flaskMesh();else if(t.startsWith('pot:'))o=potMesh(t.slice(4));
+    else o=wpnMesh(t);
+    const W=WPN[t];const g=new THREE.Group();g.add(o);let zoom=1;
+    if(W&&W.shield){o.rotation.set(0,0,0);dir=new THREE.Vector3(.35,.15,1)}
+    else if(W){o.rotation.set(0,0,-Math.PI/4);if(W.bow)o.rotation.set(0,Math.PI/2,-Math.PI/4);dir=new THREE.Vector3(.6,.15,1);zoom=1.32}
+    else{o.rotation.set(0,0,t==='arrows'?Math.PI/4:0);dir=new THREE.Vector3(.4,.35,1)}
+    const url=this.shot(g,128,dir,zoom);this.cache.set(k,url);return url},
+  // an enemy, built the way the game builds it and stood in its first pose
+  foe(type){const k='f:'+type;if(this.cache.has(k))return this.cache.get(k);let url='';
+    try{const f=new Foe(type,0,-9000,null,0);f.pose&&f.pose(1/30,0);const root=f.rig&&f.rig.root;if(root){root.parent&&root.parent.remove(root);root.position.set(0,0,0);root.rotation.set(0,.5,0);
+        url=this.shot(root,160,new THREE.Vector3(.15,.12,1));scene.add(root)}f.dispose()}catch(e){console.error(e)}
+    this.cache.set(k,url);return url}};
+// a tonic flask, for the bag
+function flaskMesh(){const g=new THREE.Group();g.add(propMesh([part(ico(.12,1),'#e07a52',{s:[1,1.1,1],v:.04}),part(cyl(.04,.046,.12,6),'#3b1a12',{p:[0,.16,0]}),part(cyl(.05,.05,.04,6),'#c9a45c',{p:[0,.235,0]})]));return g}
+
+/* ----- the HUD, explained ----- */
+const HUD_HELP=[
+  ['#hpBar','Health','Health. At zero you fall. R drinks a tonic flask to heal.'],
+  ['#fpBar','Focus','Focus. F (diagnose) spends it to find an enemy\'s weak point; it comes back slowly.'],
+  ['#stBar','Stamina','Stamina. Attacks, rolls, sprinting and blocking use it; it comes back when you ease off.'],
+  ['.tl .xpb','XP','Experience. Fill it to go up a level and raise an attribute.'],
+  ['.tl .items>span:first-child','Tonic flasks','Tonic flasks left. R drinks one; they refill at the Lantern and at lit waystones.'],
+  ['.tl .items>span:nth-child(2)','Level','Your level.'],
+  ['#raceTag','Your people','Your people, and the gift they give you.'],
+  ['#sts','Effects','What is affecting you: burning (roll to put it out), bleeding, or drowsy (it slows you).'],
+  ['#clock','War clock','The war clock: time left before the Last Stand. It only runs while a Warden is in the north.'],
+  ['#compass','Compass','Which way you face. Gold diamond: your order. Flame: a village under attack. House: the camp. Teal: a lit waystone. Red: the spire. Blue: a friend.','big'],
+  ['#obj','Your order','The order you are following, and how far away it is. M opens the map to pick another.','big'],
+  ['#party','Your party','The other Wardens with you, and their health.','big'],
+  ['#boss','Boss','A boss, and how much health it has left.','big'],
+  ['#battle','Battle','A big battle: gold is our side of the front. Push the line north to win.','big'],
+  ['#wpn','Weapon','What you hold, and how worn it is. 1 to 5 or X switch weapons; I opens the bag.'],
+  ['#gearHud .gs','Shield','Your shield and how worn it is. Hold C to block.'],
+  ['#gearHud .gp','Potion','The potion T drinks, and how many you have.'],
+  ['#gearHud .gfx','Potion at work','A potion working on you, and the seconds it has left.']];
+const HudHelp={els:[],
+  find(el){for(const h of HUD_HELP){const m=el&&el.closest&&el.closest(h[0]);if(m&&$('hud').contains(m))return{el:m,h}}return null},
+  tip(hit,ms){const t=$('hudTip');if(!t)return;clearTimeout(this.tm);if(!hit){t.classList.add('hidden');return}t.textContent=hit.h[2];t.classList.remove('hidden');
+    const r=hit.el.getBoundingClientRect(),W=innerWidth,H=innerHeight;t.style.maxWidth=Math.min(300,W-24)+'px';t.style.left='0px';t.style.top='0px';
+    const tr=t.getBoundingClientRect(),x=clamp(r.left+r.width/2-tr.width/2,12,W-tr.width-12),below=r.bottom+tr.height+10<H*.8;
+    t.style.left=Math.round(x)+'px';t.style.top=Math.round(below?r.bottom+8:Math.max(8,r.top-tr.height-8))+'px';if(ms)this.tm=setTimeout(()=>t.classList.add('hidden'),ms)},
+  init(){const hud=$('hud');if(!hud||this.ok)return;this.ok=true;
+    // only these small pieces take the pointer; everything else on the HUD stays click-through (on a touch screen the
+    // big panels stay click-through too, so a swipe that starts on them still turns the camera; ? labels them)
+    const st=document.createElement('style');st.textContent=HUD_HELP.filter(h=>!(isTouch&&h[3])).map(h=>'#hud '+h[0]).join(',')+'{pointer-events:auto;cursor:help}';document.head.appendChild(st);
+    hud.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!document.pointerLockElement)this.tip(this.find(e.target))});
+    hud.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!this.find(e.relatedTarget))this.tip(null)});
+    hud.addEventListener('pointerdown',e=>{const h=this.find(e.target);if(h){e.stopPropagation();this.tip(h,4000)}});
+    const box=$('hudLabels');box.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const l=e.target.closest('[data-i]');if(l)this.tip(this.els[+l.dataset.i])});
+    box.addEventListener('pointerdown',e=>{const l=e.target.closest('[data-i]');if(l){e.preventDefault();this.tip(this.els[+l.dataset.i],4000)}});
+    box.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&e.target.closest('[data-i]'))this.tip(null)});$('hudLabelsOk').onclick=()=>this.overlay()},
+  labels(){const b=$('hudLabels');return b&&!b.classList.contains('hidden')},
+  // every piece on screen labelled at once (? or the pause menu); the game waits while it is up
+  overlay(){this.init();const box=$('hudLabels');if(this.labels()){box.classList.add('hidden');this.tip(null);if(Net.mode==='solo'&&!anyPanel())G.paused=false;return}
+    const W=innerWidth,Hh=innerHeight,list=$('hudLabelsList');this.els=[];list.innerHTML='';box.classList.remove('hidden');
+    for(const hh of HUD_HELP){for(const el of document.querySelectorAll('#hud '+hh[0])){const r=el.getBoundingClientRect();if(!r.width||!r.height||el.closest('.hidden')||getComputedStyle(el).visibility==='hidden'||+getComputedStyle(el).opacity===0)continue;this.els.push({el,h:hh,r});break}}
+    // place each label beside its piece, on whichever side covers the fewest other labels and pieces
+    const bar=box.querySelector('.hl-bar').getBoundingClientRect(),placed=[{l:bar.left,t:bar.top,r:bar.right,b:bar.bottom}],hit=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+    const rects=this.els.map(e=>({l:e.r.left,t:e.r.top,r:e.r.right,b:e.r.bottom}));
+    this.els.forEach((e,i)=>{const sp=document.createElement('span');sp.className='hl';sp.dataset.i=i;sp.textContent=e.h[1];list.appendChild(sp);const w=sp.offsetWidth,h=sp.offsetHeight,r=e.r,cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
+      const C={l:[r.right+10,cy-h/2],r:[r.left-10-w,cy-h/2],b:[cx-w/2,r.bottom+8],t:[cx-w/2,r.top-8-h]};
+      const order=cx<W*.36?['l','b','t','r']:cx>W*.64?['r','b','t','l']:['b','t','l','r'];let best=null;
+      order.forEach((k,j)=>{let[x,y]=C[k];x=clamp(x,6,W-w-6);y=clamp(y,6,Hh-h-6);const q={l:x,t:y,r:x+w,b:y+h};let sc=j*40;
+        for(const o of placed)sc+=hit(q,o)*300;rects.forEach((o,m)=>{sc+=hit(q,o)*(m===i?30:12)});if(!best||sc<best.sc)best={sc,k,x,y,q}});
+      placed.push(best.q);sp.classList.add('hl-'+best.k);sp.style.left=Math.round(best.x)+'px';sp.style.top=Math.round(best.y)+'px'});
+    if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock()}};
+
+/* ----- the bestiary ----- */
+// for every enemy: what it is based on, how it fights, and how to beat it
+const BOOK=[
+  ['yes_blade','The footman: G.P.T.\'s foot soldier. The porcelain mask smiles because a Yesman agrees with everything.','Two quick cuts, one after the other.','Step back after the second cut and strike while he recovers.'],
+  ['yes_spear','A pikeman in a kettle hat, like the pike squares of old wars.','A long thrust from three metres away that makes you bleed.','Get inside his reach: up close the pike is slow.'],
+  ['yes_shield','A shieldbearer in a nasal helm with a kite shield, like a Norman knight.','Slow axe cuts from behind his shield.','His shield stops most blows from the front. Get behind him, or break through with a heavy blow from a mace.'],
+  ['yes_archer','A longbowman in a deep hood, with a quiver on his back.','Keeps nine to seventeen metres away and shoots.','Close the distance fast: up close he only has a knife. Roll through his arrows, or block them.'],
+  ['yes_torch','A torchbearer in a monk\'s robe: the ones who set the villages alight.','Swings his torch and sets you burning.','If you catch fire, roll to put it out. Beat a torch crew in time and its village is saved.'],
+  ['yes_drum','A drummer in a tall shako, beating the march.','Hardly fights; his drum makes the Yesmen around him stronger.','Take him out first and the squad loses its beat.'],
+  ['yes_captain','A captain in a plumed helm and a red cape.','Heavy mace swings, and an overhead slam.','Roll the slam, then punish. When the captain falls, most of his squad runs.'],
+  ['bandit','A highwayman, the masked robber of the old roads.','Fast knife cuts that make you bleed.','He has little health: a few clean hits finish him.'],
+  ['sleeper','The Mothman of American folklore: a moth-winged man said to appear before disaster.','Slow, but the dust from his wings makes you drowsy, and drowsy slows you down.','Keep moving and don\'t let two of them catch you at once. He is frail.'],
+  ['wolf','A dire wolf with a ruff and amber eyes, sickened by G.P.T.\'s blight.','Hunts in packs; bites make you bleed.','Wounded wolves run. Keep something at your back so the pack can\'t circle you.'],
+  ['boar','A bristle-backed tusked boar, like the boars of old hunting tales.','Charges in a straight line from up to seven metres away.','Roll aside from the charge and hit it as it thunders past.'],
+  ['gaunt','A hairless, starving hound with white eyes, from the deep north.','Very fast; its bites make you bleed.','It can\'t turn quickly after a lunge: sidestep and strike.'],
+  ['yes_brute','The Minotaur of Greek myth: a bull-headed giant.','Huge overhead slams, and one that hits all around him.','Every swing has a long wind-up. Roll away, then strike his back.'],
+  ['pale_knight','A crow in plate armour with a tower shield, like the beaked plague doctors turned knight.','A long spear thrust that makes you bleed, and quick jabs.','His shield stops nearly everything from the front: circle round it. He bursts into feathers when he falls.'],
+  ['herald_praise','A bishop in a mitre, with a smiling gold mask and a halo.','Wide swings and a crushing slam. He calls a chorus of Yesmen who fight harder while he sings.','Cut down the chorus quickly, then turn on him.'],
+  ['herald_ash','A burning ash-tree giant, like the Wicker Man and the Green Man of old tales.','Every blow sets you burning; when angered, fire rings out around him.','Roll out of the fire rings, and roll again to put the flames out.'],
+  ['herald_hunger','A wendigo, the starving spirit of Algonquian legend: a giant with a deer skull and antlers.','Bites that bleed and drain you, and a long charge. He calls wolves when hurt.','Sidestep the charge: he overshoots and has to turn.'],
+  ['herald_certainty','Lady Justice: blindfolded, in plate, with a tower shield.','Hurls bolts from afar. A ward rises that stops everything but heavy blows.','When the ward is up, a heavy attack shatters it.'],
+  ['tyrant','A colossal king in crimson and ermine behind a cracked, smiling mask: G.P.T. himself.','Three phases, each angrier than the last.','Bring down the Heralds first: every Herald still standing makes him stronger.']];
+const Book={on:false,sel:null,
+  met(){if(!save.book||typeof save.book!=='object')save.book={};return save.book},
+  seen(type){if(!BOOK.some(b=>b[0]===type))return;const m=this.met();if(m[type]==null){m[type]=0;persist();if(G.mode==='play'&&NLH.on)toast(`New in the bestiary: ${FOE_DEF[type].n}${isTouch?' (pause menu)':' (B)'}`)}},
+  kill(f){if(!f||!BOOK.some(b=>b[0]===f.type)||Math.hypot(f.x-P.x,f.z-P.z)>60)return;const m=this.met();if(m[f.type]==null)this.seen(f.type);m[f.type]=(m[f.type]|0)+1;persist()},
+  // enemies close by count as met
+  watch(){const now=performance.now();if(now-(this.wt||0)<1000)return;this.wt=now;for(const f of FOES)if(!f.dead&&Math.hypot(f.x-P.x,f.z-P.z)<26&&this.met()[f.type]==null)this.seen(f.type)},
+  open(){this.on=true;show('bookWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();
+    const m=this.met();if(!this.sel||m[this.sel]==null)this.sel=BOOK.map(b=>b[0]).find(t=>m[t]!=null)||null;this.draw()},
+  close(){if(!this.on)return;this.on=false;show('bookWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
+  toggle(){if(this.on)this.close();else if(G.mode==='play'&&!anyPanel())this.open()},
+  draw(){const m=this.met(),n=BOOK.filter(b=>m[b[0]]!=null).length;$('bookCount').textContent=`${n} of ${BOOK.length} met`;
+    $('bookGrid').innerHTML=BOOK.map(([t])=>{const k=m[t]!=null;return`<button class="bk-tile${t===this.sel?' sel':''}${k?'':' unk'}" data-t="${t}" title="${k?esc(FOE_DEF[t].n):'Not met yet'}">${k?`<img alt="" src="${Pics.foe(t)}">`:'<span>?</span>'}<b>${k?esc(FOE_DEF[t].n):'???'}</b></button>`}).join('');
+    $('bookGrid').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(m[b.dataset.t]==null)return;Snd.tick();this.sel=b.dataset.t;this.draw()});
+    const e=BOOK.find(b=>b[0]===this.sel),side=$('bookSide');
+    if(!e){side.innerHTML='<p class="bg-note">You haven\'t met any enemies yet. They appear here once you see them up close.</p>';return}
+    side.innerHTML=`<img class="bk-big" alt="" src="${Pics.foe(e[0])}"><h3>${esc(FOE_DEF[e[0]].n)}</h3><p class="bk-from">${esc(e[1])}</p><h4>How it fights</h4><p>${esc(e[2])}</p><h4>How to beat it</h4><p>${esc(e[3])}</p><p class="bk-kills">Defeated: ${m[e[0]]|0}</p>`}};
 
 /* ===================== networking =====================
    Shared village hub. Inside Claude the page uses the live room capability; elsewhere it falls back to
@@ -4865,7 +5100,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -4890,7 +5125,9 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
     case'KeyI':if(G.mode==='play'&&(Bag.on||!anyPanel()))Bag.toggle();break;
     case'KeyT':input.pot=1;break;
-    case'Escape':case'KeyP':if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'KeyB':if(G.mode==='play'&&(Book.on||!anyPanel()))Book.toggle();break;
+    case'Slash':if(G.mode==='play'&&(HudHelp.labels()||!anyPanel()))HudHelp.overlay();break;
+    case'Escape':case'KeyP':if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -4911,7 +5148,7 @@ function togglePause(){if(G.mode!=='play')return;if(G.lvlOpen&&$('pauseWrap').cl
 $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
-$('pBag').onclick=()=>{show('pauseWrap',false);Bag.open('bag')};$('bagClose').onclick=()=>Bag.close();
+$('pBag').onclick=()=>{show('pauseWrap',false);Bag.open('bag')};$('pBook').onclick=()=>{show('pauseWrap',false);Book.open()};$('bookClose').onclick=()=>Book.close();$('pHelp').onclick=()=>{show('pauseWrap',false);G.paused=false;HudHelp.overlay()};$('bagClose').onclick=()=>Bag.close();
 
 $('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=Tower.on};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
@@ -4952,7 +5189,7 @@ function lobbyTick(){if(Net.lobby&&G.mode==='title'&&Net.mode!=='solo'){const no
 
 /* ===================== game flow ===================== */
 function startGame(kind,wake){
-  show('coopWrap',false);show('title',false);show('hud',true);show('touch',isTouch);document.body.classList.toggle('touchui',isTouch);
+  show('coopWrap',false);show('title',false);show('hud',true);HudHelp.init();show('touch',isTouch);document.body.classList.toggle('touchui',isTouch);
   G.mode='play';G.paused=false;Net.started=kind==='coop';G.auth=kind!=='coop'||Net.host;G.run++;G.stats={t0:performance.now(),deaths:0,hits:0,dodges:0,diag:0};
   Dlg.reset();if(pr.lookKey!==JSON.stringify(encLook(save.look)))rebuildPlayer();Wpn.dress();Wpn.hud(true);clearStatus();Tut.load();show('obj',true);respawnPlayer(false);camS.init=false;G.doneKind='';
   {const R0=RACES[save.look.race],t=$('raceTag');t.textContent=`${R0.n} \u00b7 ${RARITY[R0.r].n} \u00b7 ${R0.perk}`;t.style.setProperty('--rc',RARITY[R0.r].c)}
@@ -5048,7 +5285,7 @@ function loop(){
   requestAnimationFrame(loop);
   const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);

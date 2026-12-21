@@ -223,7 +223,6 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
     if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z,lvl+.2,R,6));grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
     if(s.k==='village'&&terr.owner!=='party'){const st=Burn.state(s);
       if(st==='untouched'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
-      else if(st==='threatened'){grp(()=>spawnSquad(s.x+24,s.z-16,lvl,R,3));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
       else if(st==='burning')grp(()=>{const q=spawnCrew(s.x+4,s.z+4,lvl,R);q.crew=s.id;return q});
       else if(st==='ash'&&R()<.6)grp(()=>spawnPack('bandit',s.x+6,s.z+5,lvl,2+Math.floor(R()*2),R))}}
   const own=terr.owner,pSquad=own==='gpt'?.16+lvl*.2:own==='contested'?.12:.03;

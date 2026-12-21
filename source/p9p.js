@@ -187,26 +187,69 @@ const Gear={fx:{},brk:0,
     if(this.sh().indexOf(a)>=0)save.nl.shOn=this.sh().indexOf(a);else save.nl.shOn=Math.min(save.nl.shOn|0,Math.max(0,this.sh().length-1));
     Snd.clang(1);Snd.chime();persist();Wpn.dress();Wpn.hud(true);return r}};
 
-/* ===================== the bag (I) ===================== */
-const Bag={on:false,mode:'bag',pick:null,
-  open(mode){this.mode=mode||'bag';this.pick=null;this.on=true;show('bagWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.draw()},
+/* ===================== the bag (I) =====================
+   A grid of pictures: weapons, shields, then supplies (arrows, potions, flasks). Click one and the side panel shows
+   its picture, its stats and what you can do with it (Equip, Drop, Drink...); double-click does the first of those.
+   The anvil and the weapon rack use the same grid. */
+const Bag={on:false,mode:'bag',sel:null,pick:null,
+  open(mode){this.mode=mode||'bag';this.sel=null;this.pick=null;this.on=true;show('bagWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.draw()},
   close(){if(!this.on)return;this.on=false;show('bagWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
   toggle(){if(this.on)this.close();else if(G.mode==='play'&&!anyPanel())this.open('bag')},
-  stats(w){const W=WPN[w.t];if(W.shield)return`stops ${Math.round(W.guard*100)}% of a blow · ${W.cost} stamina a block`;
-    const dmg=Math.round(W.dmg*(1+UPG_STEP*(w.u|0))*100);return W.bow?`damage ${dmg} · ranged`:`damage ${dmg} · reach ${W.reach>0?'+':''}${W.reach} m${W.bleed?' · bleeds':''}${W.burn?' · burns':''}`},
-  wear(w){const W=WPN[w.t];if(w.t==='warden')return'<span class="bwr"><small class="bk">never breaks</small></span>';const f=w.d/W.dur;return`<span class="bwr"><span class="bw"><i style="width:${Math.round(f*100)}%;background:${f<.25?'#d0563a':f<.5?'#d8a43a':'#c9a45c'}"></i></span><small>${w.d}/${W.dur}</small></span>`},
-  row(w,acts){const W=WPN[w.t];return`<div class="bg-row${this.pick===w?' sel':''}"><b>${esc(W.n)}${w.u?` <em>+${w.u}</em>`:''}</b><span class="bs">${this.stats(w)}</span>${this.wear(w)}<span class="ba">${acts}</span></div>`},
-  draw(){const el=$('bagBody');if(!el)return;const v=Wpn.inv(),S=Gear.sh(),cur=Wpn.cur(),arm=Gear.arm(),p=Gear.pots(),sel=Gear.sel(),m=this.mode,items=[];let h='';const btn=(id,txt,cls='')=>{items.push(id);return`<button class="btn sm ${cls}" data-b="${items.length-1}">${txt}</button>`},act=[];
-    const A=(fn,txt,cls)=>{act.push(fn);return btn(act.length-1,txt,cls)};
+  dmg(w){return Math.round(WPN[w.t].dmg*(1+UPG_STEP*(w.u|0))*100)},
+  // what a weapon or shield does, as label and value rows (damage is compared with what is in hand)
+  facts(w){const W=WPN[w.t],R=[];
+    if(W.shield){R.push(['Blocks',`${Math.round(W.guard*100)}% of a blow`],['Stamina',`${W.cost} a block`]);const a=Gear.arm();if(a&&a!==w){const g=Math.round((W.guard-WPN[a.t].guard)*100);if(g)R[0][1]+=` <em class="${g>0?'up':'dn'}">${g>0?'+':''}${g}</em>`}}
+    else{const c=Wpn.cur(),d=this.dmg(w),cd=c&&c!==w?this.dmg(c):null;
+      R.push(['Damage',`${d}${cd!=null&&cd!==d?` <em class="${d>cd?'up':'dn'}">${d>cd?'+':''}${d-cd}</em>`:''}`]);
+      if(W.bow)R.push(['Draw',`${W.draw} s to full`],['Uses','arrows']);
+      else R.push(['Reach',W.reach>0?`+${W.reach} m`:W.reach<0?`${W.reach} m`:'normal'],['Stamina',W.st<.8?'light':W.st>1.15?'heavy':'normal']);
+      const sp=[W.bleed&&'bleeds',W.burn&&'burns',W.shieldBreak&&'breaks shields',W.heavy&&!W.shieldBreak&&'strong heavy blows',W.unique&&'one of a kind'].filter(Boolean);if(sp.length)R.push(['Special',sp.join(', ')])}
+    return R},
+  wearBar(w){const W=WPN[w.t];if(w.t==='warden')return'<p class="bf-w">Never breaks</p>';const f=w.d/W.dur;return`<p class="bf-w"><span class="bw"><i style="width:${Math.round(f*100)}%;background:${this.wc(f)}"></i></span>${w.d} / ${W.dur} wear left</p>`},
+  wc(f){return f<.25?'#d0563a':f<.5?'#d8a43a':'#c9a45c'},
+  draw(){const el=$('bagBody');if(!el)return;const m=this.mode,v=Wpn.inv(),S=Gear.sh(),st=Gear.stash(),cur=Wpn.cur(),arm=Gear.arm(),p=Gear.pots(),act=[],items=[];
+    const A=(fn,txt,cls='')=>{act.push(fn);return`<button class="btn sm ${cls}" data-b="${act.length-1}">${txt}</button>`};
+    // one picture; it: {ref, kind, L, name, img, on, u, n, wear, tag, dim}
+    const T=it=>{items.push(it);const i=items.length-1,s=this.sel===it.ref;return`<button class="bt${it.on?' on':''}${s?' sel':''}${it.dim?' dim':''}" data-s="${i}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-pressed="${s}"><img alt="" src="${it.img}" draggable="false">${it.u?`<em>+${it.u}</em>`:''}${it.n!=null?`<small>${it.n}</small>`:''}${it.wear!=null?`<i style="width:${Math.round(it.wear*100)}%;background:${this.wc(it.wear)}"></i>`:''}${it.tag?`<b class="tg">${it.tag}</b>`:''}</button>`};
+    const E=n=>'<span class="bt empty" aria-hidden="true"></span>'.repeat(Math.max(0,n));
+    const G2=(w,L,kind)=>{const W=WPN[w.t];return T({ref:w,kind,L,name:(W.n+(w.u?' +'+w.u:'')),img:Pics.item(w.t),on:w===cur||w===arm,u:w.u,wear:w.t==='warden'?null:w.d/W.dur,
+      tag:m==='anvil'?(w===this.pick?'Keep':this.pick&&w===this.sel?'Give up':''):''})};
+    const sec=(t,n)=>`<div class="bg-sec"><span>${t}</span>${n?`<small>${n}</small>`:''}</div>`;
     $('bagH').textContent=m==='anvil'?'The anvil':m==='rack'?'The weapon rack':'Your bag';
-    if(m==='anvil'){h+=`<p class="bg-note">${this.pick?`Keeping <b>${esc(WPN[this.pick.t].n)}</b>. Now pick the one to give up.`:'Pick the weapon to keep, then the one to give up. Two of a kind make one mended weapon; two different kinds make the first one stronger.'}</p>`;
-      if(this.pick&&this.other){const r=Gear.combine(this.pick,this.other);h+=`<div class="bg-combine">${r.no?`<span>${esc(r.no)}</span>`:`<span>${esc(r.say)}</span>${A(()=>{const res=Gear.doCombine(this.pick,this.other);callout(res.no||(res.k==='up'?`Strengthened to +${res.u}`:'Mended'));this.pick=null;this.other=null;this.draw()},'Combine','pri')}`}</div>`}
-      const all=v.concat(S);h+=`<h3>Weapons and shields</h3>`+all.map(w=>this.row(w,this.pick===w?A(()=>{this.pick=null;this.other=null;this.draw()},'Keeping'):this.pick?A(()=>{this.other=w;this.draw()},this.other===w?'Giving up':'Give up',this.other===w?'pri':''):A(()=>{this.pick=w;this.other=null;this.draw()},'Keep'))).join('')}
-    else{h+=`<h3>Weapons <small>${v.length} / ${WPN_MAX}</small></h3>`+(v.length?v.map((w,i)=>this.row(w,(w===cur?'<span class="bk">in hand</span>':A(()=>{Wpn.equip(i);this.draw()},'Hold'))+(w.t==='warden'||(!NLH.on&&m!=='rack')?'':m==='rack'?A(()=>{const st=Gear.stash();if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);v.splice(v.indexOf(w),1);save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,v.length-1));persist();Wpn.dress();Wpn.hud(true);this.draw()},'To the rack'):A(()=>this.drop(w,v),'Drop')))).join(''):'<p class="bg-note">Bare hands.</p>');
-      h+=`<h3>Shields <small>${S.length} / ${SHIELD_MAX}</small></h3>`+(S.length?S.map((w,i)=>this.row(w,(w===arm?A(()=>{save.nl.shOn=-1;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take off'):A(()=>{save.nl.shOn=i;persist();Wpn.dress();Wpn.hud(true);this.draw()},'On the arm'))+(m==='rack'?A(()=>{const st=Gear.stash();if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);S.splice(S.indexOf(w),1);save.nl.shOn=0;persist();Wpn.dress();Wpn.hud(true);this.draw()},'To the rack'):NLH.on?A(()=>this.drop(w,S),'Drop'):''))).join(''):'<p class="bg-note">No shield. Shieldbearers and bandits carry them; hold C to block.</p>');
-      h+=`<h3>Arrows <small>${Gear.arrows()} / ${ARROW_MAX}</small></h3><p class="bg-note">${Gear.arrows()?'Each shot from a bow uses one.':'None. Archers and captains carry them.'}</p>`;
-      h+=`<h3>Potions</h3><div class="bg-pots">`+POT_KEYS.map(k=>{const P2=POTS[k],n=p[k];return`<div class="bg-pot${k===sel?' sel':''}${n?'':' none'}"><i style="background:${P2.c}"></i><b>${esc(P2.n)} <small>×${n}</small></b><span>${esc(P2.d)}, for a minute</span><span class="ba">${n?A(()=>{this.close();Gear.drink(k)},'Drink')+(k===sel?'<span class="bk">on T</span>':A(()=>{save.nl.potSel=k;persist();Gear.hud(true);this.draw()},'Put on T')):''}</span></div>`}).join('')+`</div><p class="bg-note">Potions drop from enemies now and then. Each kind stacks to ${POT_MAX}.</p>`;
-      h+=`<h3>Tonic flasks <small>${P.tonic} / ${maxTonic()}</small></h3><p class="bg-note">R drinks one. They refill at the Lantern and at lit waystones.</p>`;
-      if(m==='rack'){const st=Gear.stash();h+=`<h3>On the rack <small>${st.length} / ${STASH_MAX}</small></h3>`+(st.length?st.map(w=>this.row(w,A(()=>{const W=WPN[w.t];const ok=W.shield?Gear.sh().length<SHIELD_MAX:v.length<WPN_MAX;if(!ok){callout(W.shield?'Your shield arm is full':'Your bag is full');return}st.splice(st.indexOf(w),1);if(W.shield)Gear.sh().push(w);else{v.push(w)}persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take'))).join(''):'<p class="bg-note">Empty. Leave spare weapons here for later.</p>')}}
-    el.innerHTML=h;el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{Snd.tick();act[+b.dataset.b]()})},
+    let h='';
+    if(m==='anvil'){h+=sec('Weapons and shields')+`<div class="bg-grid">${v.map(w=>G2(w,v,'w')).join('')}${S.map(w=>G2(w,S,'s')).join('')}</div>`}
+    else{h+=sec('Weapons',`${v.length} / ${WPN_MAX}`)+`<div class="bg-grid">${v.map(w=>G2(w,v,'w')).join('')}${E(WPN_MAX-v.length)}</div>`;
+      h+=sec('Shields',`${S.length} / ${SHIELD_MAX}`)+`<div class="bg-grid">${S.map(w=>G2(w,S,'s')).join('')}${E(SHIELD_MAX-S.length)}</div>`;
+      if(m==='rack')h+=sec('On the rack',`${st.length} / ${STASH_MAX}`)+`<div class="bg-grid">${st.map(w=>G2(w,st,'r')).join('')}${st.length?'':E(5)}</div>`;
+      else{const sup=[T({ref:'flask',kind:'flask',name:'Tonic flasks',img:Pics.item('flask'),n:`${P.tonic}`})];
+        if(Gear.arrows())sup.push(T({ref:'arrows',kind:'arrows',name:'Arrows',img:Pics.item('arrows'),n:Gear.arrows()}));
+        for(const k of POT_KEYS)if(p[k])sup.push(T({ref:'pot:'+k,kind:'pot',k,name:POTS[k].n,img:Pics.item('pot:'+k),n:p[k],on:k===Gear.sel()}));
+        h+=sec('Supplies')+`<div class="bg-grid">${sup.join('')}</div>`}}
+    // the side panel: whatever was clicked
+    const it=items.find(q=>q.ref===this.sel);let sd='';
+    if(!it){if(this.sel)this.sel=null;sd=m==='anvil'?(this.pick?`<p class="bg-hint">Keeping the <b>${esc(WPN[this.pick.t].n)}</b>. Now click the one to give up.</p>`:'<p class="bg-hint">Click the weapon to keep, then the one to give up.</p><p class="bg-hint">Two of a kind make one mended weapon. Two different kinds make the kept one stronger.</p>'):'<p class="bg-hint">Click something to see it here.</p>'}
+    else if(it.kind==='w'||it.kind==='s'||it.kind==='r'){const w=it.ref,W=WPN[w.t],sh=!!W.shield,inHand=w===cur,onArm=w===arm;
+      sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">${esc(W.n)}${w.u?` <em>+${w.u}</em>`:''}</div><div class="bsub">${it.kind==='r'?'On the rack':inHand?'In your hand':onArm?'On your arm':sh?'Shield':W.bow?'Bow':'Weapon'}</div>
+        <div class="bf">${this.facts(w).map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>${this.wearBar(w)}`;let acts='';
+      if(m==='anvil'){if(!this.pick)acts=A(()=>{this.pick=w;this.sel=null;this.draw()},'Keep this one','pri');
+        else if(this.pick===w)acts='<span class="bk">Keeping this one</span>'+A(()=>{this.pick=null;this.draw()},'Change');
+        else{const r=Gear.combine(this.pick,w);sd+=`<p class="bg-cmb${r.no?' no':''}">${esc(r.no||r.say)}</p>`;acts=(r.no?'':A(()=>{const res=Gear.doCombine(this.pick,w);callout(res.no||(res.k==='up'?`Strengthened to +${res.u}`:'Mended'));this.sel=res.no?w:this.pick;this.pick=null;this.draw()},'Combine','pri'))+A(()=>{this.pick=null;this.sel=null;this.draw()},'Start over')}}
+      else if(it.kind==='r')acts=A(()=>{const ok=sh?Gear.sh().length<SHIELD_MAX:v.length<WPN_MAX;if(!ok){callout(sh?'Your shield arm is full':'Your bag is full');return}st.splice(st.indexOf(w),1);(sh?Gear.sh():v).push(w);persist();Wpn.dress();Wpn.hud(true);this.draw()},'Take','pri');
+      else{if(sh)acts=onArm?A(()=>{save.nl.shOn=-1;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Unequip'):A(()=>{save.nl.shOn=S.indexOf(w);persist();Wpn.dress();Wpn.hud(true);this.draw()},'Equip','pri');
+        else acts=inHand?'<span class="bk">Equipped</span>':A(()=>{Wpn.equip(v.indexOf(w));this.draw()},'Equip','pri');
+        if(w.t!=='warden'){if(m==='rack')acts+=A(()=>{if(st.length>=STASH_MAX){callout('The rack is full');return}st.push(w);it.L.splice(it.L.indexOf(w),1);if(sh)save.nl.shOn=0;else save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,v.length-1));this.sel=w;persist();Wpn.dress();Wpn.hud(true);this.draw()},'Put on the rack');
+          else if(NLH.on)acts+=A(()=>{this.sel=null;this.drop(w,it.L)},'Drop')}}
+      sd+=`<div class="ba">${acts}</div>`}
+    else if(it.kind==='pot'){const k=it.k,P2=POTS[k];sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">${esc(P2.n)} <small>×${p[k]}</small></div><div class="bsub">Potion</div><p class="bg-d">${esc(P2.d)}, for a minute.</p>
+        <div class="ba">${A(()=>{this.close();Gear.drink(k)},'Drink','pri')}${k===Gear.sel()?'<span class="bk">On T</span>':A(()=>{save.nl.potSel=k;persist();Gear.hud(true);this.draw()},'Put on T')}</div>`}
+    else if(it.kind==='arrows')sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">Arrows <small>${Gear.arrows()} / ${ARROW_MAX}</small></div><p class="bg-d">Each shot from a bow uses one. Archers and captains carry them.</p>`;
+    else sd=`<img class="bg-big" alt="" src="${it.img}"><div class="bn">Tonic flasks <small>${P.tonic} / ${maxTonic()}</small></div><p class="bg-d">R drinks one to heal. They refill at the Lantern and at lit waystones.</p>`;
+    el.innerHTML=`<div class="bag2"><div class="bg-main">${h}</div><aside class="bg-side" id="bagSide">${sd}</aside></div>`;
+    el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{Snd.tick();act[+b.dataset.b]()});
+    el.querySelectorAll('[data-s]').forEach(b=>{const q=items[+b.dataset.s];b.onclick=()=>{Snd.tick();const now=performance.now(),dbl=m!=='anvil'&&this.lastRef===q.ref&&now-this.lastT<450;this.lastRef=dbl?null:q.ref;this.lastT=now;
+      this.sel=q.ref;this.draw();
+      // a double-click does the main thing the side panel offers (equip, take, drink)
+      if(dbl){const f=$('bagSide')&&$('bagSide').querySelector('[data-b].pri');if(f){f.click();return}}
+      const f=$('bagBody').querySelector(`[data-s="${items.indexOf(q)}"]`);f&&f.focus({preventScroll:true});
+      if(innerWidth<=640){const sd2=$('bagSide');sd2&&sd2.scrollIntoView({block:'nearest',behavior:'smooth'})}}})},
   drop(w,L){if(!NLH.on)return;L.splice(L.indexOf(w),1);NL.dropItem(w.t,w.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8,w.u|0);if(L===Wpn.inv())save.nl.cur=Math.min(save.nl.cur|0,Math.max(0,L.length-1));else save.nl.shOn=0;persist();Wpn.dress();Wpn.hud(true);this.draw()}};

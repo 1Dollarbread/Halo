@@ -56,22 +56,63 @@
 .tw-card{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;margin-bottom:7px;border:1px solid rgba(201,164,92,.28);cursor:pointer;background:rgba(0,0,0,.18)}
 .tw-card:hover{border-color:#c9a45c}.tw-card.on{border-color:#ffd27a;background:rgba(255,210,122,.1)}.tw-card i{flex:0 0 12px;height:12px;border-radius:50%;margin-top:4px;border:1.5px solid #f6eed8}
 .tw-card b{display:block;font-size:15px;color:#f3e6c8}.tw-card small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.tw-card>div{flex:1;min-width:0}.tw-card span{flex:none;margin-left:4px;font:600 12px Cinzel,serif;color:#c9a45c;white-space:nowrap}
-.tw-warn{color:#ff9a6a;font-size:14px}
+.tw-warn{color:#ff9a6a;font-size:14px}.tw-time{color:#ff8a6a;font-weight:700}
 .tw-travel{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(95,212,196,.55);background:rgba(95,212,196,.12);font-size:14px}.tw-travel small{display:block;opacity:.8;font-size:12px}.tw-travel .btn{flex:none;padding:6px 12px}.tw-travel .btn:disabled{opacity:.45;cursor:default}
 
-/* the bag */
-.panel.bag{width:min(720px,100%)}
-#bagBody h3{font:700 15px/1.2 Cinzel,serif;color:#e6d7b6;margin:16px 0 6px;letter-spacing:.04em;border-bottom:1px solid rgba(201,164,92,.3);padding-bottom:4px}#bagBody h3 small{font:500 13px "Cormorant Garamond",serif;color:#bfae8c;margin-left:6px}
-.bg-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 120px minmax(150px,auto);align-items:center;gap:10px;padding:6px 8px;border:1px solid transparent;font:500 14px "Cormorant Garamond",serif;color:#d9cba8}
-.bg-row b{font:600 14px Cinzel,serif;color:#f1e3c3}.bg-row b em{font-style:normal;color:#9ee37a}.bg-row.sel{border-color:rgba(158,227,122,.6);background:rgba(158,227,122,.08)}
-.bg-row .bs{font-size:13px;color:#bfae8c}.bw{display:inline-block;width:56px;height:5px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.45);vertical-align:middle;margin-right:6px}.bw i{display:block;height:100%}
-.bg-row small{font-size:12px;color:#bfae8c}.ba{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.bk{font:600 12px Cinzel,serif;color:#9a8b6c;align-self:center;padding:0 6px}
+/* the bag: a grid of pictures and a side panel for the one you clicked */
+.panel.bag{width:min(800px,100%)}
+.bag2{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}
+.bg-sec{display:flex;justify-content:space-between;align-items:baseline;font:700 13px Cinzel,serif;letter-spacing:.06em;color:#e6d7b6;margin:14px 0 7px;border-bottom:1px solid rgba(201,164,92,.28);padding-bottom:3px}.bg-sec:first-child{margin-top:2px}.bg-sec small{font:600 12px Cinzel,serif;color:#9a8b6c}
+.bg-grid{display:grid;grid-template-columns:repeat(auto-fill,68px);gap:8px}
+.bt{position:relative;width:68px;height:68px;padding:0;margin:0;border:1px solid rgba(201,164,92,.32);border-radius:5px;background:radial-gradient(circle at 50% 40%,#2a2016,#140f0a);overflow:hidden;cursor:pointer;display:block;transition:border-color .12s,transform .12s}
+.bt img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+.bt:hover{border-color:rgba(241,227,195,.75)}.bt:focus-visible{outline:2px solid #f1e3c3;outline-offset:2px}
+.bt.on{border-color:#c9a45c;box-shadow:inset 0 0 0 1px #c9a45c}.bt.on::before{content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#c9a45c;box-shadow:0 0 6px #c9a45c}
+.bt.sel{border-color:#f1e3c3;box-shadow:0 0 0 2px #f1e3c3,0 0 14px rgba(241,227,195,.35);transform:translateY(-1px)}
+.bt em{position:absolute;right:4px;top:2px;font:700 12px Cinzel,serif;font-style:normal;color:#9ee37a;text-shadow:0 1px 2px #000}
+.bt small{position:absolute;right:5px;bottom:4px;font:700 13px Cinzel,serif;color:#f1e3c3;text-shadow:0 1px 3px #000,0 0 4px #000}
+.bt>i{position:absolute;left:0;bottom:0;height:3px}
+.bt .tg{position:absolute;left:0;right:0;top:0;font:700 10px Cinzel,serif;letter-spacing:.05em;color:#14100b;background:#9ee37a;padding:1px 0;text-align:center}
+.bt.empty{border-style:dashed;border-color:rgba(201,164,92,.22);background:rgba(0,0,0,.18);cursor:default}
+.bg-side{position:sticky;top:0;border:1px solid rgba(201,164,92,.3);border-radius:6px;background:rgba(10,8,5,.45);padding:14px;min-height:270px;font:500 15px "Cormorant Garamond",serif;color:#d9cba8}
+.bg-big{width:132px;height:132px;display:block;margin:0 auto 10px;border-radius:6px;border:1px solid rgba(201,164,92,.25)}
+.bg-side .bn{font:700 16px Cinzel,serif;color:#f1e3c3;text-align:center}.bg-side .bn em{font-style:normal;color:#9ee37a}.bg-side .bn small{font:600 13px Cinzel,serif;color:#bfae8c}
+.bsub{font:600 11px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:#9a8b6c;text-align:center;margin:2px 0 10px}
+.bf{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.bf span:nth-child(odd){color:#9a8b6c}.bf span:nth-child(even){color:#f1e3c3;text-align:right}
+.bf em{font-style:normal;font-weight:700}.bf em.up{color:#9ee37a}.bf em.dn{color:#e07a5a}
+.bf-w{margin:10px 0 0;font-size:14px;color:#bfae8c}.bw{display:inline-block;width:70px;height:6px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.45);vertical-align:middle;margin-right:8px}.bw i{display:block;height:100%}
+.bg-d{margin:8px 0 0;font-size:15px;color:#d9cba8;text-align:center}
+.bg-hint{margin:6px 0;font-size:15px;color:#9a8b6c;text-align:center}
+.bg-cmb{margin:10px 0 0;padding:7px 9px;border:1px solid rgba(158,227,122,.5);background:rgba(158,227,122,.08);font-size:15px;color:#e6d7b6}.bg-cmb.no{border-color:rgba(224,122,90,.5);background:rgba(224,122,90,.08)}
+.ba{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:14px}.bk{font:600 12px Cinzel,serif;color:#9a8b6c;align-self:center;padding:0 6px}
 .btn.sm{min-height:32px;padding:4px 14px;font-size:12px}
 .bg-note{font:500 14px "Cormorant Garamond",serif;color:#bfae8c;margin:4px 0}
-.bg-pots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bg-pot{display:flex;flex-direction:column;gap:3px;padding:8px 10px 8px 30px;position:relative;border:1px solid rgba(201,164,92,.25);font:500 13px "Cormorant Garamond",serif;color:#bfae8c}
-.bg-pot i{position:absolute;left:10px;top:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 8px currentColor}.bg-pot b{font:600 13px Cinzel,serif;color:#f1e3c3}.bg-pot.sel{border-color:rgba(201,164,92,.7);background:rgba(201,164,92,.08)}.bg-pot.none{opacity:.5}.bg-pot .ba{justify-content:flex-start;margin-top:3px}
-.bg-combine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin:8px 0;border:1px solid rgba(158,227,122,.5);background:rgba(158,227,122,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
-@media (max-width:640px){.bg-row{grid-template-columns:1fr auto;grid-template-areas:"n a" "s s" "w w"}.bg-row b{grid-area:n}.bg-row .ba{grid-area:a}.bg-row .bs{grid-area:s}.bg-row>.bwr{grid-column:1/-1}.bg-pots{grid-template-columns:1fr}}
+@media (max-width:640px){.bag2{grid-template-columns:1fr}.bg-side{position:static;min-height:0}.bg-big{width:96px;height:96px}.bg-grid{grid-template-columns:repeat(auto-fill,60px)}.bt{width:60px;height:60px}}
+/* the HUD, explained */
+#hudTip{position:fixed;z-index:60;max-width:300px;padding:8px 11px;font:500 15px/1.35 "Cormorant Garamond",serif;color:#f1e3c3;background:rgba(18,13,9,.94);border:1px solid rgba(201,164,92,.6);border-radius:5px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none}
+#hudLabels{position:fixed;inset:0;z-index:55;pointer-events:none;background:rgba(8,6,4,.35)}
+.hl{position:absolute;pointer-events:auto;cursor:help;white-space:nowrap;font:700 12px Cinzel,serif;letter-spacing:.04em;color:#14100b;background:#e6c97a;padding:3px 9px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.hl::before{content:'';position:absolute;border:5px solid transparent}
+.hl-l::before{right:100%;top:50%;margin-top:-5px;border-right-color:#e6c97a}
+.hl-r::before{left:100%;top:50%;margin-top:-5px;border-left-color:#e6c97a}
+.hl-b::before{bottom:100%;left:50%;margin-left:-5px;border-bottom-color:#e6c97a}
+.hl-t::before{top:100%;left:50%;margin-left:-5px;border-top-color:#e6c97a}
+.hl-bar{position:absolute;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);display:flex;gap:12px;align-items:center;pointer-events:auto;padding:8px 10px 8px 16px;background:rgba(18,13,9,.92);border:1px solid rgba(201,164,92,.55);border-radius:6px;font:500 15px "Cormorant Garamond",serif;color:#e6d7b6;white-space:nowrap}
+@media (max-width:640px){.hl-bar{white-space:normal;width:calc(100% - 32px)}}@media (max-height:500px){.hl-bar{bottom:auto;top:46%}}
+/* the bestiary */
+.panel.book{width:min(860px,100%)}
+.bk-count{text-align:center;font:600 13px Cinzel,serif;color:#9a8b6c;margin:-4px 0 10px;letter-spacing:.06em}
+.book2{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.bk-tile{position:relative;padding:0 0 6px;margin:0;border:1px solid rgba(201,164,92,.3);border-radius:5px;background:radial-gradient(circle at 50% 35%,#2a2016,#120d09);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;align-items:center;font:600 11px/1.15 Cinzel,serif;color:#e6d7b6}
+.bk-tile img{width:100%;aspect-ratio:1;display:block;pointer-events:none}.bk-tile b{font-weight:600;padding:0 4px;text-align:center}
+.bk-tile:hover{border-color:rgba(241,227,195,.7)}.bk-tile.sel{border-color:#f1e3c3;box-shadow:0 0 0 2px #f1e3c3}
+.bk-tile.unk{cursor:default;color:#6d6250}.bk-tile.unk span{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;font:700 34px Cinzel,serif;color:rgba(201,164,92,.25)}
+.bk-side{position:sticky;top:0;border:1px solid rgba(201,164,92,.3);border-radius:6px;background:rgba(10,8,5,.45);padding:14px;font:500 15px/1.4 "Cormorant Garamond",serif;color:#d9cba8}
+.bk-big{width:170px;height:170px;display:block;margin:0 auto 8px;border-radius:6px;border:1px solid rgba(201,164,92,.25)}
+.bk-side h3{font:700 17px Cinzel,serif;color:#f1e3c3;text-align:center;margin:0 0 6px}.bk-side h4{font:700 12px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:#c9a45c;margin:12px 0 2px}
+.bk-side p{margin:0}.bk-from{font-style:italic;color:#e6d7b6}.bk-kills{margin-top:12px!important;font:600 12px Cinzel,serif;color:#9a8b6c;text-align:center}
+@media (max-width:640px){.book2{grid-template-columns:1fr}.bk-side{position:static}.bk-big{width:120px;height:120px}.bk-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -96,7 +137,7 @@
 .cp-m.cp-order{background:#ffd27a;width:11px;height:11px;top:3px!important}
 .cp-m.cp-order:not(:empty){rotate:none;background:none;border:none;width:auto;height:auto;top:30px!important;font-size:11px;text-shadow:0 1px 3px #000,0 0 6px #000}
 .cp-m.cp-order:not(:empty)::before{content:'';position:absolute;left:50%;top:-27px;width:9px;height:9px;margin-left:-5px;rotate:45deg;background:#ffd27a;border:1px solid rgba(0,0,0,.6)}
-.cp-home{rotate:none;width:11px;height:10px;top:4px!important;border:none;background:#f0cf72;clip-path:polygon(50% 0,100% 48%,86% 48%,86% 100%,14% 100%,14% 48%,0 48%)}.cp-way{background:#3fb5a5;width:7px;height:7px;top:5px!important}.cp-spire{background:#c9302a}.cp-ally{background:#7fb4ff;border-radius:50%;rotate:none}
+.cp-home{rotate:none;width:11px;height:10px;top:4px!important;border:none;background:#f0cf72;clip-path:polygon(50% 0,100% 48%,86% 48%,86% 100%,14% 100%,14% 48%,0 48%)}.cp-way{background:#3fb5a5;width:7px;height:7px;top:5px!important}.cp-spire{background:#c9302a}.cp-fire{rotate:none;width:10px;height:13px;top:2px!important;border:none;background:#ff7a2a;clip-path:polygon(50% 0,80% 40%,100% 70%,80% 100%,20% 100%,0 70%,20% 40%);filter:drop-shadow(0 0 3px #ff5a1a)}.cp-ally{background:#7fb4ff;border-radius:50%;rotate:none}
 .battle{top:calc(66px + var(--sat))}
 @media (orientation:portrait) and (max-width:640px){.compass{top:calc(107px + var(--sat));left:calc(14px + var(--sal));transform:none;width:min(200px,50vw);height:22px}.cp-l{top:11px!important;font-size:10px}.cp-m.cp-order:not(:empty){color:transparent;text-shadow:none}.battle{top:calc(304px + var(--sat))}}
 .tw-visit{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;margin-bottom:8px;border:1px solid rgba(201,164,92,.45);background:rgba(201,164,92,.1);font-size:14px}.tw-visit .btn{flex:none;padding:6px 12px}
@@ -547,7 +588,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-mapcol"><div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
       <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
       <div class="tw-tip hidden" id="twTip"></div></div>
-      <div class="tw-legend"><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Burning</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span></div></div>
+      <div class="tw-legend"><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span></div></div>
     <div class="tw-side" id="towerSide"></div>
   </div>
 </div></div></div>
@@ -606,6 +647,8 @@ claude-share,claude-people{display:inline-flex}
     <button class="mbtn" id="pSkip">Skip the trial</button>
     <button class="mbtn" id="pMap">Watchtower map</button>
     <button class="mbtn" id="pBag">Bag</button>
+    <button class="mbtn" id="pBook">Bestiary</button>
+    <button class="mbtn" id="pHelp">Explain the screen</button>
     <button class="mbtn" id="pSettings">Settings</button>
     <button class="mbtn" id="pQuit">Return to title</button>
   </div>
@@ -616,6 +659,13 @@ claude-share,claude-people{display:inline-flex}
   <h2 id="bagH">Your bag</h2>
   <div id="bagBody"></div>
   <div class="menu" style="margin-top:14px"><button class="btn" id="bagClose">Close</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="bookWrap"><div class="panel book" role="dialog" aria-labelledby="bookH"><div class="pin">
+  <h2 id="bookH">Bestiary</h2>
+  <p class="bk-count" id="bookCount"></p>
+  <div class="book2"><div class="bk-grid" id="bookGrid"></div><aside class="bk-side" id="bookSide"></aside></div>
+  <div class="menu" style="margin-top:14px"><button class="btn" id="bookClose">Close</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="doneWrap"><div class="panel" role="dialog" aria-labelledby="doneH"><div class="pin">
@@ -643,10 +693,10 @@ claude-share,claude-people{display:inline-flex}
     <div class="vial"><div class="bar hp" id="hpBar"><b id="hpChip"></b><i id="hpFill"></i></div></div>
     <div class="vial"><div class="bar fp" id="fpBar"><i id="fpFill"></i></div></div>
     <div class="vial"><div class="bar st" id="stBar"><i id="stFill"></i></div></div>
-    <div class="xpb" title="XP to the next level"><i id="xpFill"></i></div>
+    <div class="xpb" aria-label="XP to the next level"><i id="xpFill"></i></div>
     <div class="items">
-      <span title="Tonic flasks"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="#3b1a12" stroke="#c9a45c" stroke-width="1.2"/><path d="M6.5 15a5.5 5.5 0 0 0 11 0z" fill="#e07a52"/></svg><span id="tonicN">4</span></span>
-      <span title="Level"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
+      <span aria-label="Tonic flasks"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="#3b1a12" stroke="#c9a45c" stroke-width="1.2"/><path d="M6.5 15a5.5 5.5 0 0 0 11 0z" fill="#e07a52"/></svg><span id="tonicN">4</span></span>
+      <span aria-label="Level"><svg viewBox="0 0 24 24"><g stroke="#f0b27a" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="2.6" fill="#fff4dc"/></svg><span id="remN">0</span></span>
     </div>
     <div class="raceTag" id="raceTag"></div>
     <div class="sts" id="sts"></div>
@@ -667,9 +717,12 @@ claude-share,claude-people{display:inline-flex}
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
+
+<div id="hudTip" class="hidden" role="tooltip"></div>
+<div id="hudLabels" class="hidden"><div id="hudLabelsList"></div><div class="hl-bar"><span>Hover over or tap a label to learn more.</span><button class="btn sm" id="hudLabelsOk">Got it</button></div></div>
 
 <div id="touch" class="hidden">
   <div id="stick"><div id="knob"></div></div>

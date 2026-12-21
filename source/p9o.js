@@ -67,6 +67,7 @@ const Ways={glow:new Map(),
     const hm=this.home();if(hm)want.push({k:'home',x:hm.x,z:hm.z,cls:'cp-home'});
     for(const s of this.stones())if(this.isLit(s))want.push({k:'w'+s.id,x:s.x,z:s.z,cls:'cp-way'});
     if(W&&W.spire&&!Endgame.won())want.push({k:'spire',x:W.spire.x,z:W.spire.z,cls:'cp-spire'});
+    for(const s of Burn.burningNow())want.push({k:'f'+s.id,x:s.x,z:s.z,cls:'cp-fire',t:`${s.name} is under attack`});
     for(const[id,a]of remotes)if(NLNet.same(a))want.push({k:'p'+id,x:a.x,z:a.z,cls:'cp-ally',t:a.name||'Warden'});
     const seen=new Set();for(const m of want){seen.add(m.k);let e=C.marks.get(m.k);if(!e){e=document.createElement('b');C.el.appendChild(e);C.marks.set(m.k,e)}
       if(e.className!=='cp-m '+m.cls)e.className='cp-m '+m.cls;if(m.t&&e.title!==m.t)e.title=m.t;

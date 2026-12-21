@@ -7,7 +7,7 @@ Usage:  python3 build.py           rebuild HallowedWard.html
 import base64, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
-ORDER = "p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p7.js".split()
+ORDER = "p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p7.js".split()
 ART = [("artModels", "foes.glb")]
 SLOT = '<script type="application/octet-stream" id="pillModelData" data-yaw="0"></script>'
 

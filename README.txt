@@ -15,7 +15,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
@@ -25,13 +25,14 @@ source/
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
     p9g  the Watchtower: an illustrated parchment war map (hover or tap anything to read it) with two tabs,
          Orders and Party; the party screen and the "while you were away" card
-    p9h  the burning world: villages burning on the clock, crews to beat, the fallen, crows, smoke, felled woods, wrecks
-    p9i  the territory war: control bars, the orders board (hunts, distress calls, spy ops) and counterattacks
+    p9h  the burning world: villages attacked one at a time (beat the torch crew in 15 minutes), the fallen, smoke, wrecks
+    p9i  the territory war: control bars, the orders board (hunts, spy ops, villages under attack) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
     p9o  waystones (light, rest, fast travel, waking after a fall) and the compass across the top of the screen
     p9p  gear: shields (hold C), bows and arrows, potions, the bag (I), anvils and the weapon rack at the camp
+    p9q  pictures of the 3D models (for the bag and the bestiary), the HUD explained (? or hover/tap), the bestiary (B)
   models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
          metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
@@ -64,6 +65,7 @@ Playing Stage 0
   Finish the Trial of the Lantern, then walk to the north gate and press E. Works solo or in co-op; in co-op the whole party shares the host's world.
   Keys: 1-5 pick a weapon, X swaps, E picks up weapons dropped by enemies. F diagnoses enemies.
   C (held) raises your shield, I opens the bag, T drinks the chosen potion.
+  B opens the bestiary, ? labels everything on the screen (hover over or tap a piece of the HUD for one line on it).
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.
@@ -94,15 +96,23 @@ Sharing parties online (optional, free)
   The free plan allows 20,000 writes a day; even a busy evening for a party of 8 uses about a thousand.
 
 The burning world and XP (Stage 2)
-  Every village on G.P.T.'s side of the front burns at its own hour of the 50-hour clock, worked
-  out from the world seed: soonest near the front, last near the spire. Three hours before, Yesman
-  scouts circle it. Then a torch crew sets it alight and the party has 45 minutes of clock to beat
-  the crew: do it and the village is saved for the whole party, for good. Otherwise it turns to ash:
-  burnt shells, crows, and the fallen, who can be buried (E) for XP and whatever they carried.
+  One rule: G.P.T. attacks the villages one at a time. A banner says "<village> is under attack" and
+  the attack goes to the top of the Orders list with a 15-minute countdown (minutes of play), on the
+  map and on the compass. Beat the torch crew there in time and the village is saved for good, for
+  the whole party. Run out of time and it burns down: burnt shells, crows, and the fallen, who can be
+  buried (E) for XP and whatever they carried. Villages near the front are attacked first.
+  (Distress calls are gone: the village attacks are the distress calls now.)
   The Herald of Hunger fells the woods around his stronghold wider every hour, and wrecks gather on
-  G.P.T.'s roads. The Watchtower shows what is burning, what is next and what is lost.
+  G.P.T.'s roads. The Watchtower shows which village is under attack, which were saved and which were lost.
   Remedy is gone: everything you do gives XP, and each level opens a screen to choose what to raise.
   Old saves turn unspent remedy into XP. The Triage Lantern is now for resting, healing and respawning.
+
+Knowing what to do next
+  The HUD explains itself: hover over (or tap) any piece, like the bars, the compass, the order or the weapon,
+  for one line on what it is; press ? (or "Explain the screen" in the pause menu) to label every piece at once.
+  The bestiary (B, or the pause menu) fills in as you meet enemies up close: a picture of each, what it is based
+  on, how it fights, how to beat it, and how many you have defeated. Enemies not yet met are question marks.
+  It is kept with your save.
 
 Gear: shields, bows, potions, the bag, anvils
   Shields: shieldbearers and bandits drop kite shields and bucklers; you carry two, one on the arm. Hold C and
@@ -114,8 +124,10 @@ Gear: shields, bows, potions, the bag, anvils
   Potions: Swiftness (faster), Fury (harder blows), Ironbark (less damage taken) and Fortune (more loot). Rare
   drops from enemies, never from the Lantern; walk over to pick up, up to 5 of each. T drinks the one chosen in the
   bag; each lasts a minute.
-  The bag (I, the pause menu or the Bag button): weapons with damage, reach and wear; shields; arrows; potions;
-  flasks. Hold, drop, put a shield on the arm, drink, or choose the potion for T.
+  The bag (I, the pause menu or the Bag button) is a grid of pictures: weapons, shields, then supplies (flasks,
+  arrows, potions). A gold dot marks what you hold, a bar under each picture shows its wear, +N its strength.
+  Click one and the side panel shows its stats (damage is compared with what you hold) and what you can do:
+  Equip, Unequip, Drop, Drink, Put on T. Double-click does the main one. The anvil and the rack use the same grid.
   Anvils stand at every waystone (once it is lit) and at the Warden Camp. Pick a weapon to keep and one to give
   up: two of the same kind mend it, two different kinds make it a level stronger (+10% damage, up to +5). The
   Warden's blade can be strengthened but never given up. The weapon rack at the camp holds 20 spares.
@@ -129,7 +141,7 @@ The territory war, part 1 (Stage 3)
   The Watchtower's Orders list (new orders come in every few minutes of play and stay until done, the same
   for the whole party; the nearest are listed first):
     Hunt: bring down wolves, a great boar or bandits. XP and a weapon.
-    Distress call: drive raiders off a village.
+    Village under attack: beat the torch crew before the 15-minute countdown runs out (always at the top).
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
       Each one pushes that territory's bar 25 toward the Wardens.
   Track an order and it shows on the HUD and as a waypoint. With nothing tracked, the nearest sensible order is

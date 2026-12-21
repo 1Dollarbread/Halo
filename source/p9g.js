@@ -9,8 +9,8 @@
    The land is painted once per world (in slices, so nothing freezes); the ownership wash is repainted when the
    front moves; lines, symbols and labels are drawn fresh at every zoom so they stay sharp. */
 const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={tundra:[226,224,212],mount:[206,194,166],marsh:[190,200,166],orchard:[204,208,156],heath:[222,206,158]},TW_BIOMES=Object.keys(TW_BIOME);
-const TW_KIND={hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
-const TW_HELP={hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Pushes the front.',
+const TW_KIND={fire:['#c9302a','Village attack'],hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
+const TW_HELP={fire:'Beat the torch crew before the timer runs out, or the village burns down.',hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Pushes the front.',
   defend:'G.P.T. attacks our land. Beat both waves or lose ground.',battle:'Four or more Wardens. Push the front line north.',rebuild:'Raise the burned houses again.',stand:'Hold the Warden Camp against the last army.',tyrant:'The Grand Plague Tyrant. The end of the war.'};
 const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx:0,cz:-2000,drag:null,tab:'orders',tip:null,
   open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
@@ -109,7 +109,9 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     if(s.k==='village'){const st=Burn.state(s),u=5*d;g.fillStyle=st==='ash'?'#8d857a':st==='burning'?'#e2783a':st==='saved'?'#f0cf72':'#f6eed8';
       g.beginPath();g.moveTo(x-u,y+u*.8);g.lineTo(x-u,y-u*.2);g.lineTo(x,y-u*1.1);g.lineTo(x+u,y-u*.2);g.lineTo(x+u,y+u*.8);g.closePath();g.fill();g.stroke();
       if(st==='burning'){g.fillStyle='#ffb347';g.beginPath();g.moveTo(x,y-u*2.4+Math.sin(performance.now()/120)*d);g.quadraticCurveTo(x+u*.8,y-u*1.2,x,y-u*.9);g.quadraticCurveTo(x-u*.8,y-u*1.2,x,y-u*2.4);g.fill()}
-      if(st==='threatened'){g.fillStyle='#a8322a';g.font=`bold ${10*d}px Georgia`;g.textAlign='center';g.fillText('!',x+u*1.4,y-u*.6)}
+      // under attack: a red ring that pulses, and the minutes left under the house
+      if(st==='burning'){const k=.5+.5*Math.sin(performance.now()/260);g.save();g.strokeStyle=`rgba(200,40,30,${.5+.4*k})`;g.lineWidth=2.4*d;g.beginPath();g.arc(x,y-u*.3,u*2.2+k*2*d,0,TAU);g.stroke();
+        g.font=`bold ${10*d}px Georgia`;g.textAlign='center';g.lineWidth=3*d;g.strokeStyle='rgba(246,238,216,.9)';const tl=Burn.timeLeft(s);g.strokeText(tl,x,y+u*2.6);g.fillStyle='#a8322a';g.fillText(tl,x,y+u*2.6);g.restore()}
       if(st==='ash'){g.strokeStyle='#3b2c1c';g.beginPath();g.moveTo(x-u*.6,y-u*.4);g.lineTo(x+u*.6,y+u*.5);g.stroke()}}
     else if(s.k==='stronghold'){const dead=Heralds.dead(Heralds.key(s)),u=5.5*d;g.fillStyle=dead?'#9c9284':'#8a2a22';g.beginPath();g.rect(x-u,y-u*.6,u*2,u*1.4);g.fill();g.stroke();
       for(const o of[-u,u-u*.7]){g.beginPath();g.rect(x+o,y-u*1.5,u*.7,u*1);g.fill();g.stroke()}if(dead){g.strokeStyle='#f6eed8';g.lineWidth=2*d;g.beginPath();g.moveTo(x-u,y-u);g.lineTo(x+u,y+u*.8);g.moveTo(x+u,y-u);g.lineTo(x-u,y+u*.8);g.stroke()}}
@@ -136,7 +138,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
   ring(g,s,d){if(this.sel!==s)return;const[x,y]=this.toS(s.x,s.z);g.save();g.strokeStyle='#1f7f73';g.lineWidth=2.4*d;g.setLineDash([5*d,3*d]);g.beginPath();g.arc(x,y-2*d,13*d,0,TAU);g.stroke();g.restore()},
   describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
     if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
-    if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Burning: ${Math.ceil(Burn.left(s)*60)} minutes left to save it`,ash:Endgame.won()?'Burned. It can be raised again.':'Burned to the ground',saved:'Saved from the flames',threatened:`Scouts circling: fire in ${fmtClock((Burn.when(s)-Burn.hours())*3600)}`,rebuilt:'Raised again'}[st]||'A village'}
+    if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Under attack! ${Burn.timeLeft(s)} left to beat the torch crew`,ash:Endgame.won()?'Burned down. It can be raised again.':'Burned down',saved:'Saved for good',rebuilt:'Raised again',untouched:'G.P.T. will attack it one day',safe:'Safe on our land'}[st]||'A village'}
       else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here. You can travel here';else if(s.k==='waystone')line=Ways.isLit(s)?'Lit. You can travel here':'Not lit yet: walk up to it and press E';
       return`<b>${esc(s.name)}</b><br>${line?line+' \u00b7 ':''}${own(t)}`}
     return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
@@ -156,8 +158,8 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
     if(this.tab==='orders'){const L0=Missions.list(),far=m=>{const sp=m.k==='spy'&&Missions.phase(m.id)>0;return Math.hypot((sp?m.sx:m.x)-P.x,(sp?m.sz:m.z)-P.z)},rg=L0.filter(m=>m.ord!=null);if(NLH.on)rg.sort((a,b)=>far(a)-far(b));const L=L0.filter(m=>m.ord==null).concat(rg); // the war's big orders first, then the nearestif(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
-        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
-      const burn=NL.W.sites.filter(s=>s.k==='village'&&Burn.state(s)==='burning');if(burn.length&&!won)h+=`<p class="tw-warn">${burn.map(s=>esc(s.name)).join(', ')} ${burn.length>1?'are':'is'} burning now.</p>`}
+        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${m.k==='fire'?`<span class="tw-time">${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left</span> \u00b7 `:''}${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
+      const burn=Burn.burningNow();if(burn.length)h+=`<p class="tw-warn">${burn.map(s=>`${esc(s.name)} is under attack: ${Burn.timeLeft(s)} left`).join('<br>')}</p>`}
     else{
       h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');
       h+=Object.entries(c.members).sort((a,b)=>b[1].last-a[1].last).map(([k,m])=>`<div class="tw-m"><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small>${k===Party.pid()?'here':online.get(m.n)||fmtAgo(m.last)}</small></div>`).join('');

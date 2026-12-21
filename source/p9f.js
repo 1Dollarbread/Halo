@@ -10,7 +10,7 @@ const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.g
 function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
 function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'}
-// orders in the party record: index -> [kind 0 hunt / 1 distress / 2 spy, territory or village id, clock second it came in]
+// orders in the party record: index -> [kind 0 hunt / 1 distress (no longer made) / 2 spy, territory or village id, clock second it came in]
 const DONE_KEEP=1000,ordOk=(i,e)=>Number.isInteger(i)&&i>=0&&i<3000&&Array.isArray(e)&&e.length===3&&[0,1,2].includes(+e[0])&&e.every(v=>isFinite(v)),
   // what goes to friends: the orders not yet done, and the newest few
   ordOut=r=>{const o={},d=new Set(r.done),K=Object.keys(r.ord||{}).map(Number),top=K.length?Math.max(...K):0;for(const k of K)if(k>top-40||!d.has('o-'+k))o[k]=r.ord[k];return o};

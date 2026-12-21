@@ -1,12 +1,13 @@
 
 /* ===================== the burning world =====================
-   Every village on G.P.T.'s side of the front has a time to burn, worked out from the world seed: soonest near the
-   front, latest near the spire. On the party's clock each one goes untouched -> threatened (scouts arrive, 3 hours
-   before) -> burning (a torch crew is at work; 45 minutes of clock to stop them) -> ash. Beat the crew while the
-   houses burn and the village is saved for the whole party, for good. Nothing here is stored except which villages
-   were saved and which of the fallen you buried: the rest is worked out again from the seed and the clock.
+   One rule: G.P.T. attacks the villages one at a time. When an attack starts, a banner says so and a torch crew sets
+   the village alight; beat the crew within 15 minutes of play and the village is saved for good, for the whole
+   party. Run out of time and it burns down (after the war it can be raised again).
+   Each village on G.P.T.'s side of the front has its hour on the party's clock, worked out from the world seed:
+   soonest near the front, latest near the spire. Nothing here is stored except which villages were saved and which
+   of the fallen you buried: the rest is worked out again from the seed and the clock.
    The Herald of Hunger's camp also fells the woods outward as the hours pass, and G.P.T.'s roads fill with wrecks. */
-const BURN_WARN=3,BURN_LEN=.75;
+const BURN_LEN=.25; // hours of the party clock (15 minutes of play) to beat the torch crew
 const EPITAPHS=["A letter in her apron: 'The Tyrant says the harvest was perfect this year. Then why are we hungry?'",
   "He died holding the door shut. The door is the only thing still standing.",
   "A note pinned to his coat: 'Agreed with everything. Burned anyway.'",
@@ -36,7 +37,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
     // after the war: villages that burned before it ended are ash until every house is raised again
     const w=Endgame.wonAt();if(w!=null){if(a+BURN_LEN>w)return'safe';const n=villageHouses(s,NL.W);for(let i=0;i<n;i++)if(!Endgame.isReb(`${s.id}:${i}`))return'ash';return'rebuilt'}
     // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
-    const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a-BURN_WARN?'untouched':h<a?'threatened':h<a+BURN_LEN?'burning':'ash'},
+    const t=NL.W.terrAt(s.x,s.z);if(t.owner==='party'&&Ctrl.since(t)/3600<a+BURN_LEN)return'safe';return h<a?'untouched':h<a+BURN_LEN?'burning':'ash'},
   // what a village's square was built with (its state, and how many houses have been raised again)
   sig(s){return this.state(s)+':'+(Party.cur().reb||[]).filter(x=>x.startsWith(s.id+':')).length},
   // clock hours left before a burning village falls
@@ -45,13 +46,16 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,hh=Heralds.deadAt('hunger'),r=150+Math.min(this.hours(),hh==null?1e9:hh)*45;
     const dx=x-g.x,dz=z-g.z;if(dx*dx+dz*dz>r*r)return false;return W.terrAt(x,z).owner!=='party'},
   // ----- every few seconds: state changes, news and rebuilding what changed -----
+  ver:0, // goes up whenever a village changes state, so the orders board notices
+  // how long a village under attack has left, as m:ss of play
+  timeLeft(s){const sec=Math.max(0,Math.round(this.left(s)*3600));return`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`},
+  burningNow(){const W=NL.W;return W&&!Endgame.won()?W.sites.filter(s=>s.k==='village'&&this.state(s)==='burning'):[]},
   update(rdt){if(!NL.W)return;const W=NL.W;if(this.lastSeed!==W.seed){this.lastSeed=W.seed;this.prev.clear();for(const s of W.sites)delete s._bat}
     this.anim(rdt);const now=performance.now();if(now-this.tT<2000)return;this.tT=now;
     if(Endgame.won()){this.columns();if(NLH.on)for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}return}
-    for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s),was=this.prev.get(s.id);this.prev.set(s.id,st);if(!was||was===st)continue;
-      if(st==='burning'&&G.mode==='play')callout(`Smoke over ${s.name}. It burns: 45 minutes on the clock to save it.`);
-      if(st==='threatened'&&G.mode==='play'&&NLH.on)toast(`Yesman scouts are circling ${s.name}.`);
-      if(st==='ash'&&(Net.mode==='solo'||Net.host)){Party.note(`burned ${s.name} to the ground`,{id:'burn-'+s.id,who:'G.P.T.'});if(G.mode==='play')toast(`${s.name} is ash.`)}}
+    for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s),was=this.prev.get(s.id);this.prev.set(s.id,st);if(!was||was===st)continue;this.ver++;
+      if(st==='burning'&&G.mode==='play'){if(NLH.on){showBanner(`${s.name} is under attack`,`Beat the torch crew within ${Math.round(BURN_LEN*60)} minutes or it burns down.`,4200,'#ff8a5a');Snd.horn()}else callout(`${s.name} is under attack in the north.`)}
+      if(st==='ash'&&(Net.mode==='solo'||Net.host)){Party.note(`burned ${s.name} to the ground`,{id:'burn-'+s.id,who:'G.P.T.'});if(G.mode==='play')toast(`${s.name} burned down.`)}}
     if(NLH.on){for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}}
     this.columns()},
   // smoke columns over burning (and freshly burnt) villages, seen from far away
@@ -66,7 +70,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   clear(){for(const m of this.cols)scene.remove(m);this.cols=[]},
   // a burning village beaten back: the crew that was setting the fires is gone
   crewBeaten(id){const W=NL.W,s=W&&W.sites[id];if(!s||this.state(s)!=='burning')return;Party.saveVillage(s);gainXP(300*(1+W.north(s.z)),P.x,P.y+2.6,P.z);
-    showBanner(s.name,'Saved. The fires are out, and it stays standing.',3600,'#ffd27a');Snd.bell()},
+    showBanner(`${s.name} is saved`,'The torch crew is beaten. It stays standing for good.',3600,'#ffd27a');Snd.bell();this.ver++},
   // ----- the fallen -----
   bury(b){const id=b.id;if(save.nl.buried.includes(id))return;save.nl.buried.push(id);if(save.nl.buried.length>800)save.nl.buried.splice(0,save.nl.buried.length-800);
     const c=NL.ch.get(b.chunk);if(c){scene.remove(b.m);b.m.geometry.dispose();c.meshes.splice(c.meshes.indexOf(b.m),1);c.bodies.splice(c.bodies.indexOf(b),1);const g=graveMesh(b.x,b.z,b.r);scene.add(g);c.meshes.push(g)}

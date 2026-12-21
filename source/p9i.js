@@ -5,7 +5,7 @@
    stamped with the clock time it happened so two Wardens' copies always agree on the latest. Full bar = the party's
    land, empty = G.P.T.'s, anything between is contested. Every system that asks who owns a place (spawns, burning,
    the map, banners) reads it live, so the front moves everywhere at once.
-   Orders: hunts, distress calls and spy ops come in over time on the party clock and stay until done, the same for
+   Orders: hunts and spy ops come in over time on the party clock and stay until done, the same for
    the whole party (big battles still change with each 2-hour block of the clock).
    Counterattacks: G.P.T. marches on a piece of the party's front, more often as the clock runs. Beat the attack in
    time and the land holds; if nobody does, the bar drops by 40. */
@@ -34,18 +34,20 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   phase(id){return((Party.cur().prog||{})[id])|0},
   // a free spot near (x,z): on dry land and clear of buildings
   spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
-  // the orders on the board right now. Hunts, distress calls and spy ops arrive one at a time on the party clock and
+  // the orders on the board right now. A village under attack is always at the top, with its countdown.
+  // Hunts and spy ops arrive one at a time on the party clock and
   // stay until they are done; each one's kind and place is fixed in the party's record when it arrives (ord), and the
   // rest is worked out from the seed, so every Warden in the party sees the same board. The special orders (the
   // spire or the Last Stand, big battles, counterattacks and, after the war, rebuilding) come on top.
-  list(){const W=NL.W;if(!W)return[];const c=Party.cur(),E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(c.done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(c.reb||[]).length+':'+(c.won!=null)+':'+JSON.stringify(c.prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length+':'+Object.keys(c.ord||{}).length;if(this.cacheKey===key)return this.cache;
+  list(){const W=NL.W;if(!W)return[];const c=Party.cur(),E=this.epoch(),key=W.seed+':'+E+':'+Ctrl.sig()+':'+(c.done||[]).length+':'+Math.floor(Burn.hours()*20)+':'+(c.reb||[]).length+':'+(c.won!=null)+':'+JSON.stringify(c.prog||{}).length+':'+HERALD_KEYS.filter(k=>Heralds.dead(k)).length+':'+Object.keys(c.ord||{}).length+':'+Burn.ver;if(this.cacheKey===key)return this.cache;
     const out=[],won=Endgame.won();
     if(won){// after the war: the villages to raise again (and any hunts still open)
       for(const r of Endgame.ruins())if(r.done<r.n)out.push({id:'reb-'+r.s.id,k:'rebuild',x:r.s.x,z:r.s.z,title:`Raise ${r.s.name} again (${r.done} of ${r.n} houses)`,who:'Anyone'})}
     else{const sp=W.spire;out.push(Endgame.lastStand()?{id:'laststand-'+Endgame.lsTry(),k:'stand',x:Endgame.camp().x,z:Endgame.camp().z-30,title:`The Last Stand (wave ${Math.min(LS_WAVES,Endgame.lsWave())+1})`,who:'Every Warden'}
       :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'});
       const bo=Battle.order(W,E,NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)));if(bo)out.push(bo);
-      const ca=this.attack();if(ca)out.unshift(ca)}
+      const ca=this.attack();if(ca)out.unshift(ca);
+      for(const s of Burn.burningNow())out.unshift({id:'fire-'+s.id,k:'fire',site:s.id,x:s.x,z:s.z,title:`Save ${s.name}`,who:'Anyone nearby'})}
     for(const m of this.recorded(W))if(!this.done(m.id)&&this.valid(W,m)&&(!won||m.k==='hunt'))out.push(m);
     this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
   // every order that has arrived, newest first (built once each: where it stands comes from the seed)
@@ -62,7 +64,8 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     return null},
   // can this order still be done? (a hunt on land G.P.T. took, a village already burning, a spy op on land we hold: no)
   valid(W,m){if(m.k==='hunt')return W.terr[m.t].owner!=='gpt';if(m.k==='spy')return W.terr[m.t].owner!=='party';
-    if(m.k==='aid'){const s=W.sites.find(q=>q.id===m.site);return!!s&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))}return true},
+    if(m.k==='aid')return false;// distress calls became the village attacks themselves
+    return true},
   // the keeper of the clock brings in new orders: the first few at once, then one every few minutes of play while
   // the board has room; when it is full, the next one comes a little while after a place opens up
   arrive(W){const c=Party.cur();if(!c.ord)c.ord={};
@@ -75,9 +78,9 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // what the new order is: the first few are two of each kind, after that a weighted draw (only hunts after the war)
   choose(W,n){const open=this.recorded(W).filter(m=>!this.done(m.id)),has=(k,f)=>open.some(m=>m.k===k&&f(m)),h=NLGen.hash(n,13,W.seed,6),won=Endgame.won();
     const C=[W.terr.filter(t=>t.owner!=='gpt'&&t.z<-140&&!has('hunt',m=>m.t===t.id)).map(t=>t.id),
-      won?[]:W.sites.filter(s=>s.k==='village'&&W.terrAt(s.x,s.z).owner!=='gpt'&&['safe','untouched','saved','threatened'].includes(Burn.state(s))&&!has('aid',m=>m.site===s.id)).map(s=>s.id),
+      [],
       won?[]:Ctrl.enemyFront(W).filter(t=>!has('spy',m=>m.t===t.id)).map(t=>t.id)];
-    const first=n<ORD_FIRST?[0,0,1,1,2,2][n]:NLGen.hash(n,23,W.seed,6)<.4?0:NLGen.hash(n,23,W.seed,6)<.7?1:2;
+    const first=n<ORD_FIRST?[0,2,0,2,0,0][n]:NLGen.hash(n,23,W.seed,6)<.6?0:2;
     for(const k of[first,0,1,2])if(C[k].length)return[k,C[k][Math.floor(h*C[k].length)]];return null},
   // ----- counterattacks: start hours from the clock, quicker as it runs -----
   starts(){if(this._st)return this._st;const L=[];for(let t=3;t<50;t+=Math.max(1.2,4-t*.06))L.push(+t.toFixed(3));return this._st=L},
@@ -129,10 +132,13 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // where the tracked order wants you to go next
   target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
   // with nothing chosen (or the chosen order gone), track the nearest sensible order automatically
-  auto(){if(!NLH.on)return;const L=this.list();if(this.track&&L.some(q=>q.id===this.track))return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
-    for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
+  auto(){if(!NLH.on)return;const L=this.list(),fires=L.filter(q=>q.k==='fire'),cur=this.track&&L.find(q=>q.id===this.track);
+    // a village under attack takes over from anything picked for you (never from an order you picked yourself)
+    if(fires.length&&!this.manual&&!this.off&&!(cur&&cur.k==='fire')){let b=fires[0],bd=1e9;for(const m of fires){const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd){bd=d;b=m}}this.track=b.id;return}
+    if(cur)return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
+    for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'||m.k==='fire'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
   hud(){if(!NLH.on)return;this.auto();const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
-    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
-    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='aid'?'Drive off the raiders':'Bring it down';
+    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='fire'?'Village under attack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='fire'?`Beat the torch crew \u00b7 ${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left`:m.k==='aid'?'Drive off the raiders':'Bring it down';
     const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
