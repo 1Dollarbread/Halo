@@ -26,7 +26,8 @@ source/
     p9g  the Watchtower: an illustrated parchment war map (hover or tap anything to read it) with two tabs,
          Orders and Party; the party screen and the "while you were away" card
     p9h  the burning world: villages attacked one at a time (beat the torch crew in 15 minutes), the fallen, smoke, wrecks
-    p9i  the territory war: control bars, the orders board (hunts, spy ops, villages under attack) and counterattacks
+    p9i  the territory war: control bars, the orders board (hunts, spy ops, villages under attack, liberating
+         contested villages) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
@@ -151,7 +152,12 @@ The territory war, part 1 (Stage 3)
     Hunt: bring down wolves, a great boar or bandits. XP and a weapon.
     Village under attack: beat the torch crew before the 15-minute countdown runs out (always at the top).
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
-      Each one pushes that territory's bar 25 toward the Wardens.
+      Each one moves the front one step: contested land becomes ours, G.P.T.'s land becomes contested.
+    Liberate a village: every village on contested land is an order. Walk into it and G.P.T.'s horde comes
+      in three waves (soldiers; wolves or gaunt hounds with a mothman; a captain's squad with a minotaur).
+      Beat all three and the village's land is ours, so the front moves and the village can no longer be
+      attacked. Leave half-way and the survivors wait for you. Land lost to a counterattack can be freed again.
+      These orders don't count toward the board's limit.
   Track an order and it shows on the HUD and as a waypoint. With nothing tracked, the nearest sensible order is
   tracked for you (defences and the Last Stand count as closer than they are).
   Waystones: walk up to one and press E to light it (it stays lit in your save). At a lit waystone, E rests:

@@ -8,8 +8,12 @@
    Orders: hunts and spy ops come in over time on the party clock and stay until done, the same for
    the whole party (big battles still change with each 2-hour block of the clock).
    Counterattacks: G.P.T. marches on a piece of the party's front, more often as the clock runs. Beat the attack in
-   time and the land holds; if nobody does, the bar drops by 40. */
-const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN=.5,ORD_FIRST=6,ORD_CAP=15;
+   time and the land holds; if nobody does, the bar drops by 40.
+   Spy ops move the front one step: contested land becomes the party's, G.P.T.'s land becomes contested.
+   Liberation: every village on contested land is an order. Walk into it and G.P.T.'s horde comes in three waves
+   (soldiers, then beasts and a mothman, then a captain's squad with a minotaur); beat all three and the village's
+   land is the party's. Land lost to a counterattack can be liberated again. */
+const CTRL_START={party:100,contested:50,gpt:0},ORDER_EPOCH=2,CA_WARN=.25,CA_LEN=.5,ORD_FIRST=6,ORD_CAP=15,LIB_WAVES=3,LIB_R=34,SPY_PUSH=50;
 const Ctrl={
   // who holds a territory right now
   value(t){const e=(Party.cur().ctrl||{})[t.id];return e?e[0]:CTRL_START[t.gen]},
@@ -47,7 +51,11 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       :{id:'tyrant',k:'tyrant',x:sp.x,z:sp.z+48,title:'Strike at the spire',who:Endgame.heraldsAlive()?`${Endgame.heraldsAlive()} Heralds still lend him strength`:'He stands alone'});
       const bo=Battle.order(W,E,NLGen.rng(Math.floor(NLGen.hash(E,7,W.seed,404)*4294967296)));if(bo)out.push(bo);
       const ca=this.attack();if(ca)out.unshift(ca);
-      for(const s of Burn.burningNow())out.unshift({id:'fire-'+s.id,k:'fire',site:s.id,x:s.x,z:s.z,title:`Save ${s.name}`,who:'Anyone nearby'})}
+      for(const s of Burn.burningNow())out.unshift({id:'fire-'+s.id,k:'fire',site:s.id,x:s.x,z:s.z,title:`Save ${s.name}`,who:'Anyone nearby'});
+      // every village on contested land can be liberated (again, if a counterattack took it back: each time is a new order)
+      const freed={};for(const d of c.done||[])if(d.startsWith('lib-')){const sid=d.split('-')[1];freed[sid]=(freed[sid]|0)+1}
+      for(const s of W.sites)if(s.k==='village'&&W.terrAt(s.x,s.z).owner==='contested'&&Burn.state(s)!=='burning')
+        out.push({id:`lib-${s.id}-${freed[s.id]|0}`,k:'lib',site:s.id,t:W.terrAt(s.x,s.z).id,x:s.x,z:s.z,lvl:W.north(s.z)+.15,title:`Liberate ${s.name}`,who:'Anyone (three waves)'})}
     for(const m of this.recorded(W))if(!this.done(m.id)&&this.valid(W,m)&&(!won||m.k==='hunt'))out.push(m);
     this.cacheKey=key;return this.cache=out.filter(m=>!this.done(m.id))},
   // every order that has arrived, newest first (built once each: where it stands comes from the seed)
@@ -71,7 +79,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   arrive(W){const c=Party.cur();if(!c.ord)c.ord={};
     for(const m of this.recorded(W))if(!this.done(m.id)&&!this.valid(W,m))Party.act({k:'done',id:m.id});
     for(let guard=0;guard<8;guard++){const now=c.clock,keys=Object.keys(c.ord).map(Number),n=keys.length?Math.max(...keys)+1:0;
-      if(this.list().length>=ORD_CAP){this._wait=true;return}
+      if(this.list().filter(m=>m.k!=='lib').length>=ORD_CAP){this._wait=true;return}
       if(this._wait){this._wait=false;this._after=now+120+180*NLGen.hash(n,19,W.seed,3)}
       let due=n<ORD_FIRST?0:(c.ord[n-1]?c.ord[n-1][2]:now)+300+600*NLGen.hash(n,17,W.seed,3);if(this._after!=null)due=Math.max(due,this._after);
       if(now<due)return;const o=this.choose(W,n);if(!o)return;this._after=null;Party.act({k:'ord',i:n,o:[o[0],o[1],Math.floor(now)]})}},
@@ -96,7 +104,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     const h=Burn.hours();if(Net.mode==='solo'||Net.host)this.starts().forEach((s,i)=>{const id='ca-'+i,c=Party.cur();if(h>=s+CA_LEN&&h<s+CA_LEN+3&&!this.done(id)&&(c.ca||{})[i]!=null){const t=W.terr[c.ca[i]];
       Party.act({k:'done',id});if(t.owner==='party'||Ctrl.value(t)>0){Ctrl.push(t,Heralds.dead('certainty')?-25:-40);Party.note(`took back ground at ${t.name}`,{id:'lost-'+i,who:'G.P.T.'});if(G.mode==='play')toast(`G.P.T. took back ground at ${t.name}.`)}}});
     if((Net.mode==='solo'||Net.host)&&Party.on&&!Endgame.won())this.arrive(W);
-    this.news(W);
+    this.news(W);this.libWatch(W,this.list());
     if(NLH.on)for(const m of this.list())this.need(m,W);
     // an order's enemies that wandered off or were left behind are taken away; when you come back the survivors
     // return (the ones you killed stay dead), so a half-finished fight can always be finished
@@ -109,10 +117,31 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     if(m.k==='hunt'&&this.near(m.x,m.z,140))grp('prey',()=>spawnPack(m.beast,m.x,m.z,m.lvl,m.n,R),m.x,m.z);
     if(m.k==='aid'&&this.near(m.x,m.z,140))grp('raid',()=>spawnSquad(m.x,m.z,m.lvl,R,4),m.x,m.z);
     if(m.k==='defend'&&!m.warn&&this.near(m.x,m.z,150)){const weak=Heralds.dead('certainty')?1:0;grp('wave1',()=>spawnSquad(m.x,m.z,m.lvl,R,5-weak),m.x,m.z);if(this.cleared(m.id+':wave1'))grp('wave2',()=>{const q=spawnSquad(m.x+10,m.z-8,m.lvl+.15,R,6-weak);return q},m.x+10,m.z-8)}
+    if(m.k==='lib'){const ph=this.phase(m.id);
+      // walking into the village starts it
+      // (already standing in it when it becomes contested, e.g. just after beating a torch crew: a 15-second warning first)
+      if(ph===0&&NLH.on&&!this.libGo.has(m.id)){const inside=Math.hypot(P.x-m.x,P.z-m.z)<LIB_R,now=performance.now();let st=this.libIn.get(m.id);if(!st||now-st.seen>2500)this.libIn.set(m.id,st={out:!inside,t:0});st.seen=now;
+        const go=()=>{this.libGo.add(m.id);Party.act({k:'prog',id:m.id,ph:1});this.cacheKey=''};
+        if(!inside){st.out=true;st.t=0}else if(st.out)go();else if(!st.t){st.t=now;callout(`G.P.T. is sending a horde to take ${W.sites.find(q=>q.id===m.site).name}. It comes in 15 seconds.`)}else if(now-st.t>15000)go()}
+      else if(ph<=LIB_WAVES&&this.near(m.x,m.z,170)){const a=ph===2?(R()<.5?1:-1)*Math.PI/2:Math.PI,p=this.spot(W,m.x+Math.sin(a)*26,m.z+Math.cos(a)*26,R,8);
+        const Rw=W.chunkRng((m.x|0)+ph*13,m.z|0,57+ph);grp('wave'+ph,()=>this.horde(m,ph,p.x,p.z,Rw),p.x,p.z)}}
     if(m.k==='spy'){const ph=this.phase(m.id);
       if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3),m.x+3,m.z-3);if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
       else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq},m.sx,m.sz)}},
-  left:new Map(),
+  left:new Map(),libGo:new Set(),libIn:new Map(),libPh:new Map(),
+  // G.P.T.'s horde at a village: soldiers first, then beasts with a mothman, then a captain's squad with a minotaur
+  horde(m,n,x,z,R){const lv=m.lvl,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l)=>{const sq={m:[]},a=R()*TAU,r=2+R()*4;sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,l));return sq};
+    if(n===1)return spawnSquad(x,z,lv,R,5);
+    if(n===2)return join(spawnPack('wolf',x,z,lv,3,R),one('sleeper',lv),spawnSquad(x+4,z+3,lv,R,2));
+    const sq=spawnSquad(x,z,lv+.15,R,5);if(sq.lead.type!=='yes_captain'){const c=new Foe('yes_captain',x,z,sq,lv+.15);sq.m.unshift(c);sq.lead=c}
+    const b=one('yes_brute',lv+.1);b.m[0].max=b.m[0].hp=Math.round(b.m[0].max*1.25);const L=[sq,b];if(lv>.45)L.push(one('pale_knight',lv));return join(...L)},
+  // banners for everyone near a village being liberated, as its waves go by
+  libWatch(W,L){const seen=new Set();for(const m of L){if(m.k!=='lib')continue;seen.add(m.id);const ph=this.phase(m.id),was=this.libPh.get(m.id);this.libPh.set(m.id,{ph,site:m.site,x:m.x,z:m.z});
+      if(was==null||ph<=was.ph||!NLH.on||G.mode!=='play'||Math.hypot(P.x-m.x,P.z-m.z)>240)continue;const name=W.sites.find(q=>q.id===m.site).name;
+      if(ph===1){showBanner(`Liberate ${name}`,"G.P.T.'s horde is coming. Beat three waves to free the village.",4200,'#ffd27a');Snd.horn()}
+      else callout(ph===LIB_WAVES?`Wave ${ph-1} beaten. The last wave is coming, led by a captain and a minotaur.`:`Wave ${ph-1} beaten. The next wave is coming.`)}
+    for(const[id,v]of this.libPh)if(!seen.has(id)){this.libPh.delete(id);const s=W.sites.find(q=>q.id===v.site);
+      if(s&&W.terrAt(s.x,s.z).owner==='party'&&v.ph>0&&NLH.on&&G.mode==='play'&&Math.hypot(P.x-v.x,P.z-v.z)<300){showBanner(`${s.name} is free`,'The land is ours again. The front moves north.',4200,'#ffd27a');Snd.bell()}}},
   // the survivors of a fight left half-finished, back where the group stood
   survivors(sv,x,z,R){const sq={m:[]};sv.forEach((e,i)=>{const a=i/sv.length*TAU+R()*.5,r=i?2.5+R()*2.5:0,f=new Foe(e.t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,e.lv);f.max=f.hp=e.mx;if(e.o)f.officer=true;sq.m.push(f);if(e.l)sq.lead=f});return sq},
   // a short note when new orders reach the board (not for the ones already there when you arrive)
@@ -123,7 +152,12 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   groupCleared(g){this.clearedSet.add(g.id);const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);
     if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);if(Math.random()<.8){const L=['spear','axe','mace','dagger','cleaver','bow','buckler'],t=L[Math.floor(Math.random()*L.length)];NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}if(Math.random()<.6)Gear.dropArrows(4+Math.floor(Math.random()*5),P.x-1,P.z+1)}
     else if(m.k==='aid')this.finish(m,200*lv,`answered the ${m.title.toLowerCase()}`);
-    else if(m.k==='spy'&&g.role==='officer'){const t=W.terr[m.t];Ctrl.push(t,25);this.finish(m,400*lv,`ran a spy op at ${t.name} and pushed the front`);showBanner(t.name,'The officer is down. The front moves north.',3600,'#ffd27a')}
+    else if(m.k==='spy'&&g.role==='officer'){const t=W.terr[m.t],ours=Ctrl.value(t)+SPY_PUSH>=100;Ctrl.push(t,SPY_PUSH);this.finish(m,400*lv,ours?`ran a spy op and took ${t.name}`:`ran a spy op and broke G.P.T.'s hold on ${t.name}`);
+      showBanner(t.name,ours?'The officer is down. The land is ours: the front moves north.':`The officer is down. G.P.T.'s hold is broken: the land is contested now.${t.site>=0&&W.sites[t.site]&&W.sites[t.site].k==='village'?' Liberate the village to take it.':''}`,4200,'#ffd27a')}
+    else if(m.k==='lib'&&/^wave\d$/.test(g.role)){const n=+g.role.slice(4);if(n<LIB_WAVES){Party.act({k:'prog',id:m.id,ph:n+1});this.cacheKey='';return}
+      const t=W.terrAt(m.x,m.z),s=W.sites.find(q=>q.id===m.site);Ctrl.push(t,100-Ctrl.value(t));this.finish(m,450*lv,`liberated ${s.name}`);
+      const L=['spear','axe','mace','dagger','cleaver','bow','buckler','kite'],wt=L[Math.floor(Math.random()*L.length)];NL.dropItem(wt,WPN[wt].dur*(.75+Math.random()*.25),P.x+1,P.z+1);
+      Gear.dropArrows(5+Math.floor(Math.random()*6),P.x-1,P.z+1);if(Math.random()<.6)Gear.dropPot(POT_KEYS[Math.floor(Math.random()*POT_KEYS.length)],P.x,P.z-1.2)}
     else if(m.k==='defend'&&g.role==='wave2'){const t=W.terr[m.t];this.finish(m,300*lv,`held ${t.name} against G.P.T.`);showBanner(t.name,'Held. G.P.T. falls back.',3600,'#ffd27a')}},
   finish(m,xp,txt){Party.act({k:'done',id:m.id});Party.note(txt);gainXP(xp,P.x,P.y+2.6,P.z);Snd.bell();if(this.track===m.id)this.track=null;this.cacheKey=''},
   // taking the dispatches in a spy op
@@ -131,14 +165,18 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       const m=this.list().find(q=>q.id===o.mid);callout(m?`Orders taken. Their officer rides through ${NL.W.terr[m.t].name}: strike him there.`:'Orders taken.');gainXP(60,P.x,P.y+2.4,P.z);this.cacheKey=''}};return null},
   // where the tracked order wants you to go next
   target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};return{x:m.x,z:m.z,y:2.4}},
+  // where a liberation stands, in a few words
+  libKey(m){const ph=this.phase(m.id);if(!ph)return'Walk into the village to start (three waves)';const g=this.spawned.get(m.id+':wave'+ph),n=g?g.m.filter(f=>!f.dead).length:0;
+    return`Wave ${Math.min(ph,LIB_WAVES)} of ${LIB_WAVES}`+(n?` \u00b7 ${n} left`:' \u00b7 beat the horde')},
   // with nothing chosen (or the chosen order gone), track the nearest sensible order automatically
   auto(){if(!NLH.on)return;const L=this.list(),fires=L.filter(q=>q.k==='fire'),cur=this.track&&L.find(q=>q.id===this.track);
     // a village under attack takes over from anything picked for you (never from an order you picked yourself)
     if(fires.length&&!this.manual&&!this.off&&!(cur&&cur.k==='fire')){let b=fires[0],bd=1e9;for(const m of fires){const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd){bd=d;b=m}}this.track=b.id;return}
+    const lib=!fires.length&&L.find(q=>q.k==='lib'&&this.phase(q.id)>0&&Math.hypot(q.x-P.x,q.z-P.z)<200);if(lib&&!this.manual&&!this.off&&(!cur||cur.id!==lib.id)){this.track=lib.id;return}
     if(cur)return;if(this.off&&!this.track)return;this.manual=false;let b=null,bd=1e9;
     for(const m of L){if(m.k==='battle'&&Battle.session()<BATTLE_MIN)continue;if(m.k==='tyrant'&&Endgame.heraldsAlive()>0)continue;const urgent=m.k==='defend'||m.k==='stand'||m.k==='fire'?.3:1,d=Math.hypot(m.x-P.x,m.z-P.z)*urgent;if(d<bd){bd=d;b=m}}this.track=b?b.id:null},
   hud(){if(!NLH.on)return;this.auto();const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
-    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='fire'?'Village under attack':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
-    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='fire'?`Beat the torch crew \u00b7 ${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left`:m.k==='aid'?'Drive off the raiders':'Bring it down';
+    $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='fire'?'Village under attack':m.k==='lib'?'Liberate the village':m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
+    $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='fire'?`Beat the torch crew \u00b7 ${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left`:m.k==='lib'?this.libKey(m):m.k==='aid'?'Drive off the raiders':'Bring it down';
     const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
