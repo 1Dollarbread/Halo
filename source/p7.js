@@ -13,7 +13,7 @@ async function netConnect(code,host){
   code=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(code.length<4)throw new Error('Enter the room code you were given.');
   netLeave();Net.code=code;Net.host=host;Net.states={};Net.seen={};
   const room=await detectRoom();
-  if(room){Net.mode='room';Net.r=await room.join('kindlewick-'+code.toLowerCase());Net.r.onPeers(()=>{},()=>netStatus('The room connection closed.'));return code}
+  if(room){Net.mode='room';Net.r=await room.join('kindlewick-'+code.toLowerCase());Net.r.onPeers(()=>bgFrame(),()=>netStatus('The room connection closed.'));return code}
   if(!hasRTC())throw new Error('Online co-op is not available in this browser.');
   await loadScript(CFG.PEERJS_URL);Net.mode='p2p';
   return await new Promise((res,rej)=>{
@@ -23,15 +23,15 @@ async function netConnect(code,host){
     peer.on('open',id=>{reached=true;if(done)return;Net.me=id;if(host){done=true;clearTimeout(to);res(code)}else{const c=peer.connect(CFG.PEER_PREFIX+code,{serialization:'json'});wireConn(c);c.on('open',()=>{if(!done){done=true;clearTimeout(to);Net.hostId=c.peer;res(code)}})}});
     peer.on('connection',c=>{if(Net.host)wireConn(c)});
     peer.on('error',err=>{if(!done){done=true;clearTimeout(to);rej(new Error(err.type==='peer-unavailable'?'No village found with that code.':err.type==='unavailable-id'?'That room code is taken. Try hosting again.':'Connection failed: '+(err.type||'unknown')))}else if(err.type!=='peer-unavailable'||!Net.host)netStatus('Connection issue: '+(err.type||'unknown'))})})}
-function wireConn(c){Net.conns.push(c);c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.all&&typeof d.all==='object'){for(const k in d.all){if(k!==Net.me){Net.states[k]=d.all[k];Net.seen[k]=performance.now()}}}else if(d.s){Net.states[c.peer]=d.s;Net.seen[c.peer]=performance.now()}});const drop=()=>{Net.conns=Net.conns.filter(x=>x!==c);delete Net.states[c.peer]};c.on('close',drop);c.on('error',drop)}
-function netLeave(){try{Net.r&&Net.r.leave()}catch(e){}Net.r=null;try{Net.peerjs&&Net.peerjs.destroy()}catch(e){}Net.peerjs=null;Net.conns=[];Net.states={};Net.mode='solo';Net.host=true;Net.me='local';Net.started=false}
+function wireConn(c){Net.conns.push(c);c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.all&&typeof d.all==='object'){if(!Net.host)for(const k in d.all){if(k!==Net.me){Net.states[k]=d.all[k];Net.seen[k]=performance.now()}}}else if(d.s){Net.states[c.peer]=d.s;Net.seen[c.peer]=performance.now()}bgFrame()});const drop=()=>{Net.conns=Net.conns.filter(x=>x!==c);delete Net.states[c.peer]};c.on('close',drop);c.on('error',drop)}
+function netLeave(){try{Net.r&&Net.r.leave()}catch(e){}Net.r=null;try{Net.peerjs&&Net.peerjs.destroy()}catch(e){}Net.peerjs=null;Net.conns=[];Net.states={};Net.mode='solo';Net.host=true;Net.me='local';Net.started=false;Net.quiet=false}
 function netPeers(){
   if(Net.mode==='room'&&Net.r){const out=[];for(const p of Net.r.peers()){if(p.kind!=='viewer')continue;const s=p.presence&&p.presence.g;if(p.sameTab){Net.me=p.peer;continue}if(s&&typeof s==='object')out.push({id:p.peer,s,guest:!!p.guest})}return out}
   if(Net.mode==='p2p'){const now=performance.now();return Object.keys(Net.states).filter(k=>now-(Net.seen[k]||0)<8000).map(k=>({id:k,s:Net.states[k]}))}
   return[]}
 function netPublish(state){
   if(Net.mode==='room'&&Net.r){Net.r.presence({g:state}).catch(()=>{})}
-  else if(Net.mode==='p2p'){if(Net.host){const all={[Net.me]:state};for(const k in Net.states)all[k]=Net.states[k];for(const c of Net.conns)if(c.open)try{c.send({all})}catch(e){}}else for(const c of Net.conns)if(c.open)try{c.send({s:state})}catch(e){}}}
+  else if(Net.mode==='p2p'){if(Net.host){const all={[Net.me]:state},now=performance.now();for(const k in Net.states)if(now-(Net.seen[k]||0)<8000)all[k]=Net.states[k];else delete Net.states[k];for(const c of Net.conns)if(c.open)try{c.send({all})}catch(e){}}else for(const c of Net.conns)if(c.open)try{c.send({s:state})}catch(e){}}}
 function netStatus(t){const el=$('lobbyStatus');if(el)el.textContent=t}
 function safeName(s){return String(s||'Warden').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').slice(0,16)||'Warden'}
 function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(decLook(s.ap));scene.add(rig.root);const pl=document.createElement('div');pl.className='plate';pl.innerHTML='<div class="pn"></div><div class="bar hp"><i></i></div>';$('plates').appendChild(pl);
@@ -43,7 +43,11 @@ function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.ho
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
-  if(!Net.host){if(hostPeer){Net.hostId=hostPeer.id;Net.lastHostSeen=now;if(hostPeer.s.go&&G.mode==='title'&&Net.lobby)startGame('coop')}
+  if(!Net.host){if(hostPeer){Net.hostId=hostPeer.id;Net.lastHostSeen=now;if(Net.quiet){Net.quiet=false;toast('The host is back.')}if(hostPeer.s.go&&G.mode==='title'&&Net.lobby)startGame('coop')}
+    // peer to peer, every Warden is linked through the host, so nobody can take over. A quiet host may only be slow: wait
+    // for them. The session ends only when the link itself closes
+    else if(Net.mode==='p2p'){if(inGame()){if(!Net.conns.some(c=>c.open)){hostGone();return}
+      if(!Net.quiet&&now-Net.lastHostSeen>4500){Net.quiet=true;toast("Can't hear the host. Waiting for them.")}}}
     else if(inGame()&&now-Net.lastHostSeen>4500){const ids=[Net.me,...peers.map(p=>p.id)].sort();if(ids[0]===Net.me){Net.host=true;G.auth=true;toast('You now host the village.')}}}
   const seen=new Set();
   for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
@@ -54,6 +58,11 @@ function netTick(dt){
   NLNet.in(peers);Party.in(peers);
   if(now-Net.lastSend>(Net.mode==='room'?66:50)){Net.lastSend=now;const st=myState();let js=JSON.stringify(st);if(js.length>=3900&&Net.mode==='room'){delete st.nf;delete st.na;js=JSON.stringify(st)}if(js.length<3900||Net.mode==='p2p')netPublish(st)}
   if(Net.lobby&&G.mode!=='play')renderLobby(peers)}
+// the host left for good: carry on alone, back in Kindlewick if the land underfoot was the host's and not our own party's
+function hostGone(){const theirs=NLH.on&&NL.W&&NL.W.seed!==Party.rec.seed;if(theirs){if(Tower.on)Tower.close();NL.doExit()}
+  netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);NLNet.reset();Party.in([]);Battle.in([]);
+  if(theirs&&(P.act==='down'||P.act==='dead'))respawnPlayer(false);G.auth=true;
+  toast(theirs?"The host has left. You're back in Kindlewick, on your own.":'The host has left. You carry on alone.')}
 function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt;
   // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
   const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
@@ -296,9 +305,16 @@ function updateTrail(){const D=PA[P.act];let on=0;if(G.mode==='play'&&D&&D.trail
 
 /* ===================== main loop ===================== */
 const clock=new THREE.Clock();let time=0;const sunScreen=new THREE.Vector3();
-function loop(){
-  requestAnimationFrame(loop);
-  const rdt=Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
+let drawnAt=0,bgAt=0;
+function loop(){requestAnimationFrame(loop);drawnAt=performance.now();gameFrame(true)}
+/* Browsers stop drawing a tab that is hidden or minimized, which used to stop its network too. In co-op the game now keeps
+   running undrawn: friends' messages (not slowed in a hidden tab) wake it about 20 times a second, and a timer once a second
+   is the fallback. To the others, a Warden whose tab is hidden is simply standing still. */
+function bgFrame(){const now=performance.now();if(Net.mode==='solo'||now-drawnAt<250||now-bgAt<45)return;bgAt=now;
+  // small steps that add up to the time that really passed, so the clock and the enemies keep their pace
+  const t=Math.min(clock.getDelta(),1.2),n=Math.ceil(t*20);for(let i=0;i<n&&Net.mode!=='solo';i++)gameFrame(false,t/n)}
+function gameFrame(draw,step){
+  const rdt=step||Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
   if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
@@ -321,7 +337,7 @@ function loop(){
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
   Snd.music(G.mode==='intro'?'intro':G.mode==='play'||G.mode==='create'?'village':null);
   if(G.mode==='create')Thumb.pump(2);
-  composer.render(rdt)}
+  if(draw)composer.render(rdt)}
 
 /* ===================== boot ===================== */
 async function boot(hotData){
@@ -344,7 +360,7 @@ async function boot(hotData){
   bootMsg('Compiling shaders',.93);await nextFrame();
   buildPost();try{renderer.compile(scene,camera)}catch(e){}
   Party.load();Party.fbStart();updateSaveLine();syncSettings();Tut.load();
-  show('title',false);loop();
+  show('title',false);loop();setInterval(bgFrame,1000);
   setTimeout(()=>{$('boot').classList.add('gone');show('title',true)},350);
   detectRoom()}
 function resize0(){const q=QS();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}

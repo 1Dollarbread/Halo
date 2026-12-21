@@ -79,7 +79,9 @@ Parties and the clock (Stage 1)
 
 Sharing parties online (optional, free)
   With Firebase, everyone in the party shares the same world, clock and log even on different
-  nights, and friends can join with the 6-letter party code. About 10 minutes, no card needed:
+  nights, and friends can join with the 6-letter party code. The game is set to use the Firebase project
+  halo-ce420 (FIREBASE in source/p2.js); steps 2 and 3 have to be done there once for it to work. Title
+  screen > Party says "Shared online" when it does. To use another project (about 10 minutes, no card needed):
   1. Go to console.firebase.google.com, choose Create a project, name it (e.g. hallowed-ward).
      Google Analytics can be turned off.
   2. Build > Firestore Database > Create database. Pick a location near you, start in
@@ -89,11 +91,17 @@ Sharing parties online (optional, free)
      (for example digitalstronghold.com, and your netlify.app address). localhost is already there.
   5. Project settings (the gear) > General > Your apps > the </> (Web) button. Register an app
      (no Hosting needed) and copy the firebaseConfig values it shows.
-  6. In source/p2.js replace  FIREBASE:null  with those values, for example:
+  6. In source/p2.js put those values in FIREBASE (or null to turn it off), for example:
        FIREBASE:{apiKey:'AIza...',authDomain:'hallowed-ward.firebaseapp.com',projectId:'hallowed-ward',appId:'1:...'}
      then run  python3 build.py  and commit. These values are meant to be public; the rules are
      what protect the data. If Firebase can't be reached, the game quietly uses the local copy.
   The free plan allows 20,000 writes a day; even a busy evening for a party of 8 uses about a thousand.
+
+Playing together: the host
+  Everyone in a session is linked through the host. If the host's tab is hidden or minimized the game keeps
+  running there without drawing, so the session goes on and the host's Warden simply stands still. If the host
+  goes quiet, the others wait for them. If the host leaves, the session ends: each Warden carries on alone,
+  back in Kindlewick if the world was the host's and not their own party's. The host can open a new room.
 
 The burning world and XP (Stage 2)
   One rule: G.P.T. attacks the villages one at a time. A banner says "<village> is under attack" and

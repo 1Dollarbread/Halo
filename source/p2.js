@@ -13,9 +13,9 @@
 const CFG={
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-  // Optional. Paste your Firebase web app's config here (see README.txt) to share parties online:
-  // FIREBASE:{apiKey:'AIzaSyAvpl3u6pO6YchFKSk2FixphJymRNduUhA',authDomain:'halo-ce420.firebaseapp.com',projectId:'halo-ce420',appId:'halo-ce420.firebasestorage.app'}
-  FIREBASE:null
+  // The Firebase web app that shares parties online (see README.txt). These values are public by design; firestore.rules
+  // protects the data. Set this to null to keep parties on each computer only.
+  FIREBASE:{apiKey:'AIzaSyAvpl3u6pO6YchFKSk2FixphJymRNduUhA',authDomain:'halo-ce420.firebaseapp.com',projectId:'halo-ce420',appId:'1:417576498378:web:8add84524e177025a33033'}
 };
 
 const $=id=>document.getElementById(id);
