@@ -30,11 +30,14 @@ source/
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
-  models/tyrant.glb  the Grand Plague Tyrant, modelled in Blender (source: art/gpt.blend; art/gpt.glb is the raw
-         export, art/previews/ the test renders). build.py bakes it into HallowedWard.html. Each part is named
-         gpt_<bone>__<part> and hangs on that bone of the Tyrant's rig, so his animations work unchanged. The raw
-         export is shrunk for the game with gltf-transform: weld, simplify (ratio 0.45, error 0.0015), prune,
-         meshopt --level high. If the model ever fails to load, the hand-built Tyrant stands in.
+  models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
+         the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
+         metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
+         the node's "parts" extra, are <type>_<bone>__<part>. The humanoids share one body (type "base") whose
+         marker colours (0,1,k/8) each enemy repaints from HUM_PAL in p9n.js. To remake it: in Blender run the
+         art_export.py text (export_all) to write art/all.glb, then shrink it with gltf-transform (dedup, weld,
+         simplify ratio 0.5 error 0.01, prune, meshopt high) into models/foes.glb. If it fails to load, the
+         hand-built bodies stand in.
     p9l  the four Heralds (bosses), their unique weapons, and the deep north's brutes, pale knights and gaunt hounds
     p9m  the end of the war: the Grand Plague Tyrant, the Last Stand, victory, and raising the burned villages
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.

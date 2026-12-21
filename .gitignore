@@ -1,0 +1,4 @@
+# Blender backups and raw exports: art/foes.blend is the source, models/foes.glb the game copy
+*.blend1
+art/*.glb
+art/gpt.blend

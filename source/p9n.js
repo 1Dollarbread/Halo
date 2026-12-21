@@ -5,11 +5,12 @@
      gold sun. Footman (hood), pikeman (kettle hat), shieldbearer (nasal helm, kite shield), archer (deep hood,
      quiver and bow), torchbearer (monk's robe), drummer (tall shako), captain (plumed helm, red cape),
      brute (an ogre in an iron bucket helm), pale knight (plate, a pig-faced visor, a tower shield).
-     Bandits look like highwaymen; sleepwalkers wear nightgowns and nightcaps, eyes shut, arms out.
+     Bandits look like highwaymen. Not everything in G.P.T.'s service is a man: the brute is a minotaur, the pale knight
+     a crow in plate, and the sleepwalkers are moth-men whose dusty wings lull you to sleep.
      Beasts: a dire wolf with a ruff and amber eyes, a bristle-backed tusked boar, and the gaunt hound:
      hairless, ribs showing, long-legged, white eyes.
      The Heralds: Praise is a bishop in a mitre with a smiling gold mask and a halo; Ash is a charred knight with
-     ram's horns and embers in the cracks of his armour; Hunger is a wendigo, a starved giant with a deer skull and
+     ram's horns and embers in the cracks of his armour (in the modelled bodies: a burning ash-tree giant); Hunger is a wendigo, a starved giant with a deer skull and
      antlers; Certainty is blind Justice in plate, faceless, with a tower shield.
      The Grand Plague Tyrant: a colossal robed king in crimson and ermine, a cracked smiling mask, a gold crown.
    A body is built once per enemy type and shared by every copy (cheap to spawn); poses reuse the player's attack
@@ -184,22 +185,70 @@ const HUM={
 const HUM_SLOT={cape:['chest',0,.14,-.15],crown:['head',0,.3,0],shield:['hdL',.05,-.05,.13],drum:['hdL',0,-.1,.15]};
 const HUM_CROWN={herald_praise:[0,.1,-.2],herald_ash:[0,0,0],herald_hunger:[0,0,0],herald_certainty:[0,.22,0],tyrant:[0,.27,0]};
 /* ----- modelled bodies -----
-   Some enemies have a body modelled in Blender (sources in art/, the game copy in models/). Every part of the model
-   is named <name>_<bone>__<part>, so it hangs on the same bone of the same rig as the hand-built body and every
-   animation still works. Until a model has loaded (it decodes in a moment at start-up), the hand-built body stands in. */
-const ART={},ART_SRC=[['tyrant','artTyrant']];
-async function loadArt(){for(const[key,id]of ART_SRC){const el=document.getElementById(id),b64=(el?.textContent||'').replace(/\s+/g,'');if(!b64)continue;
+   The enemies are modelled in Blender (sources in art/; the game copy is models/foes.glb, baked into the page).
+   To keep the file small everything is one mesh with three materials (cloth, metal, glow): colours live in the
+   vertices, and every vertex carries the number of the part it belongs to. Part names are <type>_<bone>__<part>.
+   The humanoids share one body ("base"): its colours are markers that each enemy repaints with its own palette, and
+   it is stretched to each enemy's build. Each enemy adds only its costume. The beasts and the Tyrant are complete.
+   Everything hangs on the same bones as the hand-built bodies, so every animation works; until the models have
+   decoded (a moment at start-up) or if they fail to, the hand-built bodies stand in. */
+const ART={ready:false,types:{},base:{}},ART_SLOTS=['leg','boot','torso','sleeve','fore','glove','skin','belt'],ART_NOBASE={tyrant:1,wolf:1,boar:1,gaunt:1};
+const ARTM={};
+function artMats(){if(!ARTM.cloth){ARTM.cloth=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,envMapIntensity:.55,side:THREE.DoubleSide});
+  ARTM.metal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.8,envMapIntensity:1.05,side:THREE.DoubleSide});
+  ARTM.glow=new THREE.MeshBasicMaterial({vertexColors:true,color:new THREE.Color(3,3,3)})}return ARTM}
+// each enemy's colours for the shared body (sRGB); `metal` lists the slots that are armour
+const HUM_PAL={
+  yes_blade:{leg:'#454a57',boot:'#3d2b20',torso:'#cfc6b0',sleeve:'#cfc6b0',fore:'#454a57',glove:'#5c412d'},
+  yes_spear:{leg:'#454a57',boot:'#3d2b20',torso:'#c7c0ae',sleeve:'#c7c0ae',fore:'#454a57',glove:'#5c412d'},
+  yes_shield:{leg:'#30333c',boot:'#3d2b20',torso:'#55585f',sleeve:'#55585f',fore:'#454a57',glove:'#80858e',metal:['glove']},
+  yes_archer:{leg:'#5b5f4a',boot:'#3d2b20',torso:'#6c6a4f',sleeve:'#cfc6b0',fore:'#5c412d',glove:'#5c412d'},
+  yes_torch:{leg:'#3d2b20',boot:'#3d2b20',torso:'#d6c9ad',sleeve:'#d6c9ad',fore:'#d6c9ad',glove:'#5c412d'},
+  yes_drum:{leg:'#454a57',boot:'#16151a',torso:'#8d2b26',sleeve:'#8d2b26',fore:'#8d2b26',glove:'#ddd5c2'},
+  yes_captain:{leg:'#30333c',boot:'#16151a',torso:'#474c59',sleeve:'#474c59',fore:'#30333c',glove:'#80858e',metal:['glove']},
+  bandit:{leg:'#4a4237',boot:'#3d2b20',torso:'#7a6a52',sleeve:'#8c7f68',fore:'#8c7f68',glove:'#3d2b20'},
+  sleeper:{leg:'#5a5346',boot:'#3b362e',torso:'#6e6656',sleeve:'#6e6656',fore:'#5a5346',glove:'#3b362e',skin:'#6e6656',belt:'#3b362e'},
+  yes_brute:{leg:'#1e1612',boot:'#1e1612',torso:'#3b2a20',sleeve:'#3b2a20',fore:'#3b2a20',glove:'#1e1612',skin:'#3b2a20'},
+  pale_knight:{leg:'#b9bec6',boot:'#b9bec6',torso:'#d6d1c4',sleeve:'#c4c8cf',fore:'#c4c8cf',glove:'#c4c8cf',metal:['leg','boot','sleeve','fore','glove']},
+  herald_praise:{leg:'#ddd3be',boot:'#ddd3be',torso:'#ddd3be',sleeve:'#ddd3be',fore:'#ddd3be',glove:'#ddd3be'},
+  herald_ash:{leg:'#3a2c22',boot:'#241a14',torso:'#3a2c22',sleeve:'#3a2c22',fore:'#3a2c22',glove:'#241a14',skin:'#3a2c22',belt:'#241a14'},
+  herald_hunger:{leg:'#241d18',boot:'#241d18',torso:'#4b4239',sleeve:'#4b4239',fore:'#3d352e',glove:'#3d352e',skin:'#4b4239',belt:'#241d18'},
+  herald_certainty:{leg:'#a8adb6',boot:'#a8adb6',torso:'#a8adb6',sleeve:'#a8adb6',fore:'#a8adb6',glove:'#a8adb6',metal:['leg','boot','torso','sleeve','fore','glove']}};
+// where the shared body's bones stand in its own (default) build
+const ART_BASE_AT={hips:[0,.93,0],chest:[0,1.29,0],head:[0,1.59,0],shL:[.25,1.39,0],elL:[.25,1.11,0],shR:[-.25,1.39,0],elR:[-.25,1.11,0],thL:[.115,.93,0],knL:[.115,.48,0],thR:[-.115,.93,0],knR:[-.115,.48,0]};
+async function loadArt(){const el=document.getElementById('artModels'),b64=(el?.textContent||'').replace(/\s+/g,'');if(!b64)return;
   try{const[{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]);
     const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),gltf=await L.parseAsync(bin.buffer,'');
-    gltf.scene.updateMatrixWorld(true);const parts={},mats=new Map();
-    gltf.scene.traverse(o=>{if(!o.isMesh)return;const bone=(o.name.split('__')[0]||'').replace(/^[a-z]+_/,'');if(!bone)return;
-      // to plain floats in model space (the file stores packed numbers), ready to hang on a bone
-      const g=new THREE.BufferGeometry();for(const k of['position','normal']){const a=o.geometry.attributes[k];if(!a)continue;const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i)}g.setAttribute(k,new THREE.BufferAttribute(f,3))}
-      if(o.geometry.index)g.setIndex(o.geometry.index.clone());g.applyMatrix4(o.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();
-      let m=mats.get(o.material);if(!m){const s=o.material;m=/^glow/.test(s.name)?new THREE.MeshBasicMaterial({color:s.emissive.clone().multiplyScalar(3).add(s.color)}):s;if(m.isMeshStandardMaterial){m.side=THREE.DoubleSide;m.envMapIntensity=.8}mats.set(s,m)}
-      (parts[bone]||(parts[bone]=[])).push([g,m])});
-    ART[key]={parts}}catch(e){console.warn('model '+key+' failed to load; using the hand-built body',e)}}}
+    gltf.scene.updateMatrixWorld(true);let names=null;gltf.scene.traverse(o=>{if(!names&&o.userData&&o.userData.parts)names=JSON.parse(o.userData.parts)});if(!names)throw new Error('no part list');
+    const nm=new THREE.Matrix3(),pv=new THREE.Vector3(),buckets=new Map();
+    gltf.scene.traverse(o=>{if(!o.isMesh)return;const cat=/metal/.test(o.material.name)?'metal':/glow/.test(o.material.name)?'glow':'cloth',G=o.geometry,A=G.attributes,ix=G.index;
+      const pos=A.position,nor=A.normal,col=A.color,pid=A._part;if(!pid)return;nm.getNormalMatrix(o.matrixWorld);
+      const n=ix?ix.count:pos.count;
+      for(let t=0;t<n;t+=3){const a=ix?ix.getX(t):t,b=ix?ix.getX(t+1):t+1,c=ix?ix.getX(t+2):t+2,p=Math.round(pid.getX(a));
+        // the shared body's marker colours (0, 1, k/8) say which palette slot a triangle takes
+        let slot=-1;if(col&&col.getX(a)<.05&&col.getY(a)>.9)slot=Math.round(col.getZ(a)*8);
+        const key=p+'|'+cat+'|'+slot;let B=buckets.get(key);if(!B){B={p,cat,slot,map:new Map(),pos:[],nor:[],col:[],idx:[]};buckets.set(key,B)}
+        for(const v of[a,b,c]){let k=B.map.get(v);if(k==null){k=B.pos.length/3;B.map.set(v,k);pv.fromBufferAttribute(pos,v).applyMatrix4(o.matrixWorld);B.pos.push(pv.x,pv.y,pv.z);
+            if(nor){pv.fromBufferAttribute(nor,v).applyMatrix3(nm).normalize();B.nor.push(pv.x,pv.y,pv.z)}if(col)B.col.push(col.getX(v),col.getY(v),col.getZ(v));else B.col.push(1,1,1)}
+          B.idx.push(k)}}});
+    for(const B of buckets.values()){const name=names[B.p]||'',pre=name.split('__')[0],bone=pre.split('_').pop(),type=pre.slice(0,pre.length-bone.length-1);if(!bone||!type)continue;
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(B.col,3));
+      if(B.nor.length)g.setAttribute('normal',new THREE.Float32BufferAttribute(B.nor,3));g.setIndex(B.idx);if(!B.nor.length)g.computeVertexNormals();
+      const e={g,cat:B.cat,slot:B.slot};if(type==='base')(ART.base[bone]||(ART.base[bone]=[])).push(e);else{const T=ART.types[type]||(ART.types[type]={});(T[bone]||(T[bone]=[])).push(e)}}
+    ART.ready=true}catch(e){console.warn('enemy models failed to load; using the hand-built bodies',e)}}
 loadArt();
+// one enemy type's meshes, per bone, ready to hang (built once per type, shared by every copy)
+const artCache={};
+function artBuild(type,bones,root,d){root.updateMatrixWorld(true);const per={},put=(b,g,cat)=>{const P=per[b]||(per[b]={});(P[cat]||(P[cat]=[])).push(g)};
+  if(!ART_NOBASE[type]){const pal=HUM_PAL[type]||{},metal=new Set(pal.metal||[]),cols=ART_SLOTS.map(s=>new THREE.Color(pal[s]||({skin:'#b99a84',belt:'#3d2b20'})[s]||'#777777'));
+    for(const b in ART.base){if(!bones[b])continue;const at=ART_BASE_AT[b],girth=/^(hips|chest|sh|el|th|kn)/.test(b)?d.w:1,ky=/^th/.test(b)?d.th/.45:/^kn/.test(b)?d.sn/.43:1;
+      for(const e of ART.base[b]){const g=e.g.clone().translate(-at[0],-at[1],-at[2]);g.scale(girth,ky,girth);if(girth!==1||ky!==1)g.computeVertexNormals();
+        if(e.slot>=0){const c=cols[e.slot],C=g.attributes.color;for(let i=0;i<C.count;i++)C.setXYZ(i,c.r,c.g,c.b)}
+        put(b,g,e.slot>=0&&metal.has(ART_SLOTS[e.slot])?'metal':e.cat)}}}
+  const T=ART.types[type]||{},inv=new THREE.Matrix4();
+  for(const b in T){const host=bones[b];if(!host)continue;inv.copy(host.matrixWorld).invert();for(const e of T[b])put(b,e.g.clone().applyMatrix4(inv),e.cat)}
+  const out={};for(const b in per){out[b]=[];for(const cat in per[b]){const L=per[b][cat],g=L.length>1?mergeGeometries(L):L[0];g.userData.shared=true;g.computeBoundingSphere();out[b].push([g,cat])}}
+  return out}
 const humCache={};
 function humGeos(type){if(humCache[type])return humCache[type];const def=HUM[type],d=Object.assign({},HUM_D,def.d||{}),P={};
   const add=(bone,mat,g)=>{const e=P[bone]||(P[bone]={cloth:[],metal:[],glow:[]});e[mat].push(g)};
@@ -214,11 +263,10 @@ function humRig(type){const{d,G}=humGeos(type),F=foeMats(),mk=(p,x,y,z)=>{const 
   const bones={hips,chest,head},arm=s=>{const sx=s==='L'?1:-1,sh=mk(chest,sx*d.shx*Math.max(1,d.w*.92),.1,0);sh.scale.setScalar(d.armK);const el=mk(sh,0,-.28,0),hd=mk(el,0,-.26,0);bones['sh'+s]=sh;bones['el'+s]=el;bones['hd'+s]=hd;return{sh,el,hand:hd}};
   const L=arm('L'),R=arm('R'),leg=s=>{const sx=s==='L'?1:-1,th=mk(body,sx*d.hx*d.w,d.hip,0),kn=mk(th,0,-d.th,0);bones['th'+s]=th;bones['kn'+s]=kn;return[th,kn]};
   const legs={L:leg('L'),R:leg('R')};
-  const A=ART[type];
-  for(const k in HUM_SLOT){if(!G[k]&&!(A&&A.parts[k]))continue;const[b,x,y,z]=HUM_SLOT[k],c=HUM_CROWN[type]&&k==='crown'?HUM_CROWN[type]:null;bones[k]=mk(bones[b],c?c[0]:x,c?c[1]:y,c?c[2]:z)}
-  if(A){if(!A.baked){root.updateMatrixWorld(true);const v=new THREE.Vector3();A.baked={};
-      for(const b in A.parts){const host=bones[b];if(!host)continue;host.getWorldPosition(v);A.baked[b]=A.parts[b].map(([g,m])=>{const q=g.clone().translate(-v.x,-v.y,-v.z);q.userData.shared=true;q.computeBoundingSphere();return[q,m]})}}
-    for(const b in A.baked)for(const[g,m]of A.baked[b]){const me=new THREE.Mesh(g,m);me.castShadow=!m.isMeshBasicMaterial;bones[b].add(me)}}
+  const A=ART.ready&&ART.types[type];
+  for(const k in HUM_SLOT){if(!G[k]&&!(A&&A[k]))continue;const[b,x,y,z]=HUM_SLOT[k],c=HUM_CROWN[type]&&k==='crown'?HUM_CROWN[type]:null;bones[k]=mk(bones[b],c?c[0]:x,c?c[1]:y,c?c[2]:z)}
+  if(A){const F2=artMats(),C=artCache[type]||(artCache[type]=artBuild(type,bones,root,d));
+    for(const b in C)for(const[g,cat]of C[b]){const me=new THREE.Mesh(g,F2[cat]);me.castShadow=cat!=='glow';bones[b].add(me)}}
   else for(const b in G){const host=bones[b];if(!host)continue;for(const k in G[b]){const m=new THREE.Mesh(G[b][k],k==='glow'?M.glow:F[k]);m.castShadow=k!=='glow';host.add(m)}}
   const r={type,root,body,pelvis,hips,spine,chest,neck,head,L,R,legs,hum:true,robe:d.robe,hunch:d.hunch,crouch:d.crouch,by:d.hip,upper:chest,face:head,anim:[],pill:false,
     phase:Math.random()*6,seed:Math.random()*9,t:0,amp:0,_rx:0,_rz:0,_ry:0,_lift:0,_sq:0,_sy:0,_dz:0,_free:false,cape:bones.cape,shield:bones.shield,drum:bones.drum,ownCrown:bones.crown};
@@ -270,7 +318,10 @@ function beastGeos(kind){if(beastCache[kind])return beastCache[kind];const P={},
   const G={};for(const b in P){G[b]={};for(const k of['cloth','glow'])if(P[b][k].length){const g=mergeGeometries(P[b][k]);g.userData.shared=true;g.computeBoundingSphere();G[b][k]=g}}
   return beastCache[kind]={G,L}}
 function beastRig(kind){const{G,L}=beastGeos(kind),F=foeMats(),root=new THREE.Group(),body=new THREE.Group();root.add(body);
-  const put=(host,b)=>{if(!G[b])return;for(const k in G[b]){const m=new THREE.Mesh(G[b][k],k==='glow'?M.glow:F.cloth);m.castShadow=k!=='glow';host.add(m)}};put(body,'body');
+  const A=ART.ready&&ART.types[kind];
+  const hosts={},put=(host,b)=>{hosts[b]=host;if(A||!G[b])return;for(const k in G[b]){const m=new THREE.Mesh(G[b][k],k==='glow'?M.glow:F.cloth);m.castShadow=k!=='glow';host.add(m)}};put(body,'body');
   const head=new THREE.Group();head.position.set(...L.head);body.add(head);put(head,'head');const tail=new THREE.Group();tail.position.set(L.tail[0],L.tail[1],L.tail[2]);tail.rotation.x=L.tail[3];body.add(tail);put(tail,'tail');
   const legs=[];for(const[sx,sz]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const g=new THREE.Group();g.position.set(sx*L.x,L.y,sz*L.z);put(g,'leg');body.add(g);legs.push(g)}
+  if(A){hosts.leg=legs[1];const F2=artMats(),C=artCache[kind]||(artCache[kind]=artBuild(kind,hosts,root,{}));
+    for(const b in C){const targets=b==='leg'?legs:[hosts[b]];for(const t of targets)for(const[g,cat]of C[b]){const me=new THREE.Mesh(g,F2[cat]);me.castShadow=cat!=='glow';t.add(me)}}}
   return{root,body,legs,head,tail,beast:kind,mat:F.cloth,phase:0}}
