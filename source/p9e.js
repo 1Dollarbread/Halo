@@ -44,7 +44,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   in(peers){if(!this.coop())return;const live=new Set();
     for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0}
       if(s.h===1&&s.ns&&!Net.host)this.seed=s.ns;
-      if(Array.isArray(s.ev)){const last=this.last.get(p.id)||0;let mx=last;for(const e of s.ev){if(!e||e.q<=last)continue;if(e.q>mx)mx=e.q;if(e.to===Net.me)this.handle(e,p.id)}this.last.set(p.id,mx)}
+      if(Array.isArray(s.ev)){const last=this.last.get(p.id)||0;let mx=last;for(const e of s.ev){if(!e||e.q<=last)continue;if(e.q>mx)mx=e.q;if(e.to===Net.me||e.to==='*')this.handle(e,p.id)}this.last.set(p.id,mx)}
       const north=s.w===1&&NLH.on;Comp.in(p.id,north?s.nc:null);
       this.taken.set(p.id,new Set(north&&Array.isArray(s.sc)?s.sc:[]));
       if(north&&Array.isArray(s.nf))this.snapshot(p.id,s.nf);
@@ -64,7 +64,8 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
       if(rolled||away){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
       takeDamage(+e.d||0,+e.x||P.x,+e.z||P.z);if(e.b)applyStatus('burn',e.b);if(e.l)applyStatus('bleed',e.l);if(e.w)applyStatus('drowsy',e.w)}
     else if(e.k==='vote'&&Net.host)Battle.takeVote(e,from);
-    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','ord','herald','won','reb'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,100);Party.act(a)}
+    else if(e.k==='news')News.take(e,from);
+    else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','ord','herald','won','reb','res','camp'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,100);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);
       f.hit(clamp(+e.d||0,0,400),!!e.h,+e.x||f.x,+e.z||f.z,false,!!e.s);if(e.b)f.burn=Math.max(f.burn,3.5);if(e.l)f.bleed=Math.max(f.bleed,4)}}},
   // copies of another Warden's enemies

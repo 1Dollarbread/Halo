@@ -69,7 +69,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
     if(NLH.on)for(const c of NL.ch.values())if(c.crows)for(const k of c.crows){k.a+=rdt*k.sp;const x=k.cx+Math.sin(k.a)*k.r,z=k.cz+Math.cos(k.a)*k.r;k.m.position.set(x,k.y+Math.sin(t*1.3+k.a*3)*.8,z);k.m.rotation.y=k.a+Math.PI/2;k.m.rotation.z=Math.sin(t*9+k.r)*.35}},
   clear(){for(const m of this.cols)scene.remove(m);this.cols=[]},
   // a burning village beaten back: the crew that was setting the fires is gone
-  crewBeaten(id){const W=NL.W,s=W&&W.sites[id];if(!s||this.state(s)!=='burning')return;Party.saveVillage(s);gainXP(300*(1+W.north(s.z)),P.x,P.y+2.6,P.z);
+  crewBeaten(id){const W=NL.W,s=W&&W.sites[id];if(!s||this.state(s)!=='burning')return;Party.saveVillage(s);const xp=Math.round(300*(1+W.north(s.z)));gainXP(xp,P.x,P.y+2.6,P.z);News.send(`saved ${s.name} from the flames`,xp);News.feed(`You saved ${s.name} from the flames`);Camp.bundle({wood:[3,6],grass:[3,6],coins:[3,6]},P.x-1.2,P.z-.8);
     showBanner(`${s.name} is saved`,'The torch crew is beaten. It stays standing for good.',3600,'#ffd27a');Snd.bell();this.ver++},
   // ----- the fallen -----
   bury(b){const id=b.id;if(save.nl.buried.includes(id))return;save.nl.buried.push(id);if(save.nl.buried.length>800)save.nl.buried.splice(0,save.nl.buried.length-800);

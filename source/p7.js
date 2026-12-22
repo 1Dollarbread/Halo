@@ -132,7 +132,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap','campWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -161,7 +161,7 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
     case'KeyG':if(G.mode==='play'&&!anyPanel())Horse.call();break;
     case'KeyB':if(G.mode==='play'&&(Book.on||!anyPanel()))Book.toggle();break;
     case'Slash':if(G.mode==='play'&&(HudHelp.labels()||!anyPanel()))HudHelp.overlay();break;
-    case'Escape':case'KeyP':if(!$('horseNameWrap').classList.contains('hidden'))Horse.nameDone();else if(!$('stableWrap').classList.contains('hidden'))Horse.stableClose();else if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(!$('horseNameWrap').classList.contains('hidden'))Horse.nameDone();else if(!$('stableWrap').classList.contains('hidden'))Horse.stableClose();else if(!$('campWrap').classList.contains('hidden'))Camp.close();else if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -268,7 +268,7 @@ $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinFriend($('c
 $('cwAnywayBtn').onclick=async()=>{const code=anywayCode;if(!code)return;show('cwAnyway',false);
   if(!Party.villages()[code]){try{await Party.fbJoin(code);Tower.base=null;Tower.seed=0;NL.W=null;updateSaveLine()}catch(e){$('netNote').textContent=e.message;return}}playWorld(code)};
 $('cwDetails').onclick=()=>partyUI.open();
-$('hnOk').onclick=()=>Horse.nameDone();$('hnInput').addEventListener('keydown',e=>{if(e.key==='Enter')Horse.nameDone()});$('stClose').onclick=()=>Horse.stableClose();
+$('hnOk').onclick=()=>Horse.nameDone();$('hnInput').addEventListener('keydown',e=>{if(e.key==='Enter')Horse.nameDone()});$('stClose').onclick=()=>Horse.stableClose();$('cpClose').onclick=()=>Camp.close();
 $('leaveLobby').onclick=()=>{netLeave();Net.lobby=false;coopIdle()};
 $('copyCode').onclick=async()=>{const code=Net.lobby&&Net.code?Net.code:Party.rec.code,url=/^https?:/.test(location.protocol)?' '+location.origin+location.pathname:'',t=`Join my world in Hallowed Ward${url}: Play with friends > Join a friend's world, code ${code}`;
   try{await navigator.clipboard.writeText(t);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Code: '+code}setTimeout(()=>$('copyCode').textContent='Copy invite',1800)};
@@ -384,7 +384,7 @@ function bgFrame(){const now=performance.now();if(Net.mode==='solo'||now-drawnAt
 function gameFrame(draw,step){
   const rdt=step||Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Horse.update(dt,time);Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Horse.update(dt,time);Camp.update(dt,time);Flags.update(dt,time);Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);

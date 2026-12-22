@@ -18,15 +18,18 @@ const DONE_KEEP=1000,ordOk=(i,e)=>Number.isInteger(i)&&i>=0&&i<3000&&Array.isArr
 const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
   pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
   // ----- the record -----
-  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:null,reb:[],up:0}},
+  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:null,reb:[],res:{},used:{},camp:{},up:0}},
   clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
-      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:isFinite(r.won)&&r.won!=null?+r.won:null,reb:Array.isArray(r.reb)?r.reb.filter(x=>typeof x==='string'&&x.length<16).slice(-400):[]};
+      made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:isFinite(r.won)&&r.won!=null?+r.won:null,reb:Array.isArray(r.reb)?r.reb.filter(x=>typeof x==='string'&&x.length<16).slice(-400):[],res:{},used:{},camp:{}};
     if(r.heralds&&typeof r.heralds==='object')for(const k of HERALD_KEYS)if(isFinite(r.heralds[k]))o.heralds[k]=+r.heralds[k];
     if(r.ctrl&&typeof r.ctrl==='object')for(const k in r.ctrl){const e=r.ctrl[k];if(Array.isArray(e)&&isFinite(e[0])&&isFinite(e[1])&&+k>=0&&+k<200)o.ctrl[+k]=[clamp(+e[0],0,100),+e[1]]}
     if(Array.isArray(r.done))o.done=r.done.filter(x=>typeof x==='string'&&x.length<40).slice(-DONE_KEEP);
     if(r.prog&&typeof r.prog==='object')for(const k in r.prog)if(k.length<40)o.prog[k]=clamp(r.prog[k]|0,0,9);
     if(r.ca&&typeof r.ca==='object')for(const k in r.ca)if(+k>=0&&+k<100&&Number.isInteger(r.ca[k]))o.ca[+k]=r.ca[k];
     if(r.ord&&typeof r.ord==='object')for(const k in r.ord)if(ordOk(+k,r.ord[k]))o.ord[+k]=r.ord[k].map(Number);
+    // the camp's stores: each Warden's tallies (gathered, spent) and the buildings' levels
+    for(const f of['res','used'])if(r[f]&&typeof r[f]==='object')for(const k in r[f]){const a=r[f][k];if(Array.isArray(a)&&k.length<=16)o[f][k]=a.slice(0,5).map(v=>clamp(Math.floor(+v||0),0,1e6))}
+    if(r.camp&&typeof r.camp==='object')for(const k of CAMP_KEYS)if(r.camp[k]!=null)o.camp[k]=clamp(r.camp[k]|0,0,CAMP_UP[k].lv.length);
     if(r.members&&typeof r.members==='object')for(const k in r.members){const m=r.members[k];if(m&&typeof m==='object')o.members[String(k).slice(0,16)]={n:safeName(m.n),last:+m.last||0,north:+m.north||0}}
     if(Array.isArray(r.log))o.log=r.log.filter(e=>e&&e.id&&e.t).slice(-40).map(e=>({id:String(e.id).slice(0,24),t:+e.t,who:safeName(e.who),txt:String(e.txt||'').slice(0,140)}));
     return o},
@@ -53,7 +56,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
   // ----- what goes over the network to friends -----
   out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
-    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-400),prog:r.prog,ca:r.ca,ord:ordOut(r),heralds:r.heralds,won:r.won,reb:r.reb}}
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-400),prog:r.prog,ca:r.ca,ord:ordOut(r),heralds:r.heralds,won:r.won,reb:r.reb,res:r.res,used:r.used,camp:r.camp}}
     if(this.sv.size)s.sv=[...this.sv]},
   in(peers){if(Net.mode==='solo'){this.host=null;return}
     for(const p of peers){const s=p.s;if(!s)continue;
@@ -96,16 +99,22 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     for(const k in o.ca||{})if(r.ca[k]==null){r.ca[k]=o.ca[k];ch=true}
     if(!r.ord)r.ord={};for(const k in o.ord||{})if(r.ord[k]==null&&ordOk(+k,o.ord[k])){r.ord[k]=o.ord[k];ch=true}
     for(const k in o.heralds||{})if(r.heralds[k]==null||o.heralds[k]<r.heralds[k]){r.heralds[k]=o.heralds[k];ch=true}
-    if(o.won!=null&&(r.won==null||o.won<r.won)){r.won=o.won;ch=true}for(const id of o.reb||[])if(!r.reb.includes(id)){r.reb.push(id);ch=true}return ch},
+    if(o.won!=null&&(r.won==null||o.won<r.won)){r.won=o.won;ch=true}for(const id of o.reb||[])if(!r.reb.includes(id)){r.reb.push(id);ch=true}
+    if(this.mergeCamp(r,o))ch=true;return ch},
+  // the camp's stores only ever count up, so two copies merge by taking the larger of each number
+  mergeCamp(r,o){let ch=false;for(const f of['res','used']){if(!r[f])r[f]={};for(const k in o[f]||{}){const a=o[f][k],b=r[f][k]||(r[f][k]=[0,0,0,0,0]);for(let i=0;i<5;i++)if((a[i]|0)>(b[i]|0)){b[i]=a[i]|0;ch=true}}}
+    if(!r.camp)r.camp={};for(const k in o.camp||{})if((o.camp[k]|0)>(r.camp[k]|0)){r.camp[k]=o.camp[k]|0;ch=true}return ch},
   // apply one change to a record
   apply(r,a){if(a.k==='ctrl'){const cur=r.ctrl[a.tid],gen=NL.W&&NL.W.terr[a.tid]?CTRL_START[NL.W.terr[a.tid].gen]:50,v=cur?cur[0]:gen;r.ctrl[a.tid]=[clamp(v+a.dv,0,100),Math.max(Math.floor(r.clock),cur?cur[1]+1:0)]}
-    else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='ord'){if(!r.ord)r.ord={};if(r.ord[a.i]==null&&ordOk(a.i,a.o))r.ord[a.i]=a.o.map(Number)}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}else if(a.k==='won'){if(r.won==null)r.won=Math.floor(r.clock)}else if(a.k==='reb'&&typeof a.id==='string'){if(!r.reb.includes(a.id))r.reb.push(a.id)}},
+    else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='ord'){if(!r.ord)r.ord={};if(r.ord[a.i]==null&&ordOk(a.i,a.o))r.ord[a.i]=a.o.map(Number)}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}else if(a.k==='won'){if(r.won==null)r.won=Math.floor(r.clock)}else if(a.k==='reb'&&typeof a.id==='string'){if(!r.reb.includes(a.id))r.reb.push(a.id)}
+    else if(a.k==='res'&&typeof a.pid==='string'&&a.pid.length<=16){const o={res:{},used:{}};if(Array.isArray(a.g))o.res[a.pid]=a.g.slice(0,5).map(v=>clamp(Math.floor(+v||0),0,1e6));if(Array.isArray(a.u))o.used[a.pid]=a.u.slice(0,5).map(v=>clamp(Math.floor(+v||0),0,1e6));this.mergeCamp(r,o)}
+    else if(a.k==='camp'&&CAMP_UP[a.up]){if(!r.camp)r.camp={};r.camp[a.up]=Math.max(r.camp[a.up]|0,clamp(a.lv|0,0,CAMP_UP[a.up].lv.length))}},
   // a change to the war: made in our own record, or (when visiting someone else's war) sent to its host, who also passes it
   // on to Firebase (sending it from here too would push the same control bar twice)
   act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code,viaHost=Net.mode!=='solo'&&!Net.host&&!!Net.hostId;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
     if(viaHost)NLNet.send(Net.hostId,'pact',{a});else if(this.fb&&own)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
-      tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:a.k==='ord'?{ord:d.ord}:{ca:d.ca})})}catch(e){}},
+      tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:a.k==='ord'?{ord:d.ord}:a.k==='res'?{res:d.res,used:d.used}:a.k==='camp'?{camp:d.camp}:{ca:d.ca})})}catch(e){}},
   leave(){this.tripEnd();const old=this.rec.name;this.keep();this.rec=this.blank(0);this.wear(this.rec.code,this.rec.seed);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},
   joinRec(r,back){const other=!this.rec||String(r.code||'').toUpperCase()!==this.rec.code;if(other)this.keep();this.rec=this.clean(r);this.rec.up=r.up?1:0;if(other)this.wear(this.rec.code,this.rec.seed);
     this.member();this.note(back?'came back to the party':'joined the party');save.nl.seed=this.rec.seed;persist();this.store()},
@@ -138,7 +147,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // a party only on this computer goes up the first time Firebase is reachable
   async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
     await this.fbMember();this.fbWatch()},
-  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,ord:r.ord,heralds:r.heralds,won:r.won,reb:r.reb});r.up=1;this.store();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,ord:r.ord,heralds:r.heralds,won:r.won,reb:r.reb,res:r.res||{},used:r.used||{},camp:r.camp||{}});r.up=1;this.store();this.fbWatch()},
   fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
   // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
   fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];

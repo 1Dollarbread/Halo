@@ -3,8 +3,8 @@
 const G={mode:'title',run:0,auth:true,paused:false,hitstop:0,trauma:0,areaName:'',stats:{t0:0,deaths:0,hits:0,dodges:0,diag:0},lastMouse:0,lowHp:false,lastParty:'',barkCD:0};
 let pr=null;
 const P={x:SPAWN.x,z:SPAWN.z,y:0,r:Math.PI,vx:0,vz:0,hp:100,st:100,fp:60,tonic:4,act:'idle',actT:0,combo:0,comboT:0,buf:null,bufT:0,hitDone:false,actDone:false,stDelay:0,lock:null,sp:0,chip:100,bleed:0,revT:0,revHold:0,revTarget:null,hitIds:new Map(),seat:.5,stepT:0,rollDir:0,hitSeq:0,hits:[]};
-function stats(){const a=save.attrs,m=raceMod(),dm=m.dmg||1;return{hp:Math.round((100+a.vit*14+(m.hp||0))*(m.hpMul||1)),st:Math.round((100+a.end*9)*(m.stMul||1)),fp:60+a.ins*10,light:(20+a.pre*3)*dm,heavy:(46+a.pre*6.5)*dm}}
-const maxTonic=()=>4+(raceMod().tonicExtra||0);
+function stats(){const a=save.attrs,m=raceMod(),dm=(m.dmg||1)*campDmgMul();return{hp:Math.round((100+a.vit*14+(m.hp||0))*(m.hpMul||1)*campHpMul()),st:Math.round((100+a.end*9)*(m.stMul||1)),fp:60+a.ins*10,light:(20+a.pre*3)*dm,heavy:(46+a.pre*6.5)*dm}}
+const maxTonic=()=>4+(raceMod().tonicExtra||0)+campFlasks();
 // XP for the next level (the same curve the old remedy costs used); about level 40 is the cap
 const LVL_MAX=40,xpNeed=l=>Math.round(220*Math.pow(1.13,(l||save.level)-1));
 const remotes=new Map();
@@ -290,7 +290,7 @@ function updatePlayer(dt){
   if(P.act==='idle'&&P.buf){const b=P.buf;P.buf=null;tryAct(b)}
   const atk=P.act==='l1'||P.act==='l2'||P.act==='l3'||P.act==='hv';
   if(atk&&!P.hitDone&&P.actT>=PA[P.act].win){P.hitDone=true;playerHits(P.act==='hv')}
-  if(P.act==='drink'&&!P.actDone&&P.actT>=PA.drink.at){P.actDone=true;P.tonic--;P.hp=Math.min(S.hp,P.hp+S.hp*.6*(raceMod().tonicHeal||1));Snd.heal();emit(P.x,P.y+1.4,P.z,{n:24,c:[3,1.3,.6],sp:1.2,up:2,life:1.2,size:.22,grav:2,spread:.6});Tut.inc('tonic')}
+  if(P.act==='drink'&&!P.actDone&&P.actT>=PA.drink.at){P.actDone=true;P.tonic--;P.hp=Math.min(S.hp,P.hp+S.hp*.6*(raceMod().tonicHeal||1)*campTonicMul());Snd.heal();emit(P.x,P.y+1.4,P.z,{n:24,c:[3,1.3,.6],sp:1.2,up:2,life:1.2,size:.22,grav:2,spread:.6});Tut.inc('tonic')}
   if(P.act==='diag'&&!P.actDone&&P.actT>=PA.diag.at){P.actDone=true;Snd.diag();diagPulse.t=0;diagPulse.x=P.x;diagPulse.z=P.z;emit(P.x,P.y+2.2,P.z,{n:40,c:[3.2,1.5,.7],sp:7,up:.4,life:.8,size:.28,grav:0});diagnoseAt(P.x,P.z);P.diagSeq=(P.diagSeq||0)+1}
   // movement (the shield goes up or down first)
   Gear.tick(dt);

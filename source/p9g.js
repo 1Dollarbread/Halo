@@ -10,7 +10,7 @@
    front moves; lines, symbols and labels are drawn fresh at every zoom so they stay sharp. */
 const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={tundra:[226,224,212],mount:[206,194,166],marsh:[190,200,166],orchard:[204,208,156],heath:[222,206,158]},TW_BIOMES=Object.keys(TW_BIOME);
 const TW_KIND={fire:['#c9302a','Village attack'],hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],lib:['#2d7a8c','Liberate'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
-const TW_HELP={fire:'Beat the torch crew before the timer runs out, or the village burns down.',hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Moves the front one step.',lib:'A contested village. Walk in and beat three waves of G.P.T.\'s horde to make it ours.',
+const TW_HELP={fire:'Beat the torch crew before the timer runs out, or the village burns down.',hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Moves the front one step.',lib:'A village G.P.T. holds. Walk in, beat three waves of his horde, then raise the flag by the well to free it and push the front back.',
   defend:'G.P.T. attacks our land. Beat both waves or lose ground.',battle:'Four or more Wardens. Push the front line north.',rebuild:'Raise the burned houses again.',stand:'Hold the Warden Camp against the last army.',tyrant:'The Grand Plague Tyrant. The end of the war.'};
 const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx:0,cz:-2000,drag:null,tab:'orders',tip:null,
   open(){if(!NL.canEnter()){callout('Finish the Trial of the Lantern to climb the Watchtower.');return}
@@ -93,6 +93,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     const order={spire:0,home:1,stronghold:2,village:3,waystone:4,gate:5},sites=W.sites.filter(s=>order[s.k]!=null||z>=3).sort((a,b)=>(order[a.k]??9)-(order[b.k]??9));
     for(const s of sites){if(!vis(s.x,s.z,30))continue;const[sx,sy]=this.toS(s.x,s.z);this.ring(g,s,d);this.icon(g,s,sx,sy,d);
       const big=s.k==='spire'||s.k==='home'||s.k==='stronghold';if(big||(s.k==='village'&&z>=1.8)||(s.k==='waystone'&&z>=2.5)||z>=4)label(s.name,sx,sy-(big?13:9)*d,big?13:11.5,s.k==='spire'?'bold':'',s.k==='stronghold'?'#7a1e18':'#3b2c1c',big)}
+    Camp.mapDraw(g,this,d,vis);
     // territory names, faint and spaced, once there is room for them
     const siteNames=this.siteNames||(this.siteNames=new Set(W.sites.map(s=>s.name)));
     if(z>=1.4)for(const t of W.terr){if(siteNames.has(t.name))continue;if(!vis(t.x,t.z,0))continue;const[sx,sy]=this.toS(t.x,t.z);g.save();label(t.name.toUpperCase().split('').join('\u200a'),sx,sy+8*d,10,'italic','rgba(70,52,32,.62)');g.restore()}
@@ -129,7 +130,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     g.fillStyle='#3b2c1c';g.font=`${11*d}px Georgia`;g.textAlign='left';g.fillText(len>=1000?(len/1000)+' km':len+' m',x+px+5*d,y+4*d)},
   // ----- reading the map: what is under the pointer -----
   // where each order's pin stands on screen; orders at the same place fan out side by side so each can be tapped
-  pins(){const d=this.dpr||1,out=[],seen=[];for(const m of Missions.list()){const sp=m.k==='spy'&&Missions.phase(m.id)>0,wx=sp?m.sx:m.x,wz=sp?m.sz:m.z;
+  pins(){const d=this.dpr||1,out=[],seen=[];for(const m of Missions.list()){if(m.k==='lib'&&!Missions.libShow(m))continue;const sp=m.k==='spy'&&Missions.phase(m.id)>0,wx=sp?m.sx:m.x,wz=sp?m.sz:m.z;
       const n=seen.filter(q=>Math.hypot(q[0]-wx,q[1]-wz)<25).length;seen.push([wx,wz]);const[x,y]=this.toS(wx,wz);out.push({m,x:x+(n?(n%2?1:-1)*Math.ceil(n/2)*17*d:0),y})}return out},
   under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
     for(const p of this.pins()){const dd=Math.hypot(p.x-sx,p.y-10*d-sy);if(dd<bd){bd=dd;best={m:p.m}}}
@@ -156,9 +157,9 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
       h+=`<div class="tw-travel"><span><b>${esc(s.k==='home'?'Warden Camp':s.name)}</b><small>${why?esc(why):dd!=null?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+' away':'Fast travel'}</small></span><button class="btn pri" id="twGo"${why?' disabled':''}>Travel here</button></div>`}
     const left=CLOCK_MAX-c.clock,won=c.won!=null;
     h+=`<div class="tw-clockline">${won?'The war is won':left<=0?'The Last Stand':fmtClock(left)+' left'}<small>${won?'':Party.on?'the clock is running':'paused'}</small></div>`;
-    if(this.tab==='orders'){const L0=Missions.list(),far=m=>{const sp=m.k==='spy'&&Missions.phase(m.id)>0;return Math.hypot((sp?m.sx:m.x)-P.x,(sp?m.sz:m.z)-P.z)},rg=L0.filter(m=>m.ord!=null||m.k==='lib');if(NLH.on)rg.sort((a,b)=>far(a)-far(b));const L=L0.filter(m=>m.ord==null&&m.k!=='lib').concat(rg); // the war's big orders first, then the nearestif(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
+    if(this.tab==='orders'){const L0=Missions.list(),far=m=>{const sp=m.k==='spy'&&Missions.phase(m.id)>0;return Math.hypot((sp?m.sx:m.x)-P.x,(sp?m.sz:m.z)-P.z)},rg=L0.filter(m=>m.ord!=null||(m.k==='lib'&&Missions.libShow(m)));if(NLH.on)rg.sort((a,b)=>far(a)-far(b));const L=L0.filter(m=>m.ord==null&&m.k!=='lib').concat(rg); // the war's big orders first, then the nearestif(!L.length)h+='<p class="note">No orders right now. Explore.</p>';
       for(const m of L){const[c2,k]=TW_KIND[m.k]||['#333',''],dist=NLH.on?Math.round(Math.hypot(m.x-P.x,m.z-P.z)):null,tr=Missions.track===m.id;
-        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${m.k==='fire'?`<span class="tw-time">${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left</span> \u00b7 `:''}${m.k==='lib'&&Missions.phase(m.id)?`<span class="tw-time">Wave ${Math.min(LIB_WAVES,Missions.phase(m.id))} of ${LIB_WAVES}</span> \u00b7 `:''}${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
+        h+=`<div class="tw-card${tr?' on':''}" data-m="${m.id}"><i style="background:${c2}"></i><div><b>${esc(m.title)}</b><small>${m.k==='fire'?`<span class="tw-time">${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left</span> \u00b7 `:''}${m.k==='lib'&&Missions.phase(m.id)?`<span class="tw-time">${Missions.phase(m.id)>=LIB_FLAG?'Raise the flag':`Wave ${Math.min(LIB_WAVES,Missions.phase(m.id))} of ${LIB_WAVES}`}</span> \u00b7 `:''}${TW_HELP[m.k]||''}${dist!=null?` \u00b7 ${dist>999?(dist/1000).toFixed(1)+' km':dist+' m'}`:''}</small></div><span>${tr?'Tracking':'Track'}</span></div>`}
       const burn=Burn.burningNow();if(burn.length)h+=`<p class="tw-warn">${burn.map(s=>`${esc(s.name)} is under attack: ${Burn.timeLeft(s)} left`).join('<br>')}</p>`}
     else{
       h+=`<div class="tw-k">${esc(c.name)}</div>`;const online=new Map();for(const a of remotes.values())online.set(a.name,a.w===1?'in the north':'in Kindlewick');

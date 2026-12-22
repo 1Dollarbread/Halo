@@ -123,11 +123,12 @@ const Gear={fx:{},brk:0,
   quaffed(){const k=this.qk,p=this.pots();if(!k||!p[k])return;p[k]--;this.fx[k]=POT_T;persist();const c=POTS[k].k;Snd.glass(1.4);
     emit(P.x,P.y+1.4,P.z,{n:26,c,sp:1.4,up:2,life:1.1,size:.2,grav:1.5,spread:.6});callout(`${POTS[k].n}: ${POTS[k].d.toLowerCase()} for a minute`);this.hud(true);Wpn.hud(true)},
   /* ----- loot ----- */
-  // a defeated enemy may leave arrows, a shield or bow, or (rarely) a potion
+  // a defeated enemy may leave arrows, a shield or bow, (rarely) a potion, and materials for the camp
   loot(f){const L=LOOT[f.type]||{},luck=this.on('luck')?2:1,x=f.x,z=f.z,r=()=>(Math.random()-.5)*1.4;
     if(L.arrows&&Math.random()<L.arrows[0]*luck)this.dropArrows(L.arrows[1]+Math.floor(Math.random()*(L.arrows[2]-L.arrows[1]+1)),x+r(),z+r());
     for(const[t,ch]of L.gear||[])if(Math.random()<ch*luck)NL.dropItem(t,WPN[t].dur*(.45+Math.random()*.5),x+r(),z+r());
-    const pc=(f.D.herald?.6:L.pot||POT_DROP)*luck;if(Math.random()<pc)this.dropPot(POT_KEYS[Math.floor(Math.random()*POT_KEYS.length)],x+r(),z+r())},
+    const pc=(f.D.herald?.6:L.pot||POT_DROP)*luck;if(Math.random()<pc)this.dropPot(POT_KEYS[Math.floor(Math.random()*POT_KEYS.length)],x+r(),z+r());
+    Camp.drops(f,x,z)},
   dropArrows(n,x,z){const g=arrowBundle(),h=new THREE.Group();h.add(g);h.position.set(x,H(x,z)+.18,z);scene.add(h);NL.items.push({k:'arrows',n,x,z,g:h,born:performance.now()})},
   dropPot(p,x,z){const g=potMesh(p),h=new THREE.Group();h.add(g);h.position.set(x,H(x,z)+.25,z);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(...POTS[p].k),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));halo.scale.setScalar(1.1);h.add(halo);
@@ -135,6 +136,7 @@ const Gear={fx:{},brk:0,
   // arrows and potions are picked up by walking over them
   pickups(){if(!NLH.on||P.act==='dead'||P.act==='down')return;for(const it of NL.items.slice()){if(!it.k||Math.hypot(it.x-P.x,it.z-P.z)>1.4)continue;
     if(it.k==='arrows'){const got=this.addArrows(it.n);if(!got)continue;it.n-=got;Snd.pop();callout(`${got} arrow${got>1?'s':''}`);if(it.n>0)continue}
+    else if(it.k==='res')Camp.pick(it);
     else if(it.k==='pot'){const p=this.pots();if(p[it.p]>=POT_MAX)continue;p[it.p]++;if(!POTS[save.nl.potSel]||!p[save.nl.potSel])save.nl.potSel=it.p;persist();Snd.chime();callout(POTS[it.p].n);this.hud(true)}
     scene.remove(it.g);NL.items.splice(NL.items.indexOf(it),1)}},
   /* ----- each frame ----- */

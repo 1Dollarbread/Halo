@@ -27,13 +27,14 @@ source/
          Orders and Party; the party screen and the "while you were away" card
     p9h  the burning world: villages attacked one at a time (beat the torch crew in 15 minutes), the fallen, smoke, wrecks
     p9i  the territory war: control bars, the orders board (hunts, spy ops, villages under attack, liberating
-         contested villages) and counterattacks
+         villages and their flags) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
     p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
     p9o  waystones (light, rest, fast travel, waking after a fall) and the compass across the top of the screen
     p9p  gear: shields (hold C), bows and arrows, potions, the bag (I), anvils and the weapon rack at the camp
     p9q  pictures of the 3D models (for the bag and the bestiary), the HUD explained (? or hover/tap), the bestiary (B)
+    p9s  the Warden Camp: materials and the party's shared stores, camp upgrades (the camp board), party news
   models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
          metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
@@ -156,6 +157,20 @@ Gear: shields, bows, potions, the bag, anvils
   Warden's blade can be strengthened but never given up. The weapon rack at the camp holds 20 spares.
   Picking up a weapon compares it with what you hold; a weapon about to break cracks and warns you.
 
+The Warden Camp: stores and upgrades
+  Wood, flesh, grass, coins and iron drop from enemies (soldiers carry coins and iron, torch crews kindling and
+  thatch, beasts flesh, Heralds a lot of everything) and come with every finished order and freed village. Walk
+  over a bundle and it goes into the party's stores at the camp: everyone in the party shares them, whoever
+  picked them up. Your bag shows what the stores hold.
+  The camp board, by the fire (E), builds and upgrades: the forge (weapons wear slower, then hit harder), the
+  healer's tent (more tonic flasks, healing by the camp fire, stronger tonics), the stable (horses gallop longer
+  and come back sooner when hurt), the lookout (the Watchtower's map shows wild herds near you, then enemies near
+  every Warden), the kitchen (a stew from 3 flesh and 2 grass: 15% more health for 20 minutes, longer and
+  stronger at level 2) and the trader's stall (potions and arrows for the camp's coins; at level 2 better prices
+  and a weapon that changes every hour of the clock). Each building appears at the camp once built.
+  The stores merge safely however the party plays: each Warden's own tally only counts up, building levels only
+  go up, and the stores are everything gathered, less every level built and everything spent.
+
 Horses
   Wild herds graze in the open orchards and heaths of the Northlands. They bolt if you sprint at them, gallop
   near them or fight close by. Walk up slowly, stand still beside one and hold E until the meter fills (about 3
@@ -178,11 +193,17 @@ The territory war, part 1 (Stage 3)
     Village under attack: beat the torch crew before the 15-minute countdown runs out (always at the top).
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
       Each one moves the front one step: contested land becomes ours, G.P.T.'s land becomes contested.
-    Liberate a village: every village on contested land is an order. Walk into it and G.P.T.'s horde comes
-      in three waves (soldiers; wolves or gaunt hounds with a mothman; a captain's squad with a minotaur).
-      Beat all three and the village's land is ours, so the front moves and the village can no longer be
-      attacked. Leave half-way and the survivors wait for you. Land lost to a counterattack can be freed again.
-      These orders don't count toward the board's limit.
+    Liberate a village: any village G.P.T. holds (contested or his own land) can be freed; no order to track.
+      Walk into it and his horde comes in three waves (soldiers; wolves or gaunt hounds with a mothman; a
+      captain's squad with a minotaur), tougher the deeper it lies in his land. Beat all three, then raise the
+      Wardens' flag by the well (E, and stay beside it for a few seconds): the village's land is ours, and his
+      land around it becomes contested. The flag stays up while the land is ours. Leave half-way and the
+      survivors wait for you. Land lost to a counterattack can be freed again. The board and the map list the
+      liberations under way, the contested villages and the three nearest others; these don't count toward
+      the board's limit.
+  Party news: when anyone starts or finishes an order (or saves a village, or builds at the camp), everyone
+  playing hears it in the feed at the top left, and everyone playing gets the XP of a finished order. The
+  party's log (Watchtower > Party) keeps it all for whoever is away.
   Track an order and it shows on the HUD and as a waypoint. With nothing tracked, the nearest sensible order is
   tracked for you (defences and the Last Stand count as closer than they are).
   Waystones: walk up to one and press E to light it (it stays lit in your save). At a lit waystone, E rests:

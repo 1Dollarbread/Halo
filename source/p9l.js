@@ -79,7 +79,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
       h.max=h.hp=Math.round(h.max*(1+.6*(n-1)));h.cdK=.7;h.home={x:s.x,z:s.z-4};sq.m.push(h);sq.lead=h;heraldCrown(h);
       for(let i=0;i<2;i++)sq.m.push(new Foe('yes_captain',s.x+(i?5:-5),s.z,sq,lvl-.1));for(const f of sq.m)f.group=null;this.spawned.set(key,sq)}},
   // a Herald falls on the screen of the Warden whose computer ran it
-  slain(f){const k=f.D.herald,s=this.site(k);Party.act({k:'herald',key:k});Party.note(`slew ${HERALD[k].n}`);if(s)Ctrl.push(NL.W.terrAt(s.x,s.z),50)},
+  slain(f){const k=f.D.herald,s=this.site(k);Party.act({k:'herald',key:k});Party.note(`slew ${HERALD[k].n}`);News.send(`slew ${HERALD[k].n}`,0);if(s)Ctrl.push(NL.W.terrAt(s.x,s.z),50)},
   // the big health bar for the nearest Herald (yours or a copy of a friend's)
   bar(){let b=null,bd=48;if(NLH.on)for(const f of FOES){if(!f.D.boss||f.dead||f.gone)continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}
     if(!b){if(this.barOn){this.barOn=false;show('boss',false)}return}if(!this.barOn){this.barOn=true;show('boss',true)}

@@ -55,7 +55,7 @@ const HUD_HELP=[
   ['#gearHud .gs','Shield','Your shield and how worn it is. Hold C to block.'],
   ['#gearHud .gp','Potion','The potion T drinks, and how many you have.'],
   ['#gearHud .gfx','Potion at work','A potion working on you, and the seconds it has left.'],
-  ['#horseHud','Your horse',"The horse you're riding: its health (red) and wind (gold). Shift gallops until the wind runs out; E gets off."]];
+  ['#horseHud','Your horse',"The horse you're riding: its health (red) and wind (gold). Shift gallops until the wind runs out; E gets off."],['#mealHud','Well fed','A stew from the camp kitchen: more health while it lasts.'],['#newsFeed','Party news','What the rest of your party is doing. When anyone finishes an order, everyone playing gets its XP.']];
 const HudHelp={els:[],
   find(el){for(const h of HUD_HELP){const m=el&&el.closest&&el.closest(h[0]);if(m&&$('hud').contains(m))return{el:m,h}}return null},
   tip(hit,ms){const t=$('hudTip');if(!t)return;clearTimeout(this.tm);if(!hit){t.classList.add('hidden');return}t.textContent=hit.h[2];t.classList.remove('hidden');

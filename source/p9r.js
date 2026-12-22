@@ -64,14 +64,14 @@ const Horse={riding:false,mine:null,herds:new Map(),chkT:0,post:null,nameFor:nul
   keepAt(){const h=this.mine;if(h&&NL.W){save.nl.horseAt={x:Math.round(h.x),z:Math.round(h.z),seed:NL.W.seed};persist()}},
   // the horse moving under you: walk, or gallop with Shift while it has the wind for it
   drive(dt,mv){const h=this.mine;if(!h)return{tx:0,tz:0,face:null};const want=input.sprint&&h.st>(h.blown?30:0)&&mv.l>.3;if(h.st<=0)h.blown=true;if(h.st>30)h.blown=false;
-    const spd=(want?HORSE_GALLOP:HORSE_WALK)*Gear.speed()*(1-ST.drowsy/250);if(want)h.st=Math.max(0,h.st-14*dt);
+    const spd=(want?HORSE_GALLOP:HORSE_WALK)*Gear.speed()*(1-ST.drowsy/250);if(want)h.st=Math.max(0,h.st-14*dt/Camp.horseWind());
     return{tx:mv.x*spd,tz:mv.z*spd,face:mv.l>.1?Math.atan2(mv.x,mv.z):null,gallop:want}},
   // a blow while riding: the horse takes some of it; a hard one throws you; a horse hurt too badly bolts
   hit(d,fx,fz){const h=this.mine;if(!h)return d;const share=d*.35;h.rec.hp=Math.max(0,(h.rec.hp??HORSE_HP)-share);h.hurtT=6;
     if(h.rec.hp<=0){this.dismount(true,fx,fz);this.bolt(h);return d-share}
     if(d>=22)this.dismount(true,fx,fz);return d-share},
-  bolt(h){h.rec.away=Date.now()+HORSE_AWAY*1000;h.rec.hp=HORSE_HP;persist();h.state='flee';h.fleeT=4;h.fx=P.x;h.fz=P.z;h.leaving=true;
-    callout(`${h.rec.name} is badly hurt and bolts. ${h.rec.name} will be back in two minutes.`)},
+  bolt(h){const aw=Camp.horseAway();h.rec.away=Date.now()+aw*1000;h.rec.hp=HORSE_HP;persist();h.state='flee';h.fleeT=4;h.fx=P.x;h.fz=P.z;h.leaving=true;
+    callout(`${h.rec.name} is badly hurt and bolts. ${h.rec.name} will be back in ${aw>=120?'two minutes':aw>=60?'a minute':aw+' seconds'}.`)},
   // G: whistle. Your horse comes running (from out of sight if it is far away)
   call(){if(!NLH.on){callout('Your horses stay in the Northlands.');return}const r=this.rec();
     if(!r){callout('You have no horse yet. Find a wild herd, walk up slowly and hold E to calm one.');return}
