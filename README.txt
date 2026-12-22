@@ -156,6 +156,17 @@ Gear: shields, bows, potions, the bag, anvils
   Warden's blade can be strengthened but never given up. The weapon rack at the camp holds 20 spares.
   Picking up a weapon compares it with what you hold; a weapon about to break cracks and warns you.
 
+Horses
+  Wild herds graze in the open orchards and heaths of the Northlands. They bolt if you sprint at them, gallop
+  near them or fight close by. Walk up slowly, stand still beside one and hold E until the meter fills (about 3
+  seconds); let go early and it runs off. A tamed horse asks for a name and is yours in that world; up to 6.
+  E rides and gets off. Riding walks at about one and a half times running speed; hold sprint to gallop (it
+  uses the horse's wind, shown under its name with its health). You can swing and block from the saddle, but
+  not roll. Your horse takes about a third of the blows aimed at you; a hard hit knocks you off, and a badly
+  hurt horse bolts and is away for two minutes. G whistles: your horse comes to you (from far away it appears
+  nearby). The hitching post beside the Warden Camp (E) lists your horses: pick which one rides out with you,
+  rename one or let one go. Friends in co-op see you riding. Horses are kept with each world's progress.
+
 The territory war, part 1 (Stage 3)
   Every territory has a control bar from G.P.T.'s (0) to the Wardens' (100); in between is contested.
   The bars live in the party record, so the front is the same for everyone, and everything that asks

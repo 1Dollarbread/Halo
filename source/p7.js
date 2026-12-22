@@ -44,10 +44,10 @@ function netStatus(t){const el=$('lobbyStatus');if(el)el.textContent=t}
 function safeName(s){return String(s||'Warden').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').slice(0,16)||'Warden'}
 function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(decLook(s.ap));scene.add(rig.root);const pl=document.createElement('div');pl.className='plate';pl.innerHTML='<div class="pn"></div><div class="bar hp"><i></i></div>';$('plates').appendChild(pl);
   a={rig,x:s.x||0,z:s.z||0,r:s.r||0,lk:JSON.stringify(s.ap||[]),act:'idle',t:0,sp:0,plate:pl,light:null,swung:true};if(QS().lights){a.light=new THREE.PointLight(new THREE.Color(1,.55,.3),3,8,2);scene.add(a.light)}remotes.set(id,a)}return a}
-function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
+function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);if(a.horse)scene.remove(a.horse.root);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);Gear.out(s);return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);Gear.out(s);Horse.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -59,7 +59,7 @@ function netTick(dt){
     else if(inGame()&&now-Net.lastHostSeen>4500){const ids=[Net.me,...peers.map(p=>p.id)].sort();if(ids[0]===Net.me){Net.host=true;G.auth=true;toast('You now host the village.')}}}
   const seen=new Set();
   for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
-    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.blk=Array.isArray(s.g)&&s.g[2]===1;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
+    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.blk=Array.isArray(s.g)&&s.g[2]===1;a.hr=Array.isArray(s.hr)?s.hr:null;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root);a.gearK=null}Gear.dressRemote(a,Array.isArray(s.g)?s.g:['warden','',0]);
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
@@ -75,7 +75,7 @@ function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx
   // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
   const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
   const D=PA[a.act];if(D&&D.win!=null&&!a.swung&&a.t>=D.win){a.swung=true;remoteSwing(a)}
-  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat,blk:a.blk},rdt,time);
+  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;const ride=Horse.remote(a,a.hr,rdt,time);posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat,blk:a.blk,ride},rdt,time);
   if(a.light){a.light.position.set(a.x,y+1.1,a.z);a.light.intensity=3+Math.sin(time*20)*.3}}}
 
 /* ===================== HUD ===================== */
@@ -132,7 +132,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -158,9 +158,10 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
     case'KeyI':if(G.mode==='play'&&(Bag.on||!anyPanel()))Bag.toggle();break;
     case'KeyT':input.pot=1;break;
+    case'KeyG':if(G.mode==='play'&&!anyPanel())Horse.call();break;
     case'KeyB':if(G.mode==='play'&&(Book.on||!anyPanel()))Book.toggle();break;
     case'Slash':if(G.mode==='play'&&(HudHelp.labels()||!anyPanel()))HudHelp.overlay();break;
-    case'Escape':case'KeyP':if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(!$('horseNameWrap').classList.contains('hidden'))Horse.nameDone();else if(!$('stableWrap').classList.contains('hidden'))Horse.stableClose();else if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -267,6 +268,7 @@ $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinFriend($('c
 $('cwAnywayBtn').onclick=async()=>{const code=anywayCode;if(!code)return;show('cwAnyway',false);
   if(!Party.villages()[code]){try{await Party.fbJoin(code);Tower.base=null;Tower.seed=0;NL.W=null;updateSaveLine()}catch(e){$('netNote').textContent=e.message;return}}playWorld(code)};
 $('cwDetails').onclick=()=>partyUI.open();
+$('hnOk').onclick=()=>Horse.nameDone();$('hnInput').addEventListener('keydown',e=>{if(e.key==='Enter')Horse.nameDone()});$('stClose').onclick=()=>Horse.stableClose();
 $('leaveLobby').onclick=()=>{netLeave();Net.lobby=false;coopIdle()};
 $('copyCode').onclick=async()=>{const code=Net.lobby&&Net.code?Net.code:Party.rec.code,url=/^https?:/.test(location.protocol)?' '+location.origin+location.pathname:'',t=`Join my world in Hallowed Ward${url}: Play with friends > Join a friend's world, code ${code}`;
   try{await navigator.clipboard.writeText(t);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Code: '+code}setTimeout(()=>$('copyCode').textContent='Copy invite',1800)};
@@ -343,9 +345,9 @@ function updateCamera(dt,time){
     // pick the side once per conversation, preferring the one that keeps the low sun behind the camera
     if(G.dlgNpc!==dl){G.dlgNpc=dl;const glare=y=>-(Math.sin(y)*SUN.x+Math.cos(y)*SUN.z);G.dlgSide=glare(ang+2.3)<=glare(ang-2.3)?1:-1}
     camS.yaw=dampAng(camS.yaw,ang+G.dlgSide*2.3,3.6,dt);camS.pitch=damp(camS.pitch,.14,3,dt)}else G.dlgNpc=null;
-  const sitting=P.act==='sit'||P.act==='rest';const py=P.y+(sitting?1.2:1.4)+(P.act==='roll'?-.3:0);
+  const sitting=P.act==='sit'||P.act==='rest';const py=P.y+(sitting?1.2:1.4)+(P.act==='roll'?-.3:0)+(Horse.riding?1.2:0);
   if(dl)camTarget.set(P.x+(dl.x-P.x)*.58,P.y+1.25,P.z+(dl.z-P.z)*.58);else camTarget.set(P.x,py,P.z);
-  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist;
+  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist*(Horse.riding?1.35:1);
   camPos.set(camTarget.x+Math.sin(camS.yaw)*cp*dist,camTarget.y+Math.sin(camS.pitch)*dist,camTarget.z+Math.cos(camS.yaw)*cp*dist);
   // keep the camera out of walls and roofs: march from the Warden outward and stop before the first solid
   const steps=Math.ceil(dist/.25);for(let i=1;i<=steps;i++){const k=i/steps;_cl.lerpVectors(camTarget,camPos,k);if(insideBox(_cl.x,_cl.y,_cl.z,.18)){camPos.lerpVectors(camTarget,camPos,Math.max(1.25/dist,(i-1.5)/steps));break}}
@@ -382,14 +384,14 @@ function bgFrame(){const now=performance.now();if(Net.mode==='solo'||now-drawnAt
 function gameFrame(draw,step){
   const rdt=step||Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Horse.update(dt,time);Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
   updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
-  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk},rdt,time);
+  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk,ride:Horse.riding?HORSE_SEAT:0},rdt,time);
   W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
   updateTrail();if(!NLH.on)updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);

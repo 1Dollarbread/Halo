@@ -121,6 +121,13 @@
 .pyv-r:hover:not(:disabled){border-color:#f1e3c3}.pyv-r.now{cursor:default;border-color:#c9a45c;background:rgba(201,164,92,.08)}.pyv-r.now span{color:#9a8b6c}
 .ver{position:absolute;right:calc(14px + var(--sar));bottom:calc(10px + var(--sab));font:600 12px Cinzel,serif;letter-spacing:.06em;color:rgba(230,215,182,.55);pointer-events:none;z-index:2}
 .cw-world{margin:10px 0 4px;padding:12px 14px;border:1px solid rgba(201,164,92,.45);border-radius:6px;background:rgba(201,164,92,.06)}.cw-name{font:700 18px Cinzel,serif;color:#f1e3c3;margin:2px 0 6px}
+.horsehud{position:absolute;left:calc(18px + var(--sal));bottom:calc(122px + var(--sab));display:flex;align-items:center;gap:8px;padding:4px 10px;background:rgba(10,8,5,.55);border:1px solid rgba(201,164,92,.4);border-radius:4px;font:600 12px Cinzel,serif;color:#f1e3c3}
+.horsehud .hb{display:inline-block;width:60px;height:5px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.35)}.horsehud .hb i{display:block;height:100%}
+.hcalm{display:inline-block;width:80px;height:6px;margin-left:6px;vertical-align:middle;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.5)}.hcalm i{display:block;height:100%;background:#9ee37a}
+.st-count{font:600 14px Cinzel,serif;color:#9a8b6c;margin-left:8px}.st-list{display:flex;flex-direction:column;gap:6px}
+.st-row{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid rgba(201,164,92,.3);border-radius:5px;background:rgba(10,8,5,.35);font:500 15px "Cormorant Garamond",serif;color:#d9cba8}
+.st-row.on{border-color:#c9a45c;background:rgba(201,164,92,.08)}.st-row i{width:18px;height:18px;border-radius:50%;border:3px solid}.st-row b{display:block;font:700 14px Cinzel,serif;color:#f1e3c3}.st-row small{color:#9a8b6c;font-size:13px}.st-row .ba{margin:0}
+@media (max-width:640px){.st-row{grid-template-columns:22px 1fr}.st-row .ba{grid-column:1/-1;justify-content:flex-start}}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -684,6 +691,19 @@ claude-share,claude-people{display:inline-flex}
   <div class="menu" style="margin-top:14px"><button class="btn" id="bagClose">Close</button></div>
 </div></div></div>
 
+<div class="wrap hidden" id="horseNameWrap"><div class="panel" role="dialog" aria-labelledby="hnTitle" style="width:min(420px,100%)"><div class="pin">
+  <h2 id="hnTitle">A new horse</h2>
+  <div class="field"><label for="hnInput">Name</label><input class="inp" id="hnInput" maxlength="16" autocomplete="off" spellcheck="false"></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="hnOk">Done</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="stableWrap"><div class="panel" role="dialog" aria-labelledby="stH" style="width:min(620px,100%)"><div class="pin">
+  <h2 id="stH">Your horses <small class="st-count" id="stCount"></small></h2>
+  <p class="note">The one that rides out with you comes when you whistle (G). The rest wait here.</p>
+  <div class="st-list" id="stList"></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="stClose">Done</button></div>
+</div></div></div>
+
 <div class="wrap hidden" id="bookWrap"><div class="panel book" role="dialog" aria-labelledby="bookH"><div class="pin">
   <h2 id="bookH">Bestiary</h2>
   <p class="bk-count" id="bookCount"></p>
@@ -734,13 +754,14 @@ claude-share,claude-people{display:inline-flex}
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
   <div class="gearhud" id="gearHud"></div>
+  <div class="horsehud hidden" id="horseHud"></div>
   <div class="wpn" id="wpn"><div class="wn" id="wpnN">Warden's blade</div><div class="wb"><i id="wpnFill"></i></div><div class="wd"><span id="wpnD"></span><span class="slots" id="wpnSlots"></span></div></div>
   <div class="reticle hidden" id="reticle"></div>
   <div class="nums" id="tags"></div>
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>G</kbd> whistle for your horse <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 

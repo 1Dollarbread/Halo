@@ -226,6 +226,7 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
+  if(Horse.riding)d=Horse.hit(d,fx,fz);// on horseback the horse takes some of it, and a hard blow throws you
   // potions and a raised shield first; a blow the shield stops whole does nothing more
   d=Gear.onHit(d,fx,fz);if(d<=.05)return;if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
@@ -242,6 +243,7 @@ const input={keys:{},stick:{x:0,y:0},atk:0,hvy:0,roll:0,diag:0,tonic:0,lock:0,us
 const camS={yaw:0,pitch:.28,dist:6.2};
 function tryAct(a){
   if(['down','dead','rest','sit','wake','sleep','rise'].includes(P.act))return false;
+  if(a==='roll'&&Horse.riding)return false;// no rolling out of the saddle
   if((P.act==='draw'||P.act==='drawH')&&a==='roll'){P.act='idle';P.actT=0}
   if(Dlg.on&&a!=='tonic')return false;
   const cur=PA[P.act];const busy=P.act!=='idle'&&P.act!=='hurt'&&!(cur&&P.actT>=cur.dur);
@@ -275,7 +277,7 @@ function updatePlayer(dt){
   if(P.act==='down'){P.bleed-=dt;if(P.bleed<=0){P.act='idle';respawnPlayer(true)}P.sp=0;interact(dt);return}
   if(P.act==='dead'){P.sp=0;setPrompt('');return}
   if(P.act==='sit'){P.sp=0;if(moveVec().l>.2||input.atk||input.roll||input.use){input.atk=input.roll=input.use=0;startAct('wake')}P.y=H(P.x,P.z);return}
-  P.stDelay-=dt;const mvl=moveVec().l,sprinting=input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0&&!P.blk;
+  P.stDelay-=dt;const mvl=moveVec().l,sprinting=!Horse.riding&&input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0&&!P.blk;
   if(sprinting){P.st-=14*dt;P.stDelay=.5}else if(P.stDelay<=0&&(P.act==='idle'||P.act==='rest'||P.act==='hurt'||P.act==='wake'))P.st=Math.min(S.st,P.st+44*(raceMod().stRegen||1)*dt);
   if(raceMod().regen&&P.hp>0)P.hp=Math.min(S.hp,P.hp+raceMod().regen*dt);
   if(['l1','l2','l3','hv','roll'].includes(P.act))P.stDelay=.6;
@@ -298,17 +300,20 @@ function updatePlayer(dt){
   else if(atk){const w=PA[P.act].win;if(P.actT<w*.6){const f=lock?Math.atan2(lock.x-P.x,lock.z-P.z):mv.l>.2?Math.atan2(mv.x,mv.z):null;if(f!=null)P.r=dampAng(P.r,f,14,dt)}if(P.actT>w-.1&&P.actT<w+.08){const k=P.act==='hv'?3.2:2.4;tx=Math.sin(P.r)*k;tz=Math.cos(P.r)*k}}
   else if(P.act==='draw'||P.act==='drawH'||P.act==='loose'){tx=mv.x*1.7;tz=mv.z*1.7;face=Gear.aimYaw()}
   else if(P.act==='drink'||P.act==='diag'||P.act==='quaff'){tx=mv.x*1.4;tz=mv.z*1.4}
-  const acc=P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
+  // on horseback the horse carries you whatever your arms are doing, and turns and speeds up like a horse
+  if(Horse.riding&&P.act!=='hurt'){const d=Horse.drive(dt,mv);tx=d.tx;tz=d.tz;if(!lock)face=d.face}
+  const acc=Horse.riding?3.6:P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
   if(face!=null)P.r=dampAng(P.r,face,lock?12:11,dt);
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.sp=Math.hypot(P.vx,P.vz)/4.3;
   if(P.act==='idle'&&P.sp>.3){P.stepT-=dt*P.sp;if(P.stepT<=0){P.stepT=.42;Snd.step()}}
-  collide(P,.36);
+  collide(P,Horse.riding?.6:.36);
   for(const n of NPCS){if(n.hide)continue;const r=(n.id==='pip'?.28:.42)+.36,dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(d<r&&d>1e-3){P.x=n.x+dx/d*r;P.z=n.z+dz/d*r}}
   const wr=Math.hypot(P.x,P.z);if(wr>150&&!NLH.on){P.x*=150/wr;P.z*=150/wr}
   P.y=H(P.x,P.z);
   interact(dt)}
 function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   if(Dlg.on){if(input.use)Dlg.advance();input.use=0;setPrompt('');return}
+  if(Horse.riding){setPrompt(`<kbd>${K}</kbd>Get off ${esc(Horse.mine?Horse.mine.rec.name:'')}`);if(input.use&&P.act!=='down'){input.use=0;Horse.dismount()}input.use=0;return}
   let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}

@@ -121,6 +121,13 @@
 .pyv-r:hover:not(:disabled){border-color:#f1e3c3}.pyv-r.now{cursor:default;border-color:#c9a45c;background:rgba(201,164,92,.08)}.pyv-r.now span{color:#9a8b6c}
 .ver{position:absolute;right:calc(14px + var(--sar));bottom:calc(10px + var(--sab));font:600 12px Cinzel,serif;letter-spacing:.06em;color:rgba(230,215,182,.55);pointer-events:none;z-index:2}
 .cw-world{margin:10px 0 4px;padding:12px 14px;border:1px solid rgba(201,164,92,.45);border-radius:6px;background:rgba(201,164,92,.06)}.cw-name{font:700 18px Cinzel,serif;color:#f1e3c3;margin:2px 0 6px}
+.horsehud{position:absolute;left:calc(18px + var(--sal));bottom:calc(122px + var(--sab));display:flex;align-items:center;gap:8px;padding:4px 10px;background:rgba(10,8,5,.55);border:1px solid rgba(201,164,92,.4);border-radius:4px;font:600 12px Cinzel,serif;color:#f1e3c3}
+.horsehud .hb{display:inline-block;width:60px;height:5px;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.35)}.horsehud .hb i{display:block;height:100%}
+.hcalm{display:inline-block;width:80px;height:6px;margin-left:6px;vertical-align:middle;background:rgba(0,0,0,.5);border:1px solid rgba(201,164,92,.5)}.hcalm i{display:block;height:100%;background:#9ee37a}
+.st-count{font:600 14px Cinzel,serif;color:#9a8b6c;margin-left:8px}.st-list{display:flex;flex-direction:column;gap:6px}
+.st-row{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid rgba(201,164,92,.3);border-radius:5px;background:rgba(10,8,5,.35);font:500 15px "Cormorant Garamond",serif;color:#d9cba8}
+.st-row.on{border-color:#c9a45c;background:rgba(201,164,92,.08)}.st-row i{width:18px;height:18px;border-radius:50%;border:3px solid}.st-row b{display:block;font:700 14px Cinzel,serif;color:#f1e3c3}.st-row small{color:#9a8b6c;font-size:13px}.st-row .ba{margin:0}
+@media (max-width:640px){.st-row{grid-template-columns:22px 1fr}.st-row .ba{grid-column:1/-1;justify-content:flex-start}}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -684,6 +691,19 @@ claude-share,claude-people{display:inline-flex}
   <div class="menu" style="margin-top:14px"><button class="btn" id="bagClose">Close</button></div>
 </div></div></div>
 
+<div class="wrap hidden" id="horseNameWrap"><div class="panel" role="dialog" aria-labelledby="hnTitle" style="width:min(420px,100%)"><div class="pin">
+  <h2 id="hnTitle">A new horse</h2>
+  <div class="field"><label for="hnInput">Name</label><input class="inp" id="hnInput" maxlength="16" autocomplete="off" spellcheck="false"></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="hnOk">Done</button></div>
+</div></div></div>
+
+<div class="wrap hidden" id="stableWrap"><div class="panel" role="dialog" aria-labelledby="stH" style="width:min(620px,100%)"><div class="pin">
+  <h2 id="stH">Your horses <small class="st-count" id="stCount"></small></h2>
+  <p class="note">The one that rides out with you comes when you whistle (G). The rest wait here.</p>
+  <div class="st-list" id="stList"></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="stClose">Done</button></div>
+</div></div></div>
+
 <div class="wrap hidden" id="bookWrap"><div class="panel book" role="dialog" aria-labelledby="bookH"><div class="pin">
   <h2 id="bookH">Bestiary</h2>
   <p class="bk-count" id="bookCount"></p>
@@ -734,13 +754,14 @@ claude-share,claude-people{display:inline-flex}
   <div class="area" id="area"></div>
   <div class="callout" id="callout"></div>
   <div class="gearhud" id="gearHud"></div>
+  <div class="horsehud hidden" id="horseHud"></div>
   <div class="wpn" id="wpn"><div class="wn" id="wpnN">Warden's blade</div><div class="wb"><i id="wpnFill"></i></div><div class="wd"><span id="wpnD"></span><span class="slots" id="wpnSlots"></span></div></div>
   <div class="reticle hidden" id="reticle"></div>
   <div class="nums" id="tags"></div>
   <div class="wp hidden" id="wp"><i></i><span id="wpD"></span></div>
   <div class="nums" id="nums"></div>
   <div class="nums" id="plates"></div>
-  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
+  <div class="hints" id="hints"><kbd>WASD</kbd> move <kbd>Mouse</kbd> look<br><kbd>LMB</kbd> strike <kbd>RMB</kbd> heavy <kbd>Space</kbd> roll<br><kbd>Q</kbd> lock on <kbd>F</kbd> diagnose <kbd>R</kbd> tonic<br><kbd>E</kbd> talk <kbd>X</kbd> swap weapon <kbd>C</kbd> block<br><kbd>I</kbd> bag <kbd>T</kbd> potion <kbd>M</kbd> map <kbd>G</kbd> whistle for your horse <kbd>B</kbd> bestiary <kbd>?</kbd> explain the screen<br> <kbd>V</kbd> retreat vote <kbd>H</kbd> hide help</div>
   <div class="dlg hidden" id="dlg" role="status" aria-live="polite"><div class="dn" id="dlgName"></div><div class="dt" id="dlgText"></div><div class="dh" id="dlgHint">E or click to continue</div></div>
 </div>
 
@@ -797,7 +818,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
    ===================================================================== */
 const CFG={
   // the version shown in the corner of the title screen and in the pause menu (build.py fills it in from VERSION)
-  VERSION:'0.9.4 (9b4420)',
+  VERSION:'0.9.5 (fec7bf)',
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // The Firebase web app that shares parties online (see README.txt). These values are public by design; firestore.rules
@@ -2057,7 +2078,7 @@ function poseBase(r,sp,dt,time,ampK=1){const tgt=Math.min(1.25,sp)*ampK;r.amp=da
 // sitting: the pill perches on the seat and leans back a touch
 function sitPose(r,seat,k=1,time=0){r._sy=lerp(r._sy,seat-.05,k);r._rx=lerp(r._rx,-.12,k);r._rz=lerp(r._rz,0,k);r._lift*=1-k;r._dz=lerp(r._dz,-.06,k);r._ry*=1-k;r._sq=lerp(r._sq,.02+Math.sin(time*1.9+r.seed)*.01,k)}
 function posePlayer(r,s,dt,time){
-  poseBase(r,s.sp||0,dt,time);sr(r.L.el,-.4,0,0);sr(r.R.el,-.55,0,0);r.L.sh.rotation.z=.24;r.R.sh.rotation.x-=.05;r.R.sh.rotation.z=-.24;
+  poseBase(r,s.ride?0:(s.sp||0),dt,time);sr(r.L.el,-.4,0,0);sr(r.R.el,-.55,0,0);r.L.sh.rotation.z=.24;r.R.sh.rotation.x-=.05;r.R.sh.rotation.z=-.24;
   const a=s.a,T=s.t||0,R=PILL.R,h=r.by-R;
   // the shield raised: the off arm comes across the chest, the body hunches behind it
   const bw=r.weapon&&r.weapon.userData.bow;if(bw)r.weapon.rotation.x=0;
@@ -2110,6 +2131,8 @@ function posePlayer(r,s,dt,time){
     else{const l=clamp((T-1.12)/.58,0,1),d=1-l;r._dz=.08*d*d;r._sq=.18*d*d*d;r._rz=Math.sin(l*20)*.07*d;r._rx=.08*d;r._lift=0;r._ry=0}}
   else if(a==='hop'){const k=clamp(T/.6,0,1),u=clamp((k-.15)/.7,0,1),j=Math.sin(Math.PI*u),sq=k<.15?k/.15:k>.85?(1-k)/.15:0;
     r._lift=.34*j;r._sq=.12*sq-.08*j;r._rx=0;r._rz=0;r._ry=easeIO(u)*TAU;sr(r.L.sh,-.3,0,.3+2.2*j);sr(r.R.sh,-.3,0,-.3-2.2*j);sr(r.L.el,-.2,0,0);sr(r.R.el,-.2,0,0)}
+  // in the saddle: the pill sits up on the horse's back and rides its gait
+  if(s.ride){r._sy=s.ride;r._lift*=.25;r._dz=-.05;r._rz*=.5;r._lift+=Math.abs(Math.sin(time*(s.sp>1.7?11:6)))*.03*Math.min(1,s.sp)}
   if(!r._free)bodyApply(r);
   if(r.flame){const f=1+Math.sin(time*23)*.08+Math.sin(time*37)*.05;r.flame.scale.setScalar(f)}
   if(r.lantern&&r.lantern.parent===r.hips){r.lantern.rotation.x=-(r._free?0:r._rx)*.85+Math.sin(time*4.3)*.06;r.lantern.rotation.z=Math.sin(time*3)*.05-(r._free?0:r._rz)*.8}
@@ -2366,6 +2389,7 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
 function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
+  if(Horse.riding)d=Horse.hit(d,fx,fz);// on horseback the horse takes some of it, and a hard blow throws you
   // potions and a raised shield first; a blow the shield stops whole does nothing more
   d=Gear.onHit(d,fx,fz);if(d<=.05)return;if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
@@ -2382,6 +2406,7 @@ const input={keys:{},stick:{x:0,y:0},atk:0,hvy:0,roll:0,diag:0,tonic:0,lock:0,us
 const camS={yaw:0,pitch:.28,dist:6.2};
 function tryAct(a){
   if(['down','dead','rest','sit','wake','sleep','rise'].includes(P.act))return false;
+  if(a==='roll'&&Horse.riding)return false;// no rolling out of the saddle
   if((P.act==='draw'||P.act==='drawH')&&a==='roll'){P.act='idle';P.actT=0}
   if(Dlg.on&&a!=='tonic')return false;
   const cur=PA[P.act];const busy=P.act!=='idle'&&P.act!=='hurt'&&!(cur&&P.actT>=cur.dur);
@@ -2415,7 +2440,7 @@ function updatePlayer(dt){
   if(P.act==='down'){P.bleed-=dt;if(P.bleed<=0){P.act='idle';respawnPlayer(true)}P.sp=0;interact(dt);return}
   if(P.act==='dead'){P.sp=0;setPrompt('');return}
   if(P.act==='sit'){P.sp=0;if(moveVec().l>.2||input.atk||input.roll||input.use){input.atk=input.roll=input.use=0;startAct('wake')}P.y=H(P.x,P.z);return}
-  P.stDelay-=dt;const mvl=moveVec().l,sprinting=input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0&&!P.blk;
+  P.stDelay-=dt;const mvl=moveVec().l,sprinting=!Horse.riding&&input.sprint&&P.act==='idle'&&mvl>.3&&P.st>0&&!P.blk;
   if(sprinting){P.st-=14*dt;P.stDelay=.5}else if(P.stDelay<=0&&(P.act==='idle'||P.act==='rest'||P.act==='hurt'||P.act==='wake'))P.st=Math.min(S.st,P.st+44*(raceMod().stRegen||1)*dt);
   if(raceMod().regen&&P.hp>0)P.hp=Math.min(S.hp,P.hp+raceMod().regen*dt);
   if(['l1','l2','l3','hv','roll'].includes(P.act))P.stDelay=.6;
@@ -2438,17 +2463,20 @@ function updatePlayer(dt){
   else if(atk){const w=PA[P.act].win;if(P.actT<w*.6){const f=lock?Math.atan2(lock.x-P.x,lock.z-P.z):mv.l>.2?Math.atan2(mv.x,mv.z):null;if(f!=null)P.r=dampAng(P.r,f,14,dt)}if(P.actT>w-.1&&P.actT<w+.08){const k=P.act==='hv'?3.2:2.4;tx=Math.sin(P.r)*k;tz=Math.cos(P.r)*k}}
   else if(P.act==='draw'||P.act==='drawH'||P.act==='loose'){tx=mv.x*1.7;tz=mv.z*1.7;face=Gear.aimYaw()}
   else if(P.act==='drink'||P.act==='diag'||P.act==='quaff'){tx=mv.x*1.4;tz=mv.z*1.4}
-  const acc=P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
+  // on horseback the horse carries you whatever your arms are doing, and turns and speeds up like a horse
+  if(Horse.riding&&P.act!=='hurt'){const d=Horse.drive(dt,mv);tx=d.tx;tz=d.tz;if(!lock)face=d.face}
+  const acc=Horse.riding?3.6:P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
   if(face!=null)P.r=dampAng(P.r,face,lock?12:11,dt);
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.sp=Math.hypot(P.vx,P.vz)/4.3;
   if(P.act==='idle'&&P.sp>.3){P.stepT-=dt*P.sp;if(P.stepT<=0){P.stepT=.42;Snd.step()}}
-  collide(P,.36);
+  collide(P,Horse.riding?.6:.36);
   for(const n of NPCS){if(n.hide)continue;const r=(n.id==='pip'?.28:.42)+.36,dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(d<r&&d>1e-3){P.x=n.x+dx/d*r;P.z=n.z+dz/d*r}}
   const wr=Math.hypot(P.x,P.z);if(wr>150&&!NLH.on){P.x*=150/wr;P.z*=150/wr}
   P.y=H(P.x,P.z);
   interact(dt)}
 function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   if(Dlg.on){if(input.use)Dlg.advance();input.use=0;setPrompt('');return}
+  if(Horse.riding){setPrompt(`<kbd>${K}</kbd>Get off ${esc(Horse.mine?Horse.mine.rec.name:'')}`);if(input.use&&P.act!=='down'){input.use=0;Horse.dismount()}input.use=0;return}
   let downAlly=null;for(const[id,a]of remotes)if(a.act==='down'&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<2.2)downAlly={id,a};
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
@@ -3135,7 +3163,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
-  doExit(){Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
+  doExit(){Horse.exit();Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
     this.on=false;NLH.on=false;for(const o of this.kw)o.visible=o.userData.nlVis!==false;
     if(this.stash){W_.chimneys.length=0;W_.chimneys.push(...this.stash.chim);W_.flames.length=0;W_.flames.push(...this.stash.flames);NPCS.forEach((n,i)=>n.hide=this.stash.hide[i]);DUM.forEach((d,i)=>d.root.visible=this.stash.dum[i]);this.stash=null}
     if(this.water)this.water.visible=false;if(this.spire)this.spire.visible=false;
@@ -3208,7 +3236,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- prompts ----------
   prompt(K){const W=this.W;if(!W)return null;let best=null,bd=2.2;for(const it of this.items){if(it.k)continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=w.shield?Gear.sh().length>=SHIELD_MAX:Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} ${esc(w.n)}${best.u?` +${best.u}`:''} <small>${best.d} / ${w.dur}</small> ${this.compare(best)}`,fn:()=>this.pick(best)}}
-    {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K);if(mp)return mp}
+    {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K)||Horse.prompt(K);if(mp)return mp}
     for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     {const gp=Gear.prompt(K)||Ways.prompt(K);if(gp)return gp}
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
@@ -4996,7 +5024,8 @@ const HUD_HELP=[
   ['#wpn','Weapon','What you hold, and how worn it is. 1 to 5 or X switch weapons; I opens the bag.'],
   ['#gearHud .gs','Shield','Your shield and how worn it is. Hold C to block.'],
   ['#gearHud .gp','Potion','The potion T drinks, and how many you have.'],
-  ['#gearHud .gfx','Potion at work','A potion working on you, and the seconds it has left.']];
+  ['#gearHud .gfx','Potion at work','A potion working on you, and the seconds it has left.'],
+  ['#horseHud','Your horse',"The horse you're riding: its health (red) and wind (gold). Shift gallops until the wind runs out; E gets off."]];
 const HudHelp={els:[],
   find(el){for(const h of HUD_HELP){const m=el&&el.closest&&el.closest(h[0]);if(m&&$('hud').contains(m))return{el:m,h}}return null},
   tip(hit,ms){const t=$('hudTip');if(!t)return;clearTimeout(this.tm);if(!hit){t.classList.add('hidden');return}t.textContent=hit.h[2];t.classList.remove('hidden');
@@ -5068,6 +5097,179 @@ const Book={on:false,sel:null,
     if(!e){side.innerHTML='<p class="bg-note">You haven\'t met any enemies yet. They appear here once you see them up close.</p>';return}
     side.innerHTML=`<img class="bk-big" alt="" src="${Pics.foe(e[0])}"><h3>${esc(FOE_DEF[e[0]].n)}</h3><p class="bk-from">${esc(e[1])}</p><h4>How it fights</h4><p>${esc(e[2])}</p><h4>How to beat it</h4><p>${esc(e[3])}</p><p class="bk-kills">Defeated: ${m[e[0]]|0}</p>`}};
 
+/* ===================== horses =====================
+   Wild horses graze in small herds on the open orchards and heaths of the Northlands. Walk up to one (running or
+   fighting nearby makes the herd bolt), then hold E and keep still until it settles: let go too soon and it bolts.
+   A tamed horse is yours to name and ride: E gets on and off, Shift gallops on the horse's own stamina, and you can
+   swing from the saddle, though a hard blow knocks you off. G whistles your horse over. You keep up to six; the
+   hitching post at the Warden Camp is where you choose which one rides out, rename them or let one go. A horse that
+   is hurt too badly bolts and comes back two minutes later. Friends see you riding. Horses belong to the world they
+   were tamed in, like the rest of your gear. */
+const HORSE_MAX=6,HORSE_HP=100,HORSE_ST=100,HORSE_SEAT=1.42,HORSE_AWAY=120,HORSE_WALK=6,HORSE_GALLOP=11.5;
+// coats: name, body, mane and tail, lower legs
+const COATS=[['bay','#7a4a2a','#24170f','#2b1d14'],['chestnut','#9a5428','#6e3a1a','#4a2c18'],['black','#2a2622','#141110','#1b1715'],['grey','#a9a7a2','#5f5c58','#6a6763'],
+  ['dun','#b99a6a','#3f3022','#3a2c20'],['palomino','#d8b46a','#efe4c8','#8a6a40'],['white','#e4e0d6','#cfc9bd','#b8b2a6']];
+const HORSE_NAMES=['Juniper','Bramble','Clover','Biscuit','Thistle','Maple','Pepper','Sorrel','Willow','Nettle','Ember','Hazel','Rowan','Barley','Tansy','Fennel','Moss','Sable','Comet','Wren'];
+const horseCache={};
+function horseRig(ci,saddle){const C=COATS[ci]||COATS[0],key=ci+':'+(saddle?1:0);let G=horseCache[key];
+  if(!G){const P={body:[],head:[],tail:[],up:[],low:[]},c=(b,geo,col,o)=>P[b].push(fsp(geo,col,o||{}));const coat=C[1],mane=C[2],low=C[3],hoof='#231c17';
+    // the barrel, chest and rump; the neck rising forward with its mane
+    c('body',fcap(.36,.95,12),coat,{p:[0,1.08,0],r:[Math.PI/2,0,0]});c('body',fsph(.4,14,10),coat,{p:[0,1.1,.5],s:[.95,1.05,.9]});c('body',fsph(.42,14,10),coat,{p:[0,1.12,-.5],s:[1,1,.92]});
+    c('body',fcap(.2,.6,10),coat,{p:[0,1.5,.78],r:[.75,0,0],s:[.85,1,1.15]});c('body',fbox(.07,.15,.74),mane,{p:[0,1.67,.7],r:[.75,0,0]});
+    if(saddle){c('body',fbox(.7,.05,.62),'#7a2a24',{p:[0,1.43,-.04]});c('body',fcap(.22,.3,10),'#5c412d',{p:[0,1.5,-.04],r:[Math.PI/2,0,0],s:[1.25,.55,1]});
+      c('body',fbox(.12,.16,.08),'#3d2b20',{p:[0,1.6,.2]});c('body',fbox(.12,.1,.06),'#3d2b20',{p:[0,1.58,-.3]});
+      for(const s of[-1,1]){c('body',fbox(.02,.46,.05),'#3d2b20',{p:[s*.37,1.2,-.04]});c('body',farc(.06,.013,Math.PI*2,10),'#b2b6be',{p:[s*.38,.95,-.04],r:[0,Math.PI/2,0]})}}
+    // the head hangs from the top of the neck: skull, muzzle, ears, eyes, forelock
+    c('head',fcap(.14,.26,10),coat,{p:[0,0,.1],r:[Math.PI/2-.4,0,0]});c('head',fsph(.14,12,8),coat,{p:[0,-.14,.36],s:[.9,.85,1.15]});c('head',fsph(.12,10,8),'#2a201a',{p:[0,-.18,.46],s:[.85,.7,.65]});
+    for(const s of[-1,1]){c('head',fcone(.05,.15,6),coat,{p:[s*.08,.17,-.03],r:[-.2,0,s*.22]});c('head',fsph(.03,8,6),'#16151a',{p:[s*.12,.03,.15]})}
+    c('head',fbox(.05,.12,.24),mane,{p:[0,.13,.02],r:[.3,0,0]});
+    if(saddle){for(const s of[-1,1])c('head',fbox(.015,.03,.42),'#3d2b20',{p:[s*.13,-.08,.26],r:[-.35,0,0]});c('head',fbox(.3,.03,.03),'#3d2b20',{p:[0,.03,.08]})}
+    c('tail',fcap(.08,.46,8),mane,{p:[0,-.28,0],s:[1,1,.8]});c('tail',fsph(.1,10,8),mane,{p:[0,-.6,0],s:[1,1.5,.8]});
+    c('up',fcap(.1,.34,10),coat,{p:[0,-.24,0]});c('low',fcyl(.055,.07,.42,8),low,{p:[0,-.21,0]});c('low',fcyl(.08,.07,.1,10),hoof,{p:[0,-.45,.01]});
+    G={};for(const b in P){const g=mergeGeometries(P[b]);g.userData.shared=true;g.computeBoundingSphere();G[b]=g}horseCache[key]=G}
+  const mat=foeMats().cloth,root=new THREE.Group(),body=new THREE.Group();root.add(body);const mk=(g,host)=>{const m=new THREE.Mesh(g,mat);m.castShadow=true;host.add(m);return m};mk(G.body,body);
+  const head=new THREE.Group();head.position.set(0,1.88,1.06);body.add(head);mk(G.head,head);
+  const tail=new THREE.Group();tail.position.set(0,1.3,-.9);tail.rotation.x=.45;body.add(tail);mk(G.tail,tail);
+  const legs=[];for(const[sx,sz]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const hip=new THREE.Group();hip.position.set(sx*.2,.98,sz*.5);body.add(hip);mk(G.up,hip);const knee=new THREE.Group();knee.position.set(0,-.48,0);hip.add(knee);mk(G.low,knee);legs.push({hip,knee})}
+  return{root,body,head,tail,legs,phase:Math.random()*6,amp:0,graze:0,seed:Math.random()*9}}
+// walk and trot move diagonal pairs together; the gallop is a rolling four-beat with the body rocking
+function horsePose(g,run,dt,time,graze){const gal=run>7.5,tgt=run<.25?0:run<3?.38:gal?.85:.6;g.amp=damp(g.amp,tgt,6,dt);
+  g.phase+=dt*(run<.25?0:run<3?3+run*1.3:gal?6.5+run*.42:5+run*.55);const A=g.amp,off=gal?[0,.45,Math.PI,Math.PI+.45]:[0,Math.PI,Math.PI,0];
+  g.legs.forEach((l,i)=>{const p=g.phase+off[i];l.hip.rotation.x=Math.sin(p)*A*.75;l.knee.rotation.x=Math.max(0,-Math.cos(p))*A*1.3});
+  g.body.position.y=Math.abs(Math.sin(g.phase))*.05*A;g.body.rotation.x=gal?Math.sin(g.phase)*.06:0;
+  g.graze=damp(g.graze,graze&&run<.2?1:0,2.5,dt);const nod=Math.sin(g.phase*2)*.08*A+Math.sin(time*.9+g.seed)*.03*(1-A);
+  g.head.rotation.x=nod+g.graze*1.25;g.head.position.y=1.88-g.graze*.42;g.head.position.z=1.06+g.graze*.1;
+  g.tail.rotation.z=Math.sin(time*1.4+g.seed)*.16;g.tail.rotation.x=.45+Math.min(.6,run*.05)}
+
+const Horse={riding:false,mine:null,herds:new Map(),chkT:0,post:null,nameFor:null,pendingRec:null,
+  // ----- your horses (kept with the world's progress) -----
+  list(){const n=save.nl;if(!Array.isArray(n.horses))n.horses=[];return n.horses},
+  rec(){const L=this.list(),i=save.nl.horseOn|0;return L[i]||null},
+  isAway(r){return r&&r.away&&Date.now()<r.away},
+  coatName(r){return(COATS[r.coat]||COATS[0])[0]},
+  // ----- the horse in the world -----
+  make(rec,x,z,wild){const g=horseRig(rec.coat,!wild);g.root.position.set(x,H(x,z),z);scene.add(g.root);return{g,rec,x,z,r:Math.random()*TAU,vx:0,vz:0,sp:0,st:HORSE_ST,state:'graze',t:Math.random()*4,wild:!!wild,calm:0,started:false}},
+  drop(h){if(!h)return;scene.remove(h.g.root);if(h===this.mine)this.mine=null},
+  spawnMine(near){const r=this.rec();if(!r||this.isAway(r)||!NLH.on||!NL.W)return null;if(this.mine&&this.mine.rec===r)return this.mine;this.drop(this.mine);
+    let x,z;const at=save.nl.horseAt;if(!near&&at&&at.seed===NL.W.seed&&Math.hypot(at.x-P.x,at.z-P.z)<300){x=at.x;z=at.z}else{const q=dryNear(P.x,P.z,near?30:5,P.r+Math.PI+(Math.random()-.5));x=q.x;z=q.z}
+    this.mine=this.make(r,x,z,false);return this.mine},
+  // ----- riding -----
+  mount(){const h=this.mine;if(!h||P.act!=='idle')return;this.riding=true;P.x=h.x;P.z=h.z;P.r=h.r;P.vx=h.vx;P.vz=h.vz;h.state='ridden';Snd.pluck?.(330,0,.05);
+    if(!save.nl.rodeOnce){save.nl.rodeOnce=1;persist();callout('Shift gallops; E gets off. You can fight from the saddle, but a hard hit knocks you off.')}},
+  dismount(knock,fx,fz){if(!this.riding)return;this.riding=false;const h=this.mine;if(h){h.state='graze';h.vx=P.vx*.3;h.vz=P.vz*.3}
+    let a=P.r-Math.PI/2;if(knock&&fx!=null)a=Math.atan2(P.x-fx,P.z-fz);P.x+=Math.sin(a)*1.3;P.z+=Math.cos(a)*1.3;P.vx=P.vz=0;
+    if(knock){P.act='hurt';P.actT=0;callout(`You were knocked off ${h?h.rec.name:'your horse'}!`)}this.keepAt()},
+  keepAt(){const h=this.mine;if(h&&NL.W){save.nl.horseAt={x:Math.round(h.x),z:Math.round(h.z),seed:NL.W.seed};persist()}},
+  // the horse moving under you: walk, or gallop with Shift while it has the wind for it
+  drive(dt,mv){const h=this.mine;if(!h)return{tx:0,tz:0,face:null};const want=input.sprint&&h.st>(h.blown?30:0)&&mv.l>.3;if(h.st<=0)h.blown=true;if(h.st>30)h.blown=false;
+    const spd=(want?HORSE_GALLOP:HORSE_WALK)*Gear.speed()*(1-ST.drowsy/250);if(want)h.st=Math.max(0,h.st-14*dt);
+    return{tx:mv.x*spd,tz:mv.z*spd,face:mv.l>.1?Math.atan2(mv.x,mv.z):null,gallop:want}},
+  // a blow while riding: the horse takes some of it; a hard one throws you; a horse hurt too badly bolts
+  hit(d,fx,fz){const h=this.mine;if(!h)return d;const share=d*.35;h.rec.hp=Math.max(0,(h.rec.hp??HORSE_HP)-share);h.hurtT=6;
+    if(h.rec.hp<=0){this.dismount(true,fx,fz);this.bolt(h);return d-share}
+    if(d>=22)this.dismount(true,fx,fz);return d-share},
+  bolt(h){h.rec.away=Date.now()+HORSE_AWAY*1000;h.rec.hp=HORSE_HP;persist();h.state='flee';h.fleeT=4;h.fx=P.x;h.fz=P.z;h.leaving=true;
+    callout(`${h.rec.name} is badly hurt and bolts. ${h.rec.name} will be back in two minutes.`)},
+  // G: whistle. Your horse comes running (from out of sight if it is far away)
+  call(){if(!NLH.on){callout('Your horses stay in the Northlands.');return}const r=this.rec();
+    if(!r){callout('You have no horse yet. Find a wild herd, walk up slowly and hold E to calm one.');return}
+    if(this.isAway(r)){const s=Math.ceil((r.away-Date.now())/1000);callout(`${r.name} is still recovering: back in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.`);return}
+    if(this.riding)return;whistleSnd();let h=this.mine;if(h&&Math.hypot(h.x-P.x,h.z-P.z)>140){this.drop(h);h=null}if(!h)h=this.spawnMine(true);if(!h)return;h.state='come';h.t=0;callout(`${r.name} is coming.`)},
+  // ----- taming -----
+  wildNear(){let b=null,bd=2.7;for(const L of this.herds.values())for(const h of L){if(h.state==='flee')continue;const d=Math.hypot(h.x-P.x,h.z-P.z);if(d<bd){bd=d;b=h}}return b},
+  spook(L,fromX,fromZ){for(const h of L){if(h.state==='flee')continue;h.state='flee';h.fleeT=5+Math.random()*3;h.fx=fromX;h.fz=fromZ;h.calm=0;h.started=false}},
+  tame(h,key){const L=this.herds.get(key);if(L)L.splice(L.indexOf(h),1);this.drop(h);if(!Array.isArray(save.nl.tamed))save.nl.tamed=[];save.nl.tamed.push(h.wid);
+    const used=new Set(this.list().map(r=>r.name)),pool=HORSE_NAMES.filter(n=>!used.has(n)),name=pool[Math.floor(Math.random()*pool.length)]||'Horse';
+    const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,coat:h.rec.coat,hp:HORSE_HP};this.list().push(rec);save.nl.horseOn=this.list().length-1;
+    this.drop(this.mine);this.mine=this.make(rec,h.x,h.z,false);this.mine.r=h.r;this.keepAt();persist();Snd.chime?.();
+    emit(h.x,H(h.x,h.z)+1.6,h.z,{n:22,c:[2.6,2.2,1.2],sp:1.2,up:1.6,life:1,size:.2,grav:1,spread:.8});this.askName(rec,true)},
+  // ----- naming (just tamed, or from the hitching post) -----
+  askName(rec,fresh){this.nameFor=rec;$('hnTitle').textContent=fresh?`You tamed a ${this.coatName(rec)} horse!`:`Rename ${rec.name}`;$('hnInput').value=rec.name;show('horseNameWrap',true);
+    if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{try{$('hnInput').focus();$('hnInput').select()}catch{ /* not focusable yet */ }},50)},
+  nameDone(){const rec=this.nameFor;if(!rec)return;const v=String($('hnInput').value||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);if(v)rec.name=v;this.nameFor=null;persist();show('horseNameWrap',false);
+    if(Net.mode==='solo'&&!anyPanel())G.paused=false;if($('stableWrap')&&!$('stableWrap').classList.contains('hidden'))this.stableDraw();else callout(`${rec.name} is yours. Press E to ride, G to whistle.`)},
+  // ----- the hitching post at the Warden Camp -----
+  postAt(){const W=NL.W,hm=W&&W.sites.find(s=>s.k==='home');return hm?{x:hm.x-3,z:hm.z+7}:null},
+  stableOpen(){show('stableWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.stableDraw()},
+  stableClose(){show('stableWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
+  stableDraw(){const L=this.list(),on=save.nl.horseOn|0;$('stCount').textContent=`${L.length} / ${HORSE_MAX}`;
+    $('stList').innerHTML=L.length?L.map((r,i)=>{const C=COATS[r.coat]||COATS[0],aw=this.isAway(r);return`<div class="st-row${i===on?' on':''}"><i style="background:${C[1]};border-color:${C[2]}"></i><div><b>${esc(r.name)}</b><small>${C[0]}${i===on?' \u00b7 rides out with you':''}${aw?' \u00b7 recovering':''}</small></div><span class="ba">${i===on?'':`<button class="btn sm pri" data-ride="${i}">Ride this one</button>`}<button class="btn sm" data-ren="${i}">Rename</button><button class="btn sm" data-let="${i}">${this.letArm===i?'Sure?':'Let go'}</button></span></div>`}).join(''):'<p class="note">No horses yet. Wild herds graze on the open orchards and heaths: walk up slowly and hold E to calm one.</p>';
+    $('stList').querySelectorAll('[data-ride]').forEach(b=>b.onclick=()=>{Snd.tick();if(this.riding)this.dismount();save.nl.horseOn=+b.dataset.ride;this.drop(this.mine);persist();this.spawnMine(false);this.letArm=null;this.stableDraw()});
+    $('stList').querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{Snd.tick();this.askName(L[+b.dataset.ren],false)});
+    $('stList').querySelectorAll('[data-let]').forEach(b=>b.onclick=()=>{Snd.tick();const i=+b.dataset.let;if(this.letArm!==i){this.letArm=i;this.stableDraw();return}this.letArm=null;
+      const r=L[i];if(i===on){if(this.riding)this.dismount();this.drop(this.mine)}L.splice(i,1);save.nl.horseOn=Math.max(0,Math.min(on>i?on-1:on,L.length-1));persist();callout(`${r.name} gallops off into the north.`);this.spawnMine(false);this.stableDraw()})},
+  // ----- prompts (E) -----
+  prompt(K){if(!NLH.on||this.riding)return null;const pa=this.postAt();if(pa&&Math.hypot(pa.x-P.x,pa.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Your horses`,fn:()=>this.stableOpen()};
+    const h=this.mine;if(h&&h.state!=='flee'&&Math.hypot(h.x-P.x,h.z-P.z)<2.5)return{t:`<kbd>${K}</kbd>Ride ${esc(h.rec.name)}`,fn:()=>this.mount()};
+    const w=this.wildNear();if(w){if(this.list().length>=HORSE_MAX)return{t:`Your horses are at their limit (${HORSE_MAX}). Let one go at the camp's hitching post first.`,fn:()=>{}};
+      const k=Math.round(w.calm*100);return{t:w.calm>0?`<kbd>${K}</kbd>Keep holding\u2026 <span class="hcalm"><i style="width:${k}%"></i></span>`:`<kbd>${K}</kbd>Hold to calm the horse (keep still)`,fn:()=>{}}}
+    return null},
+  // ----- each frame -----
+  update(dt,time){
+    if(!NLH.on||!NL.W){if(this.riding)this.riding=false;if(this.mine)this.drop(this.mine);for(const L of this.herds.values())for(const h of L)this.drop(h);this.herds.clear();if(this.post){scene.remove(this.post);this.post=null}this.hud();return}
+    const W=NL.W;if(!this.post){const pa=this.postAt();if(pa){this.post=hitchPost();this.post.position.set(pa.x,H(pa.x,pa.z),pa.z);scene.add(this.post)}}
+    // herds stream in and out with the land around you
+    const now=performance.now();if(now-this.chkT>1000){this.chkT=now;this.stream(W)}
+    // your horse
+    const r=this.rec();if(r&&!this.isAway(r)&&!this.mine)this.spawnMine(false);if(this.mine&&(!r||this.mine.rec!==r)){if(this.riding)this.riding=false;this.drop(this.mine)}
+    const h=this.mine;
+    if(h){if(this.riding){if(P.act==='down'||P.act==='dead'){this.dismount();}else{h.x=P.x;h.z=P.z;h.r=P.r;h.vx=P.vx;h.vz=P.vz}}
+      if(!this.riding)this.think(h,dt,W);
+      h.sp=Math.hypot(h.vx,h.vz);if(!(this.riding&&input.sprint&&h.sp>7))h.st=Math.min(HORSE_ST,h.st+20*dt);
+      if(h.hurtT>0)h.hurtT-=dt;else if(h.rec.hp<HORSE_HP)h.rec.hp=Math.min(HORSE_HP,h.rec.hp+1.2*dt);
+      h.g.root.position.set(h.x,H(h.x,h.z),h.z);h.g.root.rotation.y=h.r;horsePose(h.g,h.sp,dt,time,h.state==='graze');
+      if(this.riding&&h.sp>2){h.stepT=(h.stepT||0)-dt*h.sp;if(h.stepT<=0){h.stepT=h.sp>7?1.7:2.4;hoofSnd(h.sp>7)}}
+      if(h.leaving&&Math.hypot(h.x-P.x,h.z-P.z)>45)this.drop(h);
+      this.saveT=(this.saveT||0)+dt;if(this.saveT>5){this.saveT=0;if(!this.riding)this.keepAt()}}
+    // wild herds: graze, wander, bolt; and the calming
+    const w=this.wildNear();let calming=null;
+    for(const[key,L]of this.herds){for(const x of L){if(Math.hypot(x.x-P.x,x.z-P.z)>130)continue;
+        // running, fighting or galloping nearby sends the whole herd off
+        const d=Math.hypot(x.x-P.x,x.z-P.z),loud=(input.sprint&&P.sp>1.2)||(this.riding&&P.sp>2.2),fight=['l1','l2','l3','hv','draw','drawH','loose'].includes(P.act);
+        if(x.state!=='flee'&&((loud&&d<16)||(fight&&d<12))){this.spook(L,P.x,P.z);break}
+        if(x===w&&!this.riding&&this.list().length<HORSE_MAX)calming={x,key};else if(x.calm>0){x.calm=Math.max(0,x.calm-dt/1.4);if(x.calm===0&&x.started){x.started=false;this.spook(L,P.x,P.z);callout('It bolted. Walk up slowly, then hold E and keep still.')}}
+        this.think(x,dt,W);x.sp=Math.hypot(x.vx,x.vz);x.g.root.position.set(x.x,H(x.x,x.z),x.z);x.g.root.rotation.y=x.r;horsePose(x.g,x.sp,dt,time,x.state==='graze')}}
+    if(calming){const x=calming.x,still=moveVec().l<.25&&P.act==='idle';
+      if(input.useHeld&&still){x.state='calm';x.started=true;x.calm=Math.min(1,x.calm+dt/3.2);x.r=dampAng(x.r,Math.atan2(P.x-x.x,P.z-x.z),3,dt);if(Math.random()<dt*1.4)x.g.head.rotation.x-=.25;
+        if(x.calm>=1)this.tame(x,calming.key)}
+      else if(x.calm>0){x.calm=Math.max(0,x.calm-dt/1.4);if(x.calm===0&&x.started){x.started=false;this.spook(this.herds.get(calming.key),P.x,P.z);callout('It bolted. Walk up slowly, then hold E and keep still.')}}}
+    this.hud()},
+  // one horse's mind when nobody is riding it
+  think(h,dt,W){h.t-=dt;let tx=0,tz=0,spd=0;
+    if(h.state==='flee'){h.fleeT-=dt;const a=Math.atan2(h.x-h.fx,h.z-h.fz);tx=Math.sin(a);tz=Math.cos(a);spd=10.5;if(h.fleeT<=0&&!h.leaving){h.state='graze';h.t=3+Math.random()*4}}
+    else if(h.state==='come'){const dx=P.x-h.x,dz=P.z-h.z,d=Math.hypot(dx,dz);h.comeT=(h.comeT||0)+dt;if(d<3.2){h.state='graze';h.t=6;h.comeT=0}else if(h.comeT>15&&d>8){const q=dryNear(P.x,P.z,8,Math.atan2(-dx,-dz));h.x=q.x;h.z=q.z;h.vx=h.vz=0;h.comeT=0}else{tx=dx/d;tz=dz/d;spd=d>20?10.5:5.5}}
+    else if(h.state==='calm'){if(!h.started||Math.hypot(h.x-P.x,h.z-P.z)>3.5)h.state='graze'}
+    else if(h.state==='walk'){const dx=h.wx-h.x,dz=h.wz-h.z,d=Math.hypot(dx,dz);if(d<1||h.t<=0){h.state='graze';h.t=4+Math.random()*7}else{tx=dx/d;tz=dz/d;spd=1.5}}
+    else if(h.t<=0){const a=Math.random()*TAU,R=3+Math.random()*9,cx=h.hx??h.x,cz=h.hz??h.z;h.wx=cx+Math.sin(a)*R;h.wz=cz+Math.cos(a)*R;h.state='walk';h.t=8}
+    // water turns a horse back
+    if(spd>0&&W.h(h.x+tx*2,h.z+tz*2)<W.WATER+.25){const a0=Math.atan2(tx,tz);let ok=false;for(const da of[.6,-.6,1.2,-1.2,1.8,-1.8,2.6,-2.6]){const a=a0+da;if(W.h(h.x+Math.sin(a)*2,h.z+Math.cos(a)*2)>=W.WATER+.25){tx=Math.sin(a);tz=Math.cos(a);ok=true;break}}if(!ok)spd=0;if(h.state==='walk')h.state='graze'}
+    h.vx=damp(h.vx,tx*spd,h.state==='flee'?3:4,dt);h.vz=damp(h.vz,tz*spd,h.state==='flee'?3:4,dt);h.x+=h.vx*dt;h.z+=h.vz*dt;
+    if(Math.hypot(h.vx,h.vz)>.3)h.r=dampAng(h.r,Math.atan2(h.vx,h.vz),4,dt);collide(h,.55)},
+  // herds live in the open orchards and heaths, a few squares apart; tamed ones never come back
+  stream(W){const CH=NL.CH,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH),tamed=new Set(save.nl.tamed||[]);
+    for(const[key,L]of this.herds){const[i,j]=key.split(',').map(Number);if(Math.max(Math.abs(i-ci),Math.abs(j-cj))>3){for(const h of L)this.drop(h);this.herds.delete(key)}}
+    for(let j=cj-2;j<=cj+2;j++)for(let i=ci-2;i<=ci+2;i++){const key=i+','+j;if(this.herds.has(key))continue;const L=[];this.herds.set(key,L);
+      const R=W.chunkRng(i,j,93),cx=i*CH+CH/2,cz=j*CH+CH/2,bio=W.biome(cx,cz);if(!(bio==='orchard'||bio==='heath')||R()>.13||Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<60||W.siteAt(cx,cz,10))continue;
+      const n=2+Math.floor(R()*3),coat=Math.floor(R()*COATS.length);for(let k=0;k<n;k++){const wid=`${key}#${k}`,x=cx+(R()-.5)*24,z=cz+(R()-.5)*24,c2=R()<.7?coat:Math.floor(R()*COATS.length);
+        if(tamed.has(wid)||W.h(x,z)<W.WATER+.4)continue;const h=this.make({coat:c2,name:'wild horse'},x,z,true);h.wid=wid;h.hx=cx;h.hz=cz;L.push(h)}}},
+  // what friends need to draw you on horseback
+  out(s){if(this.riding&&this.mine)s.hr=[this.mine.rec.coat|0,1]},
+  // a friend riding: their horse under them
+  remote(a,hr,dt,time){if(!Array.isArray(hr)){if(a.horse){scene.remove(a.horse.root);a.horse=null}return 0}
+    const ci=hr[0]|0;if(!a.horse||a.horseC!==ci){if(a.horse)scene.remove(a.horse.root);a.horse=horseRig(ci,true);a.horseC=ci;scene.add(a.horse.root)}
+    a.horse.root.visible=a.rig.root.visible;a.horse.root.position.set(a.x,H(a.x,a.z),a.z);a.horse.root.rotation.y=a.r;horsePose(a.horse,(a.sp||0)*4.3,dt,time,false);return HORSE_SEAT},
+  // the rider's bars: the horse's health and wind
+  hud(){const el=$('horseHud');if(!el)return;const h=this.mine;if(!this.riding||!h){if(!el.classList.contains('hidden'))el.classList.add('hidden');return}el.classList.remove('hidden');
+    const k=`${h.rec.name}|${Math.round(h.rec.hp)}|${Math.round(h.st)}`;if(el.dataset.k===k)return;el.dataset.k=k;
+    el.innerHTML=`<b>${esc(h.rec.name)}</b><span class="hb"><i style="width:${Math.round(h.rec.hp)}%;background:#c0453a"></i></span><span class="hb"><i style="width:${Math.round(h.st)}%;background:#d8c06a"></i></span>`},
+  exit(){if(this.riding)this.dismount();this.keepAt()}};
+// a hitching post for the camp: two posts and a rail, with a hay bale
+function dryNear(x,z,R,a){const W=NL.W;for(let k=0;k<12;k++)for(const r of[R,R*.6,R*.3,R*2,R*3]){const b=a+(k%2?1:-1)*Math.ceil(k/2)*TAU/12,px=x+Math.sin(b)*r,pz=z+Math.cos(b)*r;if(!W||W.h(px,pz)>=W.WATER+.4)return{x:px,z:pz}}return{x,z}}
+function hitchPost(){const L=[part(cyl(.07,.08,1.2,6),'#5c412d',{p:[-.9,.6,0]}),part(cyl(.07,.08,1.2,6),'#5c412d',{p:[.9,.6,0]}),part(cyl(.05,.05,2,6),'#6b4a30',{p:[0,1.05,0],r:[0,0,Math.PI/2]}),
+  part(box(.7,.45,.45),'#c9a45c',{p:[0,.23,.7]}),part(box(.72,.05,.47),'#a5843f',{p:[0,.47,.7]})];return propMesh(L)}
+function whistleSnd(){Snd.tone?.('sine',1700,2500,.16,.05,.02);setTimeout(()=>Snd.tone?.('sine',2300,1800,.22,.05,.02),180)}
+function hoofSnd(fast){Snd.tone?.('triangle',fast?160:130,90,.06,.05,.4)}
+
 /* ===================== networking =====================
    Shared village hub. Inside Claude the page uses the live room capability; elsewhere it falls back to
    PeerJS (WebRTC). Each Warden runs their own trial; positions, actions and looks are shared. */
@@ -5113,10 +5315,10 @@ function netStatus(t){const el=$('lobbyStatus');if(el)el.textContent=t}
 function safeName(s){return String(s||'Warden').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').slice(0,16)||'Warden'}
 function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(decLook(s.ap));scene.add(rig.root);const pl=document.createElement('div');pl.className='plate';pl.innerHTML='<div class="pn"></div><div class="bar hp"><i></i></div>';$('plates').appendChild(pl);
   a={rig,x:s.x||0,z:s.z||0,r:s.r||0,lk:JSON.stringify(s.ap||[]),act:'idle',t:0,sp:0,plate:pl,light:null,swung:true};if(QS().lights){a.light=new THREE.PointLight(new THREE.Color(1,.55,.3),3,8,2);scene.add(a.light)}remotes.set(id,a)}return a}
-function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
+function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);if(a.horse)scene.remove(a.horse.root);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
-  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);Gear.out(s);return s}
+  if(P.revT>0&&P.revTarget)s.rv=[P.revTarget,rnd1(P.revT/2.4,2)];NLNet.out(s);Party.out(s);Gear.out(s);Horse.out(s);return s}
 function netTick(dt){
   if(Net.mode==='solo')return;const peers=netPeers(),now=performance.now();
   const hostPeer=peers.find(p=>p.s.h===1);
@@ -5128,7 +5330,7 @@ function netTick(dt){
     else if(inGame()&&now-Net.lastHostSeen>4500){const ids=[Net.me,...peers.map(p=>p.id)].sort();if(ids[0]===Net.me){Net.host=true;G.auth=true;toast('You now host the village.')}}}
   const seen=new Set();
   for(const p of peers){const s=p.s;if(!s||s.go!==1||!inGame())continue;if(typeof s.x!=='number')continue;seen.add(p.id);const a=remoteAvatar(p.id,s);
-    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.blk=Array.isArray(s.g)&&s.g[2]===1;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
+    a.tx=s.x;a.tz=s.z;a.tr=s.r||0;const act=PACT[s.a]||'idle';if(act!==a.act){a.act=act;a.t=+s.t||0;a.swung=false}else if(Math.abs(a.t-(+s.t||0))>.35)a.t=+s.t||0;a.sp=+s.sp||0;a.seat=+s.st||.5;a.blk=Array.isArray(s.g)&&s.g[2]===1;a.hr=Array.isArray(s.hr)?s.hr:null;a.hp=clamp(+s.hp||0,0,1);a.name=safeName(s.n);
     const lk=JSON.stringify(s.ap||[]);if(lk!==a.lk){a.lk=lk;disposePill(a.rig);a.rig=buildWarden(decLook(s.ap));scene.add(a.rig.root);a.gearK=null}Gear.dressRemote(a,Array.isArray(s.g)?s.g:['warden','',0]);
     if(Array.isArray(s.rv)&&s.rv[0]===Net.me&&s.rv[1]>=1&&P.act==='down')revivePlayer()}
   for(const id of[...remotes.keys()])if(!seen.has(id))dropRemote(id);
@@ -5144,7 +5346,7 @@ function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx
   // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
   const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
   const D=PA[a.act];if(D&&D.win!=null&&!a.swung&&a.t>=D.win){a.swung=true;remoteSwing(a)}
-  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat,blk:a.blk},rdt,time);
+  const y=H(a.x,a.z);a.rig.root.position.set(a.x,y,a.z);a.rig.root.rotation.y=a.r;const ride=Horse.remote(a,a.hr,rdt,time);posePlayer(a.rig,{a:a.act,t:a.t,sp:a.sp,seat:a.seat,blk:a.blk,ride},rdt,time);
   if(a.light){a.light.position.set(a.x,y+1.1,a.z);a.light.intensity=3+Math.sin(time*20)*.3}}}
 
 /* ===================== HUD ===================== */
@@ -5201,7 +5403,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -5227,9 +5429,10 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
     case'KeyI':if(G.mode==='play'&&(Bag.on||!anyPanel()))Bag.toggle();break;
     case'KeyT':input.pot=1;break;
+    case'KeyG':if(G.mode==='play'&&!anyPanel())Horse.call();break;
     case'KeyB':if(G.mode==='play'&&(Book.on||!anyPanel()))Book.toggle();break;
     case'Slash':if(G.mode==='play'&&(HudHelp.labels()||!anyPanel()))HudHelp.overlay();break;
-    case'Escape':case'KeyP':if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
+    case'Escape':case'KeyP':if(!$('horseNameWrap').classList.contains('hidden'))Horse.nameDone();else if(!$('stableWrap').classList.contains('hidden'))Horse.stableClose();else if(HudHelp.labels())HudHelp.overlay();else if(Book.on)Book.close();else if(Bag.on)Bag.close();else if(Tower.on){Tower.close();if(Net.mode==='solo')G.paused=false}else if(!$('awayWrap').classList.contains('hidden'))show('awayWrap',false);else if(Dlg.on)Dlg.close(false);else if(!$('lanternWrap').classList.contains('hidden'))closeLantern();else if(!$('doneWrap').classList.contains('hidden'))show('doneWrap',false);else togglePause();break}});
 addEventListener('keyup',e=>{input.keys[e.code]=false;if(e.code==='KeyE')input.useHeld=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')input.sprint=false});
 addEventListener('blur',()=>{input.keys={};input.sprint=false;input.useHeld=false});
 $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
@@ -5336,6 +5539,7 @@ $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinFriend($('c
 $('cwAnywayBtn').onclick=async()=>{const code=anywayCode;if(!code)return;show('cwAnyway',false);
   if(!Party.villages()[code]){try{await Party.fbJoin(code);Tower.base=null;Tower.seed=0;NL.W=null;updateSaveLine()}catch(e){$('netNote').textContent=e.message;return}}playWorld(code)};
 $('cwDetails').onclick=()=>partyUI.open();
+$('hnOk').onclick=()=>Horse.nameDone();$('hnInput').addEventListener('keydown',e=>{if(e.key==='Enter')Horse.nameDone()});$('stClose').onclick=()=>Horse.stableClose();
 $('leaveLobby').onclick=()=>{netLeave();Net.lobby=false;coopIdle()};
 $('copyCode').onclick=async()=>{const code=Net.lobby&&Net.code?Net.code:Party.rec.code,url=/^https?:/.test(location.protocol)?' '+location.origin+location.pathname:'',t=`Join my world in Hallowed Ward${url}: Play with friends > Join a friend's world, code ${code}`;
   try{await navigator.clipboard.writeText(t);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Code: '+code}setTimeout(()=>$('copyCode').textContent='Copy invite',1800)};
@@ -5412,9 +5616,9 @@ function updateCamera(dt,time){
     // pick the side once per conversation, preferring the one that keeps the low sun behind the camera
     if(G.dlgNpc!==dl){G.dlgNpc=dl;const glare=y=>-(Math.sin(y)*SUN.x+Math.cos(y)*SUN.z);G.dlgSide=glare(ang+2.3)<=glare(ang-2.3)?1:-1}
     camS.yaw=dampAng(camS.yaw,ang+G.dlgSide*2.3,3.6,dt);camS.pitch=damp(camS.pitch,.14,3,dt)}else G.dlgNpc=null;
-  const sitting=P.act==='sit'||P.act==='rest';const py=P.y+(sitting?1.2:1.4)+(P.act==='roll'?-.3:0);
+  const sitting=P.act==='sit'||P.act==='rest';const py=P.y+(sitting?1.2:1.4)+(P.act==='roll'?-.3:0)+(Horse.riding?1.2:0);
   if(dl)camTarget.set(P.x+(dl.x-P.x)*.58,P.y+1.25,P.z+(dl.z-P.z)*.58);else camTarget.set(P.x,py,P.z);
-  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist;
+  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist*(Horse.riding?1.35:1);
   camPos.set(camTarget.x+Math.sin(camS.yaw)*cp*dist,camTarget.y+Math.sin(camS.pitch)*dist,camTarget.z+Math.cos(camS.yaw)*cp*dist);
   // keep the camera out of walls and roofs: march from the Warden outward and stop before the first solid
   const steps=Math.ceil(dist/.25);for(let i=1;i<=steps;i++){const k=i/steps;_cl.lerpVectors(camTarget,camPos,k);if(insideBox(_cl.x,_cl.y,_cl.z,.18)){camPos.lerpVectors(camTarget,camPos,Math.max(1.25/dist,(i-1.5)/steps));break}}
@@ -5451,14 +5655,14 @@ function bgFrame(){const now=performance.now();if(Net.mode==='solo'||now-drawnAt
 function gameFrame(draw,step){
   const rdt=step||Math.min(clock.getDelta(),1/20);let dt=rdt;if(G.hitstop>0){G.hitstop-=rdt;dt*=.08}if(G.paused)dt=0;
   time+=rdt;W.time.value=time;W.skyU.uT.value=time;
-  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
+  if(G.mode==='play'){if(dt>0){checkThreats();updatePlayer(dt)}netTick(rdt);if(NLH.on)NL.update(rdt,dt,time);else{const an=areaAt(P.x,P.z);if(an!==G.areaName)showArea(an)}Wpn.update();Book.watch();Horse.update(dt,time);Gear.update(dt,time);if(dt>0)updateStatus(dt);updateRemotes(rdt,dt,time);Party.update(rdt);Burn.update(rdt);Missions.update();Battle.update(rdt);Heralds.update();Heralds.bar();Endgame.update();Endgame.watch();Endgame.anim(rdt);Tower.tick();
     // a level waiting to be chosen opens its screen as soon as nothing else is in the way
     if((save.pts|0)>0&&!G.lvlOpen&&!anyPanel()&&!Dlg.on&&P.act!=='dead'&&P.act!=='down'&&P.act!=='rest')openLevelUp()}
   else if(G.mode==='intro')Intro.update(rdt);
   else if(G.mode==='create')Creator.update(rdt);
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
   updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
-  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk},rdt,time);
+  pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk,ride:Horse.riding?HORSE_SEAT:0},rdt,time);
   W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
   updateTrail();if(!NLH.on)updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);
