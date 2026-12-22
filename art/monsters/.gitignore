@@ -1,0 +1,6 @@
+# built by make.py
+cache/
+raw.glb
+__pycache__/
+node_modules/
+package*.json

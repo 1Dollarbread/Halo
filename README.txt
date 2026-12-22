@@ -15,11 +15,11 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js monsters.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
-    p9c  enemies: Yesman squads, captains, wolves, boars, mothmen, bandits
+    p9c  enemies: Yesman squads, captains, wolves, boars, sleepwalkers, bandits
     p9b  the Northlands: entering and leaving, streaming the land in 64 m squares, sites, loot
     p9e  the Northlands in co-op: one shared world per session, each Warden runs the enemies nearest them
     p9f  the party: its code, world seed, 50-hour clock, members and log, kept on this computer and (optionally) in Firebase
@@ -30,12 +30,22 @@ source/
          villages and their flags) and counterattacks
     p9j  companions: recruits who follow you in the Northlands (hunter, smith, nurse)
     p9k  big battles: muster, waves, the front as a tug-of-war, the vote to retreat, outcomes
-    p9n  enemy bodies: a legged rig and a costume for every enemy, beast, Herald and the Tyrant (built once per type)
+    p9n  the legged rig and its poses, and the older hand-built enemy bodies (now only a fallback)
+    monsters.js  every enemy's body (models/monsters.glb.gz, made in Blender: see art/monsters/README.txt) and how it moves:
+         tails and jaws, the beasts, the Heralds' footsteps, auras and title cards, the sky dragon, the bull and the peacock
+         (rule for new ones: animals are animals, on their own legs; anything on two legs is a goblin, an ogre or
+         a god, and gods are built like statues)
     p9o  waystones (light, rest, fast travel, waking after a fall) and the compass across the top of the screen
     p9p  gear: shields (hold C), bows and arrows, potions, the bag (I), anvils and the weapon rack at the camp
     p9q  pictures of the 3D models (for the bag and the bestiary), the HUD explained (? or hover/tap), the bestiary (B)
     p9s  the Warden Camp: materials and the party's shared stores, camp upgrades (the camp board), party news
-  models/foes.glb  every enemy's body, modelled in Blender (source: art/foes.blend, which holds every enemy and
+    p9t  the biome models: unpacks models/biomes.bin.gz and puts its trees, houses, props and landmarks in the world
+    p9u  the five biomes: ground colours, plants, villages, signposts, the ten landmarks and finding them
+    p9v  the far view (hills, trees, roofs and landmarks out to 420-1000 m, by quality setting) and the northern grass
+    p9w  each biome's light, haze, weather and sounds, and the wildlife
+    p9x  the giant: colours, lamps, signpost, the lookout and its telescope, the silhouette, the climbing rule
+  models/biomes.bin.gz  the 160 biome models, made by scripts in Blender: see art/biomes/README.txt
+  models/foes.glb  (no longer in the page: monsters.js replaced it) every enemy's first body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
          metal, glow); colours are per vertex and each vertex carries its part number (_PART); the part names, in
          the node's "parts" extra, are <type>_<bone>__<part>. The humanoids share one body (type "base") whose
@@ -43,7 +53,7 @@ source/
          art_export.py text (export_all) to write art/all.glb, then shrink it with gltf-transform (dedup, weld,
          simplify ratio 0.5 error 0.01, prune, meshopt high) into models/foes.glb. If it fails to load, the
          hand-built bodies stand in.
-    p9l  the four Heralds (bosses), their unique weapons, and the deep north's minotaurs, crow knights and gaunt hounds
+    p9l  the four Heralds (bosses), their unique weapons, and the deep north's cyclopes, ogre knights and gaunt hounds
     p9m  the end of the war: the Grand Plague Tyrant, the Last Stand, victory, and raising the burned villages
   The model sits in the empty <script id="pillModelData"> tag in p1.html as base64 when built.
 
@@ -60,9 +70,18 @@ tests/gen.test.js
   Checks the world generator: the same seed always builds the same world, and every world is
   complete (spire, villages, Waystones, roads reaching everything). Run: node tests/gen.test.js
 
+site/
+  What gets published: build.py writes the game here as index.html, with _headers (browsers check for a newer
+  version each time the page loads). Don't edit it by hand; rebuild and commit it with HallowedWard.html.
+wrangler.jsonc
+  How Cloudflare publishes the playtest site at halo.stone-sparrow.win: with the repo connected in Cloudflare,
+  every push to main serves site/. No zips needed. Set up once, by whoever has the Cloudflare account that holds
+  stone-sparrow.win: Workers & Pages > Create > Import a repository > pick this repo, keep the project name halo
+  (it must match wrangler.jsonc) and the default deploy command (npx wrangler deploy), leave the build command
+  empty, Save and Deploy. The first deploy also sets up the halo.stone-sparrow.win address. Cloudflare connects
+  through the GitHub account that owns the repo, so whoever imports it needs that GitHub login.
 netlify.toml
-  How Netlify publishes the playtest site: with the repo linked to the Netlify project, every push to main copies
-  HallowedWard.html to the site's front page. No zips needed.
+  The old Netlify site (halo.digitalstronghold.com) publishes the same site/ folder, if the repo is still linked.
 VERSION
   The game's version number. build.py shows it in the corner of the title screen and in the pause menu, with a
   short fingerprint of the build (so every build's label is different). Raise it for each update you publish.
@@ -108,7 +127,7 @@ Sharing parties online (optional, free)
      production mode. Then open its Rules tab, paste in firestore.rules from this folder, Publish.
   3. Build > Authentication > Get started > Sign-in method > Anonymous > Enable > Save.
   4. Authentication > Settings > Authorized domains: add the domain the game is served from
-     (for example digitalstronghold.com, and your netlify.app address). localhost is already there.
+     (for example halo.stone-sparrow.win, and the workers.dev address). localhost is already there.
   5. Project settings (the gear) > General > Your apps > the </> (Web) button. Register an app
      (no Hosting needed) and copy the firebaseConfig values it shows.
   6. In source/p2.js put those values in FIREBASE (or null to turn it off), for example:
@@ -175,8 +194,32 @@ The Warden Camp: stores and upgrades
   The stores merge safely however the party plays: each Warden's own tally only counts up, building levels only
   go up, and the stores are everything gathered, less every level built and everything spent.
 
+The five biomes
+  Orchards, pine woods, marsh, desert and snowfields each cover about a fifth of the Northlands. Their places are
+  drawn from the world's seed: snow leans north, desert leans south, and the Warden Camp is always in the orchards.
+  Worlds made before 0.10.0 get them too, with every village, road, name and bit of progress where it was.
+  Each has its own ground, trees and small finds, its own houses (timber frames and barns; log cabins; stilt huts;
+  flat mud-brick houses with market stalls; snowy longhouses), its own light and sounds, and its own weather:
+  falling leaves, pine needles, marsh rain, sandstorms and snowstorms. Weather rolls in every few minutes at the
+  same moment for the whole party.
+  Animals live in each: deer, hares, foxes, herons, frogs, gazelles, lizards, hawks, reindeer, arctic foxes and
+  more. They graze, wander and run or fly off when you come close. They are only scenery: they cannot be hurt, and
+  each player sees their own.
+  Ten landmarks wait to be found, two in each biome. The first visit gives XP (more further north), tells the
+  party, and writes the landmark's name on the Watchtower's map; until then the map shows a grey star.
+  Signposts outside villages (E) say where the roads lead.
+
+The giant
+  Every world has one enormous piece of nature, picked and shaped by its seed: a mountain range, a lone peak, a
+  tableland or an old volcano with a lake in its bowl. It stands in the widest empty land there is, clear of roads
+  and villages, is named on the war map, and shows on the horizon from far beyond the usual view.
+  The sides are too steep to walk up (sliding down is fine), but a path is cut into them: a signpost marks where it
+  leaves the road, cairns lead to the foot and lamps line the climb, about two to four minutes on foot. Horses can
+  go up too. At the top is a lookout. Reaching it gives XP (more further north) and tells the party; its telescope
+  (E) puts the names of landmarks within 1.6 km on your map. The higher you go, the further you see.
+
 Horses
-  Wild herds graze in the open orchards and heaths of the Northlands. They bolt if you sprint at them, gallop
+  Wild herds graze in the orchards and the desert of the Northlands. They bolt if you sprint at them, gallop
   near them or fight close by. Walk up slowly, stand still beside one and hold E until the meter fills (about 3
   seconds); let go early and it runs off. A tamed horse asks for a name and is yours in that world; up to 6.
   E rides and gets off. Riding walks at about one and a half times running speed; hold sprint to gallop (it
@@ -198,8 +241,8 @@ The territory war, part 1 (Stage 3)
     Spy op: take the dispatches from an enemy camp on the front, then strike the officer they name.
       Each one moves the front one step: contested land becomes ours, G.P.T.'s land becomes contested.
     Liberate a village: any village G.P.T. holds (contested or his own land) can be freed; no order to track.
-      Walk into it and his horde comes in three waves (soldiers; wolves or gaunt hounds with a mothman; a
-      captain's squad with a minotaur), tougher the deeper it lies in his land. Beat all three, then raise the
+      Walk into it and his horde comes in three waves (soldiers; wolves or gaunt hounds with a sleepwalker; a
+      captain's squad with a cyclops), tougher the deeper it lies in his land. Beat all three, then raise the
       Wardens' flag by the well (E, and stay beside it for a few seconds): the village's land is ours, and his
       land around it becomes contested. The flag stays up while the land is ours. Leave half-way and the
       survivors wait for you. Land lost to a counterattack can be freed again. The board and the map list the
@@ -237,17 +280,17 @@ Big battles (Stage 3, part 2)
 The Heralds and the deep north (Stage 4)
   Each of G.P.T.'s four strongholds holds a Herald, a boss who grows tougher for every Warden who
   comes to fight and rages at half health:
-    Praise     calls a chorus of Yesmen, and slams the ground once wounded.
-    Ash        burns whatever he touches, with fire that rings out from him.
-    Hunger     lunges across the field, heals from every wound he gives, calls wolves when hurt.
-    Certainty  raises a ward that turns aside all but heavy blows (a heavy blow breaks it), and
+    Praise     a giant peacock: pecks, rakes with his feet, calls a chorus of Yesmen; once wounded, shrieks at all near.
+    Ash        a long dragon in the sky: it dives to bite and burn, and fire rings out where it lands.
+    Hunger     a starved giant bull: charges across the field, heals from every wound he gives, calls wolves when hurt.
+    Certainty  a marble god: raises a ward that turns aside all but heavy blows (a heavy blow breaks it), and
                throws spears from range.
   A fallen Herald stays fallen for the whole party, pushes his stronghold's land 50 toward the
   Wardens, drops a weapon nobody else carries (Chorus blade, Ashbrand, Hungerfang, Spear of
   Certainty), and weakens G.P.T. for the rest of the war:
     Praise: smaller squads, no drummers.   Ash: villages not yet burning get six more hours.
     Hunger: the felling of the woods stops.   Certainty: counterattacks weaker, losses smaller.
-  Past roughly half way to the spire, squads bring minotaurs (huge, slow, ground slams) and crow
+  Past roughly half way to the spire, squads bring cyclopes (huge, slow, ground slams) and ogre
   knights (shields, long spears), and gaunt hounds hunt where wolves did.
 
 The end of the war (Stage 5)

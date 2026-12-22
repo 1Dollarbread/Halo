@@ -8,7 +8,7 @@
    Open with M, from the pause menu, or by climbing the tower at the Warden Camp.
    The land is painted once per world (in slices, so nothing freezes); the ownership wash is repainted when the
    front moves; lines, symbols and labels are drawn fresh at every zoom so they stay sharp. */
-const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={tundra:[226,224,212],mount:[206,194,166],marsh:[190,200,166],orchard:[204,208,156],heath:[222,206,158]},TW_BIOMES=Object.keys(TW_BIOME);
+const TW_N=560,TW_PAPER=[234,222,188],TW_BIOME={orchard:[226,196,112],pine:[142,170,122],marsh:[164,184,150],desert:[232,164,112],snow:[236,242,246]},TW_BIOMES=Object.keys(TW_BIOME);
 const TW_KIND={fire:['#c9302a','Village attack'],hunt:['#5f7f3a','Hunt'],aid:['#3e6f9a','Distress'],spy:['#6b4f8f','Spy op'],lib:['#2d7a8c','Liberate'],defend:['#a8322a','Defend'],battle:['#b08a2e','Battle'],rebuild:['#8a6a3a','Rebuild'],stand:['#a8322a','Last Stand'],tyrant:['#222','The spire']};
 const TW_HELP={fire:'Beat the torch crew before the timer runs out, or the village burns down.',hunt:'Clear out the threat on the road. XP and a weapon.',aid:'Raiders at a village. Drive them off.',spy:'Grab their orders at a camp, then strike the officer they name. Moves the front one step.',lib:'A village G.P.T. holds. Walk in, beat three waves of his horde, then raise the flag by the well to free it and push the front back.',
   defend:'G.P.T. attacks our land. Beat both waves or lose ground.',battle:'Four or more Wardens. Push the front line north.',rebuild:'Raise the burned houses again.',stand:'Hold the Warden Camp against the last army.',tyrant:'The Grand Plague Tyrant. The end of the war.'};
@@ -33,7 +33,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
       if(wet){const shore=(i>0&&Hh[k-1]>=W.WATER)||(i<N-1&&Hh[k+1]>=W.WATER)||(j>0&&Hh[k-N]>=W.WATER)||(j<N-1&&Hh[k+N]>=W.WATER);
         const near=!shore&&((i>2&&Hh[k-3]>=W.WATER)||(i<N-3&&Hh[k+3]>=W.WATER)||(j>2&&Hh[k-3*N]>=W.WATER)||(j<N-3&&Hh[k+3*N]>=W.WATER));
         c=shore?[96,88,70]:near?[196,208,200]:[180,198,196];if(!shore&&j%8===0&&grain(i>>2,j)>.3)c=[204,214,206]}
-      else{const bt=TW_BIOME[TW_BIOMES[B[k]]]||TW_PAPER;c=[0,1,2].map(q=>TW_PAPER[q]*.6+bt[q]*.4);
+      else{const bt=TW_BIOME[TW_BIOMES[B[k]]]||TW_PAPER;c=[0,1,2].map(q=>TW_PAPER[q]*.36+bt[q]*.64);
         // hill shading, lit from the north-west
         const dx=(Hh[Math.min(k+1,N*N-1)]-Hh[Math.max(k-1,0)])/(2*m),dz=(Hh[Math.min(k+N,N*N-1)]-Hh[Math.max(k-N,0)])/(2*m),sh=clamp(1-(dx+dz)*.55,.8,1.1);c=c.map(v=>v*sh);
         // contour lines every 8 metres of height
@@ -50,13 +50,14 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     for(let j=0;j<N;j++)for(let i=0;i<N-1;i++){const a=T[j*N+i],b=T[j*N+i+1];if(a===b)continue;const e=(own[a]==='party')!==(own[b]==='party')?2:1;(e===2?front:bord).push([W.X0+(i+1)*sx,W.Z0+j*sz,W.X0+(i+1)*sx,W.Z0+(j+1)*sz])}
     for(let j=0;j<N-1;j++)for(let i=0;i<N;i++){const a=T[j*N+i],b=T[(j+1)*N+i];if(a===b)continue;const e=(own[a]==='party')!==(own[b]==='party')?2:1;(e===2?front:bord).push([W.X0+i*sx,W.Z0+(j+1)*sz,W.X0+(i+1)*sx,W.Z0+(j+1)*sz])}
     this.lines={bord:joinSegs(bord),front:joinSegs(front)};return cv},
-  // little inked symbols for forests, mountains and marsh, each with a level of detail so zoomed-out maps stay calm
+  // little inked symbols for forests, mountains, mesas and marsh, each with a level of detail so zoomed-out maps stay calm
   makeGlyphs(W){const N=TW_N,L=[],Hh=this.H,B=this.B,sx=(W.X1-W.X0)/N,sz=(W.Z1-W.Z0)/N;
     for(let j=4;j<N-4;j+=5)for(let i=4;i<N-4;i+=5){const jx=i+((NLGen.hash(i,j,W.seed,5)*4)|0)-2,jz=j+((NLGen.hash(j,i,W.seed,6)*4)|0)-2,k=jz*N+jx,b=TW_BIOMES[B[k]],h=Hh[k];if(h<W.WATER+.6)continue;
-      const x=W.X0+(jx+.5)*sx,z=W.Z0+(jz+.5)*sz;if(W.siteAt(x,z,10)||W.roadDist(x,z)<14)continue;const r=NLGen.hash(jx,jz,W.seed,7),lod=(i/5)%3===0&&(j/5)%3===0?0:(i/5)%2===0&&(j/5)%2===0?1:2;
-      if(b==='mount'&&h>24&&r<.4&&(i/5)%2===0)L.push({t:'peak',x,z,lod:lod?lod-1:0,s:.8+r*.6});
-      else if((b==='orchard'||b==='heath')&&r<(b==='orchard'?.55:.28))L.push({t:'tree',x,z,lod,s:.8+r*.4});
-      else if(b==='tundra'&&r<.3)L.push({t:'pine',x,z,lod,s:.8+r*.4});
+      const x=W.X0+(jx+.5)*sx,z=W.Z0+(jz+.5)*sz;if(W.siteAt(x,z,10)||W.roadDist(x,z)<14)continue;const r=NLGen.hash(jx,jz,W.seed,7),lod=((i-4)/5)%3===0&&((j-4)/5)%3===0?0:((i-4)/5)%2===0&&((j-4)/5)%2===0?1:2;
+      if((b==='pine'||b==='snow'||(Giant.on(W,x,z)&&W.giant.kind!=='table'))&&h>26&&r<.45&&((i-4)/5)%2===0)L.push({t:'peak',x,z,lod:lod?lod-1:0,s:.8+r*.6});
+      else if(b==='desert'){if(h>19&&r<.35)L.push({t:'mesa',x,z,lod,s:.8+r*.5});else if(r>.72)L.push({t:'cactus',x,z,lod,s:.8+r*.3})}
+      else if(b==='orchard'&&r<.42)L.push({t:'tree',x,z,lod,s:.8+r*.4});
+      else if((b==='snow'&&r<.24)||(b==='pine'&&r<.66))L.push({t:'pine',x,z,lod,s:.8+r*.4});
       else if(b==='marsh'&&r<.35)L.push({t:'tuft',x,z,lod,s:1})}
     return L},
   fit(){const cv=$('towerMap'),d=Math.min(2,devicePixelRatio||1),w=Math.max(10,Math.round(cv.clientWidth*d)),h=Math.max(10,Math.round(cv.clientHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}this.dpr=d},
@@ -76,23 +77,28 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     const gs=d*Math.min(2.4,.9+z*.18),maxLod=z<2?0:z<4?1:2;g.lineWidth=Math.max(1,d*.9);
     for(const q of this.glyphs){if(q.lod>maxLod||!vis(q.x,q.z,20))continue;const[sx,sy]=this.toS(q.x,q.z),s=gs*q.s;
       if(q.t==='peak'){g.fillStyle='#e8dcbc';g.beginPath();g.moveTo(sx-7*s,sy+4*s);g.lineTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.closePath();g.fill();g.fillStyle='rgba(80,62,40,.45)';g.beginPath();g.moveTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.lineTo(sx+1*s,sy+4*s);g.closePath();g.fill();g.strokeStyle=ink;g.beginPath();g.moveTo(sx-7*s,sy+4*s);g.lineTo(sx,sy-7*s);g.lineTo(sx+7*s,sy+4*s);g.stroke()}
-      else if(q.t==='tree'){g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy+3.5*s);g.lineTo(sx,sy+1*s);g.stroke();g.fillStyle='#7e8a4e';g.beginPath();g.arc(sx,sy-1*s,2.8*s,0,TAU);g.fill();g.stroke()}
-      else if(q.t==='pine'){g.fillStyle='#6d7a55';g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy-5*s);g.lineTo(sx+3*s,sy+2.5*s);g.lineTo(sx-3*s,sy+2.5*s);g.closePath();g.fill();g.stroke()}
+      else if(q.t==='tree'){g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy+3.5*s);g.lineTo(sx,sy+1*s);g.stroke();g.fillStyle='#c08a3a';g.beginPath();g.arc(sx,sy-1*s,2.8*s,0,TAU);g.fill();g.stroke()}
+      else if(q.t==='mesa'){g.fillStyle='#d79a68';g.strokeStyle=ink;g.beginPath();g.moveTo(sx-6*s,sy+3*s);g.lineTo(sx-4*s,sy-3*s);g.lineTo(sx+4*s,sy-3*s);g.lineTo(sx+6*s,sy+3*s);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(sx-5*s,sy);g.lineTo(sx+5*s,sy);g.stroke()}
+      else if(q.t==='cactus'){g.strokeStyle='#5c7a45';g.lineWidth=Math.max(1.4,d*1.5);g.beginPath();g.moveTo(sx,sy+3*s);g.lineTo(sx,sy-4*s);g.moveTo(sx-2.4*s,sy-2*s);g.lineTo(sx-2.4*s,sy);g.lineTo(sx,sy);g.moveTo(sx+2.4*s,sy-3*s);g.lineTo(sx+2.4*s,sy-1*s);g.lineTo(sx,sy-1*s);g.stroke();g.lineWidth=Math.max(1,d*.9)}
+      else if(q.t==='pine'){g.fillStyle='#5f7d5a';g.strokeStyle=ink;g.beginPath();g.moveTo(sx,sy-5*s);g.lineTo(sx+3*s,sy+2.5*s);g.lineTo(sx-3*s,sy+2.5*s);g.closePath();g.fill();g.stroke()}
       else{g.strokeStyle='#4f6a4a';g.beginPath();for(const a of[-1,0,1]){g.moveTo(sx+a*1.6*s,sy+2*s);g.lineTo(sx+a*2.6*s,sy-2.5*s)}g.stroke()}}
     // territory borders (dotted) and the front line (bold red)
     const seg=(L)=>{g.beginPath();for(const s of L){const[a,b]=this.toS(s[0],s[1]),[c,e]=this.toS(s[2],s[3]);g.moveTo(a,b);g.lineTo(c,e)}g.stroke()};
     g.strokeStyle='rgba(70,52,32,.55)';g.lineWidth=d*Math.min(1.6,.7+z*.1);g.setLineDash([2*d,3*d]);seg(this.lines.bord);g.setLineDash([]);
     g.strokeStyle='rgba(170,36,28,.9)';g.lineWidth=d*Math.min(4,2+z*.2);seg(this.lines.front);
     // roads
-    g.strokeStyle='rgba(110,76,44,.85)';g.lineWidth=d*Math.min(3,1.2+z*.2);g.setLineDash([5*d,3*d]);g.beginPath();for(const r of W.roads)r.pts.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)});g.stroke();g.setLineDash([]);
+    g.strokeStyle='rgba(110,76,44,.85)';g.lineWidth=d*Math.min(3,1.2+z*.2);g.setLineDash([5*d,3*d]);g.beginPath();for(const r of W.roads)r.pts.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)});g.stroke();
+    // the way up the giant
+    if(W.giant){g.strokeStyle='rgba(150,60,30,.95)';g.lineWidth=d*Math.min(3,1.3+z*.2);g.setLineDash([2.5*d,2.5*d]);g.beginPath();W.giant.path.forEach((p,i)=>{const[sx,sy]=this.toS(p[0],p[1]);i?g.lineTo(sx,sy):g.moveTo(sx,sy)});g.stroke()}g.setLineDash([]);
     // labels never overlap: each claims a box, later ones that would collide are skipped
     const boxes=[],claim=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return false;boxes.push([x,y,w,h]);return true};
     const label=(txt,sx,sy,size,style,col,force)=>{g.font=`${style} ${size*d}px Georgia,serif`;const w=g.measureText(txt).width+6*d,h=size*d*1.25;if(!force&&!claim(sx-w/2,sy-h,w,h))return;if(force)claim(sx-w/2,sy-h,w,h);
       g.textAlign='center';g.lineJoin='round';g.lineWidth=3.2*d;g.strokeStyle='rgba(240,230,200,.92)';g.strokeText(txt,sx,sy-h*.22);g.fillStyle=col;g.fillText(txt,sx,sy-h*.22)};
     // sites, most important first so their names win the space
-    const order={spire:0,home:1,stronghold:2,village:3,waystone:4,gate:5},sites=W.sites.filter(s=>order[s.k]!=null||z>=3).sort((a,b)=>(order[a.k]??9)-(order[b.k]??9));
+    const order={spire:0,home:1,stronghold:2,village:3,waystone:4,landmark:4.5,gate:5},sites=W.sites.filter(s=>order[s.k]!=null||z>=3).sort((a,b)=>(order[a.k]??9)-(order[b.k]??9));
+    if(W.giant){const[gx,gy]=this.toS(W.giant.top.x,W.giant.top.z),u=5*d;g.fillStyle=save.nl.top?'#d9a441':'#f6eed8';g.strokeStyle=ink;g.lineWidth=1.3*d;g.beginPath();g.moveTo(gx,gy);g.lineTo(gx,gy-u*2.3);g.lineTo(gx+u*1.7,gy-u*1.7);g.lineTo(gx,gy-u*1.1);g.closePath();g.fill();g.stroke();label(W.giant.name,gx,gy-u*2.6,13.5,'italic bold','#4a2f1a',true)}
     for(const s of sites){if(!vis(s.x,s.z,30))continue;const[sx,sy]=this.toS(s.x,s.z);this.ring(g,s,d);this.icon(g,s,sx,sy,d);
-      const big=s.k==='spire'||s.k==='home'||s.k==='stronghold';if(big||(s.k==='village'&&z>=1.8)||(s.k==='waystone'&&z>=2.5)||z>=4)label(s.name,sx,sy-(big?13:9)*d,big?13:11.5,s.k==='spire'?'bold':'',s.k==='stronghold'?'#7a1e18':'#3b2c1c',big)}
+      const big=s.k==='spire'||s.k==='home'||s.k==='stronghold';if(big||(s.k==='village'&&z>=1.8)||((s.k==='waystone'||s.k==='landmark')&&z>=2.5)||z>=4)label(s.k==='landmark'&&!Giant.knows(s)?'?':s.name,sx,sy-(big?13:9)*d,big?13:11.5,s.k==='spire'?'bold':'',s.k==='stronghold'?'#7a1e18':'#3b2c1c',big)}
     Camp.mapDraw(g,this,d,vis);
     // territory names, faint and spaced, once there is room for them
     const siteNames=this.siteNames||(this.siteNames=new Set(W.sites.map(s=>s.name)));
@@ -119,6 +125,7 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
     else if(s.k==='spire'){const u=7*d,won=Endgame.won();g.fillStyle=won?'#6b625a':'#1b1820';g.beginPath();g.moveTo(x-u*.8,y+u);g.lineTo(x-u*.2,won?y-u*.4:y-u*2.6);g.lineTo(x+u*.2,won?y-u*.1:y-u*2.6);g.lineTo(x+u*.8,y+u);g.closePath();g.fill();g.stroke();
       if(!won){g.fillStyle='rgba(255,230,160,.9)';g.beginPath();g.arc(x,y-u*1.2,1.6*d,0,TAU);g.fill()}}
     else if(s.k==='home'){const u=6*d;g.fillStyle='#f0cf72';g.beginPath();g.moveTo(x-u,y+u*.7);g.lineTo(x,y-u*.8);g.lineTo(x+u,y+u*.7);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(x,y-u*.8);g.lineTo(x,y-u*2);g.stroke();g.fillStyle='#c9302a';g.beginPath();g.moveTo(x,y-u*2);g.lineTo(x+u*.9,y-u*1.65);g.lineTo(x,y-u*1.3);g.fill()}
+    else if(s.k==='landmark'){const u=5.4*d;g.fillStyle=Marks.seen().includes(s.mark)?'#d9a441':'#b9b09a';g.beginPath();for(let i=0;i<10;i++){const q=i/10*TAU,r=i%2?u*.48:u*1.15;g.lineTo(x+Math.sin(q)*r,y-Math.cos(q)*r)}g.closePath();g.fill();g.stroke()}
     else if(s.k==='waystone'){const u=5*d,lit=Ways.isLit(s);if(lit){g.fillStyle='rgba(95,212,196,.35)';g.beginPath();g.arc(x,y-u*.2,u*1.9,0,TAU);g.fill()}g.fillStyle=lit?'#3fb5a5':'#a39d90';g.beginPath();g.moveTo(x-u*.6,y+u);g.lineTo(x-u*.4,y-u*1.3);g.lineTo(x+u*.4,y-u*1.5);g.lineTo(x+u*.6,y+u);g.closePath();g.fill();g.stroke()}
     else if(s.k==='gate'){const u=4.5*d;g.fillStyle='#d8c79e';g.beginPath();g.rect(x-u,y-u,u*2,u*1.8);g.fill();g.stroke()}
     else{g.fillStyle='rgba(59,44,28,.75)';g.beginPath();g.arc(x,y,2.4*d,0,TAU);g.fill()}},
@@ -132,17 +139,20 @@ const Tower={on:false,base:null,wash:null,seed:0,sig:'',building:false,zoom:1,cx
   // where each order's pin stands on screen; orders at the same place fan out side by side so each can be tapped
   pins(){const d=this.dpr||1,out=[],seen=[];for(const m of Missions.list()){if(m.k==='lib'&&!Missions.libShow(m))continue;const sp=m.k==='spy'&&Missions.phase(m.id)>0,wx=sp?m.sx:m.x,wz=sp?m.sz:m.z;
       const n=seen.filter(q=>Math.hypot(q[0]-wx,q[1]-wz)<25).length;seen.push([wx,wz]);const[x,y]=this.toS(wx,wz);out.push({m,x:x+(n?(n%2?1:-1)*Math.ceil(n/2)*17*d:0),y})}return out},
-  under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
+  under(sx,sy){const W=NL.W,d=this.dpr||1;let best=null,bd=16*d;for(const s of W.sites){if(s.k!=='village'&&s.k!=='stronghold'&&s.k!=='spire'&&s.k!=='home'&&s.k!=='waystone'&&s.k!=='landmark'&&this.zoom<3)continue;const[x,y]=this.toS(s.x,s.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best={s}}}
     for(const p of this.pins()){const dd=Math.hypot(p.x-sx,p.y-10*d-sy);if(dd<bd){bd=dd;best={m:p.m}}}
-    if(best)return best;const[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1)return null;return{t:W.terrAt(x,z)}},
+    if(best)return best;const[x,z]=this.toW(sx,sy);if(x<W.X0||x>W.X1||z<W.Z0||z>W.Z1)return null;return{t:W.terrAt(x,z),b:W.biome(x,z),g:Giant.on(W,x,z)}},
   // the place picked for travel: a ring around it
   ring(g,s,d){if(this.sel!==s)return;const[x,y]=this.toS(s.x,s.z);g.save();g.strokeStyle='#1f7f73';g.lineWidth=2.4*d;g.setLineDash([5*d,3*d]);g.beginPath();g.arc(x,y-2*d,13*d,0,TAU);g.stroke();g.restore()},
   describe(u){const W=NL.W,own=t=>t.owner==='party'?"the Wardens' land":t.owner==='contested'?'contested land':"G.P.T.'s land";
     if(u.m){const m=u.m;return`<b>${esc(m.title)}</b><br>${TW_HELP[m.k]||''}`}
     if(u.s){const s=u.s,t=W.terrAt(s.x,s.z);let line='';if(s.k==='village'){const st=Burn.state(s);line={burning:`Under attack! ${Burn.timeLeft(s)} left to beat the torch crew`,ash:Endgame.won()?'Burned down. It can be raised again.':'Burned down',saved:'Saved for good',rebuilt:'Raised again',untouched:'G.P.T. will attack it one day',safe:'Safe on our land'}[st]||'A village';if(t.owner==='contested'&&st!=='burning'&&!Endgame.won())line+='. Walk in and beat the horde to liberate it'}
       else if(s.k==='stronghold')line=Heralds.dead(Heralds.key(s))?'Its Herald has fallen':'A Herald holds it';else if(s.k==='spire')line=Endgame.won()?'Fallen':'The Grand Plague Tyrant';else if(s.k==='home')line='The Warden Camp: you start here. You can travel here';else if(s.k==='waystone')line=Ways.isLit(s)?'Lit. You can travel here':'Not lit yet: walk up to it and press E';
+      if(s.k==='landmark'){const f=Giant.knows(s),v=Marks.seen().includes(s.mark);return`<b>${f?esc(s.name):'Something stands here'}</b><br>${v?'A landmark you have found':f?'Seen from the telescope. Nobody has been there yet':'A landmark nobody in your boots has seen yet'} \u00b7 ${BIO_NAME[W.biome(s.x,s.z)]}`}
+      if(!line&&s.k!=='village')line=BIO_NAME[W.biome(s.x,s.z)];else line+=` \u00b7 ${BIO_NAME[W.biome(s.x,s.z)]}`;
       return`<b>${esc(s.name)}</b><br>${line?line+' \u00b7 ':''}${own(t)}`}
-    return`<b>${esc(u.t.name)}</b><br>${own(u.t).replace(/^./,c=>c.toUpperCase())}`},
+    if(u.g)return`<b>${esc(W.giant.name)}</b><br>A ${GIANT_WHAT[W.giant.kind]}. ${save.nl.top?'You have stood at the top':'The dotted path goes to the top'} \u00b7 ${BIO_NAME[u.b]}`;
+    return`<b>${esc(u.t.name)}</b><br>${BIO_NAME[u.b]} \u00b7 ${own(u.t)}`},
   showTip(sx,sy,u){const el=$('twTip');if(!u){this.hideTip();return}const k=$('towerMap').width/($('towerMap').getBoundingClientRect().width||1);el.innerHTML=this.describe(u);el.style.left=(sx/k+14)+'px';el.style.top=(sy/k+10)+'px';el.classList.remove('hidden')},
   hideTip(){const el=$('twTip');if(el)el.classList.add('hidden')},
   // a tap on the map: show what is there, and track it if it is an order

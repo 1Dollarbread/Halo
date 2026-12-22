@@ -279,20 +279,22 @@ function poseHum(r,s,dt,time){posePlayer(r,s,dt,time);const A=r.amp||0,ph=r.phas
     if(atk){const k=a==='hv'?clamp(T/.5,0,1):1;lT=lerp(lT,-.38,k);lK=lerp(lK,.4,k);rT=lerp(rT,.32,k);rK=lerp(rK,.18,k);y-=.06*k+(a==='hv'?Math.max(0,r._sq)*.4:0)}
     else if(a==='hurt'){const k=Math.sin(Math.PI*clamp(T/.38,0,1));lK+=.35*k;rK+=.35*k;lT-=.15*k;rT-=.15*k;y-=.06*k}
     if(r.crouch){lT-=r.crouch*.55;rT-=r.crouch*.55;lK+=r.crouch;rK+=r.crouch;y-=r.crouch*.16}
+    // the monsters keep their feet on the ground: the hips sink as far as the bent legs let them
+    if(r.skel){const q=(h,k)=>r.legs[h][0].userData.l*Math.cos(k?lT:rT)+r.legs[h][1].userData.l*Math.cos(k?lT+lK:rT+rK);y=Math.max(q('L',1),q('R',0))-r.by+Math.abs(Math.sin(ph))*.02*A}
     r.body.position.set(0,y+r._lift*.55,r._dz);
     r.spine.rotation.x+=r._rx*.75+(r.hunch||0);r.spine.rotation.y+=r._ry;r.spine.rotation.z+=r._rz*.55;if(r.hunch)r.neck.rotation.x-=r.hunch*.8}
   const[tl,kl]=r.legs.L,[tr,kr]=r.legs.R;tl.rotation.set(lT,0,.03);kl.rotation.set(lK,0,0);tr.rotation.set(rT,0,-.03);kr.rotation.set(rK,0,0);
   if(r.cape)r.cape.rotation.x=.08+A*.4+Math.sin(time*2.2+r.seed)*.05+(atk?.15:0);
   if(r.ownCrown&&HUM_CROWN_SPIN[r.type])r.ownCrown.rotation.z+=dt*.25}
 const HUM_CROWN_SPIN={herald_praise:1};
-// small signs of life, run every frame on every screen (proxies included): the mothman's wings beat and shed
-// sleep-dust (thicker while he swings), the crow knight bursts into black feathers when he falls, the minotaur's
-// heavy blow throws up dust where it lands
+// small signs of life, run every frame on every screen (proxies included): sleep-dust drifts round the sleepwalker
+// (thicker while he swings), the brute's heavy blow throws up dust where it lands (and, in the older bodies only,
+// the crow knight bursts into black feathers when he falls)
 const FEATHER={};
 const FOE_FX={
-  sleeper(f,dt,time){const g=f.rig;if(g.hum&&g.cape)g.cape.scale.x=f.dead?1:1-.3*Math.abs(Math.sin(time*6+f.id));
+  sleeper(f,dt,time){const g=f.rig;if(g.hum&&g.cape&&!g.skel)g.cape.scale.x=f.dead?1:1-.3*Math.abs(Math.sin(time*6+f.id));
     if(!f.dead&&Math.random()<dt*(f.atk?16:2.5))emit(f.x+(Math.random()-.5)*.9,f.y+1.1+Math.random()*.7,f.z+(Math.random()-.5)*.9,{n:1,c:[1.25,1.2,1],sp:.3,up:.25,grav:-.05,life:1.6,size:.06,spread:.3})},
-  pale_knight(f,dt){if(!f.dead)return;
+  pale_knight(f,dt){if(!f.dead||f.rig.skel)return;
     if(!f._fx){f._fx=[];const geo=FEATHER.geo||(FEATHER.geo=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,.09,0, .025,0,0, 0,-.09,0, -.025,0,0],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();return g})()),
         mat=FEATHER.mat||(FEATHER.mat=new THREE.MeshBasicMaterial({color:0x0c0c10,side:THREE.DoubleSide})),k=f.D.scale||1;
       for(let i=0;i<22;i++){const m=new THREE.Mesh(geo,mat),a=Math.random()*TAU,sp=1.5+Math.random()*2.5;m.position.set(f.x,f.y+1.6*k,f.z);m.scale.setScalar(k*(1+Math.random()*.6));scene.add(m);

@@ -116,7 +116,7 @@ const Camp={chkT:0,builtSig:null,
   // ----- the Watchtower's map: wild herds (lookout 1) and enemies near any Warden (lookout 2) -----
   herds(W){if(this._hd===W.seed)return this._herds;this._hd=W.seed;const L=[],CH=NL.CH;
     for(let j=Math.floor(W.Z0/CH);j<=Math.floor(W.Z1/CH);j++)for(let i=Math.floor(W.X0/CH);i<=Math.floor(W.X1/CH);i++){const R=W.chunkRng(i,j,93),cx=i*CH+CH/2,cz=j*CH+CH/2,bio=W.biome(cx,cz);
-      if(!(bio==='orchard'||bio==='heath')||R()>.13||Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<60||W.siteAt(cx,cz,10))continue;L.push({x:cx,z:cz})}return this._herds=L},
+      if(!(bio==='orchard'||bio==='desert')||R()>.13||Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<60||W.siteAt(cx,cz,10))continue;L.push({x:cx,z:cz})}return this._herds=L},
   mapDraw(g,T,d,vis){const W=NL.W||NL.world(),lv=this.level('tower');const a=$('lgHerd'),b=$('lgFoe');if(a)a.classList.toggle('hidden',!lv);if(b)b.classList.toggle('hidden',lv<2);if(!W||!lv)return;
     const me=NLH.on?P:this.home()||{x:0,z:0};
     for(const h of this.herds(W)){if(Math.hypot(h.x-me.x,h.z-me.z)>700||!vis(h.x,h.z,20))continue;const[x,y]=T.toS(h.x,h.z);g.fillStyle='#8a5a32';g.strokeStyle='#3b2c1c';g.lineWidth=1.1*d;

@@ -1,16 +1,16 @@
 
 /* ===================== the Heralds and the deep north =====================
    G.P.T.'s four Heralds are his generals, one in each stronghold. Each is a boss with its own way of fighting:
-     Praise     calls a chorus of Yesmen to his side and, wounded, slams the ground around him.
-     Ash        sets everything near him burning, with fire that rings out from him.
-     Hunger     lunges across the field, heals from every wound he gives, and calls wolves when hurt.
-     Certainty  raises a ward that turns aside all but heavy blows (a heavy blow shatters it) and throws spears.
+     Praise     a giant peacock: pecks, rakes with his feet, calls a chorus of Yesmen and, wounded, shrieks at everyone near.
+     Ash        a sky dragon: dives to bite and burn, and rings the ground with fire where it slams down.
+     Hunger     a starved giant bull: charges across the field, heals from every wound he gives, and calls wolves when hurt.
+     Certainty  a marble god: raises a ward that turns aside all but heavy blows (a heavy blow shatters it) and throws spears.
    Bosses grow tougher for every Warden who comes to fight them, and rage at half health.
    A fallen Herald stays fallen for the whole party and weakens G.P.T. for the rest of the war:
      Praise: smaller squads with no drummers.  Ash: every village not yet burning burns 6 hours later.
      Hunger: the felling of the woods stops.   Certainty: counterattacks come weaker and cost less ground.
    Each also pushes its stronghold's land 50 toward the Wardens and leaves a weapon no one else carries.
-   Deep in the north (past roughly half way to the spire) the Yesmen bring minotaurs and crow knights, and gaunt hounds
+   Deep in the north (past roughly half way to the spire) the Yesmen bring cyclopes and ogre knights, and gaunt hounds
    run where wolves did. */
 Object.assign(WPN,{
   chorus:{n:'Chorus blade',dmg:1.45,reach:.3,arc:1.2,st:1.1,dur:160,unique:true},
@@ -36,30 +36,30 @@ function bossAdds(f,type,n,cap){const alive=FOES.filter(q=>q.summoner===f&&!q.de
   for(let i=0;i<Math.min(n,cap-alive);i++){const a=Math.random()*TAU,r=4+Math.random()*3,q=new Foe(type,f.x+Math.sin(a)*r,f.z+Math.cos(a)*r,sq,f.lvl*.8);q.summoner=f;q.state='fight';sq.m.push(q);ringFx(q.x,q.z,2,[2.4,2,1.4])}}
 const BOSS_BASE={sp:3.3,rad:.8,scale:1.75,drop:1,poise:170,aggro:28,boss:true};
 Object.assign(FOE_DEF,{
-  herald_praise:Object.assign({},BOSS_BASE,{n:'The Herald of Praise',hp:1100,herald:'praise',look:{top:'#f6f1e2',bot:'#c9a45c',head:'hood'},wpn:'chorus',xp:600,
-    atk:[{a:'l1',r:3.6,dmg:22,arc:1.6},{a:'l2',r:3.6,dmg:22,arc:1.6},{a:'hv',r:4,dmg:36,arc:1.2}],
-    rage:[{a:'hv',r:5.5,dmg:28,aoe:true}],
+  herald_praise:Object.assign({},BOSS_BASE,{n:'The Herald of Praise',hp:1100,herald:'praise',look:{top:'#f6f1e2',bot:'#c9a45c',head:'hood'},wpn:'chorus',claws:true,scale:2.5,rad:1.45,xp:600,
+    atk:[{a:'l1',r:5.4,dmg:22,arc:1.2},{a:'l2',r:5.2,dmg:22,arc:1.6},{a:'hv',r:6,dmg:36,arc:1.8}],
+    rage:[{a:'hv',r:6.6,dmg:28,aoe:true}],
     special(f,dt){f.sT=(f.sT||6)-dt;if(f.sT<=0){f.sT=f.rage?10:14;bossAdds(f,Math.random()<.5?'yes_blade':'yes_spear',3,5);callout('"Praise him!" The chorus answers.');for(const q of FOES)if(q.summoner===f)q.buff=4}}}),
-  herald_ash:Object.assign({},BOSS_BASE,{n:'The Herald of Ash',hp:1000,herald:'ash',look:{top:'#3a302a',bot:'#7a2a1a',head:'hood'},wpn:'ashbrand',xp:600,
-    atk:[{a:'l1',r:3.4,dmg:18,arc:1.5,burn:4},{a:'l2',r:3.4,dmg:18,arc:1.5,burn:4},{a:'hv',r:5.5,dmg:22,aoe:true,burn:5}],
+  herald_ash:Object.assign({},BOSS_BASE,{n:'The Herald of Ash',hp:1000,herald:'ash',look:{top:'#3a302a',bot:'#7a2a1a',head:'hood'},wpn:'ashbrand',claws:true,rad:1.4,scale:2.4,xp:600,
+    atk:[{a:'l1',r:5.4,dmg:18,arc:1.5,burn:4},{a:'l2',r:5.4,dmg:18,arc:1.5,burn:4},{a:'hv',r:6.5,dmg:22,aoe:true,burn:5}],
     rage:[{a:'hv',r:7,dmg:24,aoe:true,burn:6}],
     special(f,dt){if(Math.random()<dt*8)emit(f.x+(Math.random()-.5)*1.4,f.y+1+Math.random()*2.2,f.z+(Math.random()-.5)*1.4,{n:1,c:[3.2,1.3,.4],sp:.4,up:1.8,grav:1,life:.9,size:.22,spread:.4})}}),
-  herald_hunger:Object.assign({},BOSS_BASE,{n:'The Herald of Hunger',hp:1200,herald:'hunger',look:{top:'#5a4a3a',bot:'#3a2a22',head:'hood'},wpn:'hungerfang',xp:600,sp:3.9,
-    atk:[{a:'l1',r:3.2,dmg:20,arc:1.5,bleed:3,drain:.03},{a:'l2',r:3.2,dmg:20,arc:1.5,bleed:3,drain:.03},{a:'hv',r:9,dmg:30,arc:.8,wind:.8,dur:1.3,charge:true,drain:.05}],
+  herald_hunger:Object.assign({},BOSS_BASE,{n:'The Herald of Hunger',hp:1200,herald:'hunger',look:{top:'#5a4a3a',bot:'#3a2a22',head:'hood'},wpn:'hungerfang',claws:true,scale:2.5,rad:1.95,xp:600,sp:3.9,
+    atk:[{a:'l1',r:5.9,dmg:20,arc:1.5,bleed:3,drain:.03},{a:'l2',r:5.9,dmg:20,arc:1.5,bleed:3,drain:.03},{a:'hv',r:9.5,dmg:30,arc:.8,wind:.8,dur:1.3,charge:true,drain:.05}],
     rage:[{a:'hv',r:10,dmg:34,arc:.9,wind:.65,dur:1.2,charge:true,drain:.06}],
     special(f,dt){if(f.hp<f.max*.7){f.sT=(f.sT||4)-dt;if(f.sT<=0){f.sT=18;bossAdds(f,NL.W&&NL.W.north(f.z)>.6?'gaunt':'wolf',2,4);callout('He calls, and the hungry come.')}}}}),
-  herald_certainty:Object.assign({},BOSS_BASE,{n:'The Herald of Certainty',hp:1000,herald:'certainty',look:{top:'#dcd6c6',bot:'#3c3a46',head:'hood'},wpn:'certainty',xp:600,
-    ranged:{min:8,max:18,cd:3.4,dmg:20,speed:30},atk:[{a:'l3',r:4.2,dmg:26,arc:.8},{a:'l1',r:3,dmg:20,arc:1.4}],rage:[{a:'hv',r:5,dmg:30,aoe:true}],
+  herald_certainty:Object.assign({},BOSS_BASE,{n:'The Herald of Certainty',hp:1000,herald:'certainty',look:{top:'#dcd6c6',bot:'#3c3a46',head:'hood'},wpn:'certainty',scale:2.7,rad:1.2,xp:600,
+    ranged:{min:8,max:18,cd:3.4,dmg:20,speed:30},atk:[{a:'l3',r:6,dmg:26,arc:.8},{a:'l1',r:4.6,dmg:20,arc:1.4}],rage:[{a:'hv',r:6.4,dmg:30,aoe:true}],
     // the ward: up for 7 seconds, down for 6; only a heavy blow gets through it (and breaks it)
     special(f,dt){f.wT=(f.wT==null?3:f.wT)-dt;if(f.wT<=0){f.ward=!f.ward;f.wT=f.ward?7:(f.rage?4:6);if(f.ward){ringFx(f.x,f.z,3,[2.2,2.2,2.6]);if(Math.hypot(P.x-f.x,P.z-f.z)<30)callout('His ward rises. Only a heavy blow will break it.')}}}}),
-  yes_brute:{n:'Minotaur',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
+  yes_brute:{n:'Cyclops',hp:260,sp:2.9,rad:.7,scale:1.5,look:{top:'#d9d2c2',bot:'#4a4448',head:'hood'},wpn:'mace',drop:.5,poise:120,aggro:16,
     atk:[{a:'hv',r:3.5,dmg:30,arc:1.3},{a:'hv',r:4.2,dmg:24,aoe:true}],xp:55},
-  pale_knight:{n:'Crow knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
+  pale_knight:{n:'Ogre knight',hp:190,sp:3.4,rad:.5,scale:1.2,look:{top:'#efeae0',bot:'#8d9094',head:'hood'},wpn:'spear',drop:.5,poise:70,aggro:18,shield:.85,
     atk:[{a:'l3',r:3.8,dmg:22,arc:.8,bleed:3},{a:'l1',r:2.6,dmg:16,arc:1.3}],xp:45},
   gaunt:{n:'Gaunt hound',hp:120,sp:7,rad:.75,scale:1.45,beast:'gaunt',drop:0,poise:40,aggro:22,
     atk:[{a:'bite',r:2.7,dmg:18,arc:1.3,bleed:3,wind:.4,dur:.85}],xp:30}});
 // a Herald's crown: a pale halo that glows while the ward (or the rage) is up
-function heraldCrown(f){if(f.rig.ownCrown){f.crown=f.rig.ownCrown;return}const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
+function heraldCrown(f){if(f.rig.skel){return}if(f.rig.ownCrown){f.crown=f.rig.ownCrown;return}const m=propMesh([part(new THREE.TorusGeometry(.32,.04,6,18),'#f3e6c8',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4].map(i=>part(cone(.05,.2,4),'#c9a45c',{p:[Math.sin(i/5*TAU)*.32,.1,Math.cos(i/5*TAU)*.32]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
 
 const Heralds={spawned:new Map(),known:null,t:0,
   key(s){const m=/Praise|Ash|Hunger|Certainty/.exec(s.name);return m?m[0].toLowerCase():null},

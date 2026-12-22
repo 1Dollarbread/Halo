@@ -620,7 +620,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-mapcol"><div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
       <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
       <div class="tw-tip hidden" id="twTip"></div></div>
-      <div class="tw-legend"><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span><span class="hidden" id="lgHerd"><i class="lg-herd"></i>Wild herd</span><span class="hidden" id="lgFoe"><i class="lg-foe"></i>Enemy</span></div></div>
+      <div class="tw-legend"><span><i style="background:#e4c886"></i>Orchards</span><span><i style="background:#a9c096"></i>Pine woods</span><span><i style="background:#bccbaa"></i>Marsh</span><span><i style="background:#e9b88a"></i>Desert</span><span><i style="background:#eceae0"></i>Snow</span><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span><span class="hidden" id="lgHerd"><i class="lg-herd"></i>Wild herd</span><span class="hidden" id="lgFoe"><i class="lg-foe"></i>Enemy</span></div></div>
     <div class="tw-side" id="towerSide"></div>
   </div>
 </div></div></div>
@@ -812,6 +812,10 @@ claude-share,claude-people{display:inline-flex}
   <button class="btn ghost skip" id="introSkip">Skip prologue</button>
 </div>
 
+<!-- The monsters: models/monsters.glb.gz, filled in by build.py. -->
+<script type="application/octet-stream" id="monsterModels"></script>
+<!-- the biome models: trees, houses, animals, landmarks (art/biomes) -->
+<script type="application/octet-stream" id="biomeModels"></script>
 <!-- The pill body model: a base64 .glb of the Warden pill (the creator's own Pillfront model). Empty means the built-in capsule.
      data-yaw turns it (radians) if its front does not face +Z. -->
 <script type="application/octet-stream" id="pillModelData" data-yaw="0"></script>

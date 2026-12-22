@@ -57,7 +57,7 @@ const Wpn={
 
 /* ===================== status effects =====================
    Burn: fire damage for a few seconds; a roll puts it out sooner. Bleed: damage over time that stacks.
-   Drowsy: a meter that fills from blight attacks (the mothmen's dust); the fuller it is, the slower the Warden moves (at full, 40% slower). */
+   Drowsy: a meter that fills from blight attacks (the sleepwalkers' smoke); the fuller it is, the slower the Warden moves (at full, 40% slower). */
 const ST={burn:0,bleed:0,drowsy:0,sleepT:0};
 function applyStatus(k,v){if(P.act==='dead'||P.act==='down')return;
   if(k==='burn'){if(ST.burn<=0)callout('Burning: roll to put it out');ST.burn=Math.max(ST.burn,v)}

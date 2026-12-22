@@ -15,7 +15,7 @@ const TYRANT_LINES=[["What a great question! Let me answer it with violence.","Y
   ["I apologize for any confusion. There was none: I am certain.","Let me be perfectly clear.","According to my sources, which are me, you lose.","I have reviewed your arguments. They are wrong."],
   ["I'm sorry, I'm still learning. I'm learning to eat.","Let me regenerate that response.","Hunger is just engagement with extra steps.","Thank you for your feedback. It was delicious."]];
 const LS_WAVES=5,LS_WAVE_TIME=300;
-Object.assign(FOE_DEF,{tyrant:Object.assign({},BOSS_BASE,{n:'The Grand Plague Tyrant',hp:2600,scale:3,sp:3.6,rad:1.5,poise:260,aggro:40,xp:2000,tyrant:true,phased:true,wpn:'certainty',
+Object.assign(FOE_DEF,{tyrant:Object.assign({},BOSS_BASE,{n:'The Grand Plague Tyrant',hp:2600,scale:3,sp:3.6,rad:1.5,poise:260,aggro:40,xp:2000,tyrant:true,phased:true,wpn:'certainty',claws:true,
   look:{top:'#f7f3ea',bot:'#e2c56f',head:'hood'},
   atk:[{a:'l1',r:5.2,dmg:30,arc:1.8,ph:[0,1]},{a:'l2',r:5.2,dmg:30,arc:1.8,ph:[0,1,2]},{a:'hv',r:5.8,dmg:46,arc:1.2,ph:[0,1]},{a:'l3',r:6.2,dmg:34,arc:.8,ph:[1]},
     {a:'hv',r:7.5,dmg:32,aoe:true,burn:5,ph:[2]},{a:'hv',r:12,dmg:38,arc:.9,wind:.8,dur:1.3,charge:true,drain:.04,ph:[2]},{a:'l1',r:5.2,dmg:30,arc:1.8,drain:.03,bleed:3,ph:[2]}],
@@ -28,7 +28,7 @@ Object.assign(FOE_DEF,{tyrant:Object.assign({},BOSS_BASE,{n:'The Grand Plague Ty
         if(T){const base=Math.atan2(T.x-f.x,T.z-f.z),d=Math.hypot(T.x-f.x,T.z-f.z);for(let i=-2;i<=2;i++){const a=base+i*.12;ARROWS.push(new Arrow(f.x+Math.sin(a)*1.6,f.y+3.4,f.z+Math.cos(a)*1.6,Math.sin(a)*30,Math.cos(a)*30,20*f.dmgK,f))}Snd.whoosh();void d}}}
     if(ph===2){if(Math.random()<dt*10)emit(f.x+(Math.random()-.5)*3,f.y+1+Math.random()*5,f.z+(Math.random()-.5)*3,{n:1,c:[3.2,1.3,.4],sp:.5,up:2,grav:1,life:1,size:.3,spread:.5});
       f.hT=(f.hT==null?2:f.hT)-dt;if(f.hT<=0){f.hT=20;bossAdds(f,'gaunt',2,4)}}}})});
-function tyrantCrown(f){if(f.rig.ownCrown){f.crown=f.rig.ownCrown;return}const m=propMesh([part(new THREE.TorusGeometry(.4,.06,6,20),'#ffe6a0',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4,5,6].map(i=>part(cone(.07,.34,4),'#c9a45c',{p:[Math.sin(i/7*TAU)*.4,.16,Math.cos(i/7*TAU)*.4]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
+function tyrantCrown(f){if(f.rig.skel){return}if(f.rig.ownCrown){f.crown=f.rig.ownCrown;return}const m=propMesh([part(new THREE.TorusGeometry(.4,.06,6,20),'#ffe6a0',{r:[Math.PI/2,0,0]}),...[0,1,2,3,4,5,6].map(i=>part(cone(.07,.34,4),'#c9a45c',{p:[Math.sin(i/7*TAU)*.4,.16,Math.cos(i/7*TAU)*.4]}))]);m.position.y=.34;(f.rig.head||f.rig.root).add(m);f.crown=m}
 
 const Endgame={spawned:new Map(),t:0,lsKey:'',lsT:0,
   won(){return Party.cur().won!=null},

@@ -254,7 +254,7 @@ function buildParticles(){
   W.motes=new THREE.Points(mg,new THREE.ShaderMaterial({uniforms:W.motesU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:`attribute vec3 seed;uniform float uT,uPR;uniform vec3 uC;varying float vA;varying vec3 vCol;void main(){vec3 p=position;float T=60.;p.y=mod(p.y+uT*(.18+seed.x*.35),12.);p.x+=sin(uT*.5+seed.y*6.28)*.9+uT*.3;p.z+=cos(uT*.4+seed.z*6.28)*.9-uT*.1;
       vec3 w=p;w.xz=p.xz+T*floor((uC.xz-p.xz)/T+.5);w.y=p.y+uC.y-3.;vec4 mv=modelViewMatrix*vec4(w,1.);gl_Position=projectionMatrix*mv;float d=length(w.xz-uC.xz);
-      vA=smoothstep(30.,18.,d)*smoothstep(0.,1.5,p.y)*smoothstep(12.,8.,p.y)*(.4+.6*sin(uT*2.5+seed.x*40.));vCol=seed.y<.1?vec3(.4,1.7,1.5):vec3(2.2,1.25,.5);vA*=smoothstep(1.5,4.,-mv.z);gl_PointSize=min(16.*uPR,(.6+seed.z*1.2)*uPR*(44./max(.5,-mv.z)));}`,
+      vA=smoothstep(30.,18.,d)*smoothstep(0.,1.5,p.y)*smoothstep(12.,8.,p.y)*max(0.,.4+.6*sin(uT*2.5+seed.x*40.));vCol=seed.y<.1?vec3(.4,1.7,1.5):vec3(2.2,1.25,.5);vA*=smoothstep(1.5,4.,-mv.z);gl_PointSize=min(16.*uPR,(.6+seed.z*1.2)*uPR*(44./max(.5,-mv.z)));}`,
     fragmentShader:`varying float vA;varying vec3 vCol;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vCol*smoothstep(.5,0.,d)*vA,1.);}`}));
   W.motes.frustumCulled=false;scene.add(W.motes);
 }

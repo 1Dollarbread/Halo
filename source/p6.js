@@ -304,9 +304,9 @@ function updatePlayer(dt){
   if(Horse.riding&&P.act!=='hurt'){const d=Horse.drive(dt,mv);tx=d.tx;tz=d.tz;if(!lock)face=d.face}
   const acc=Horse.riding?3.6:P.act==='roll'?30:P.act==='hurt'?6:14;P.vx=damp(P.vx,tx,acc,dt);P.vz=damp(P.vz,tz,acc,dt);
   if(face!=null)P.r=dampAng(P.r,face,lock?12:11,dt);
-  P.x+=P.vx*dt;P.z+=P.vz*dt;P.sp=Math.hypot(P.vx,P.vz)/4.3;
+  const wasX=P.x,wasZ=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;P.sp=Math.hypot(P.vx,P.vz)/4.3;
   if(P.act==='idle'&&P.sp>.3){P.stepT-=dt*P.sp;if(P.stepT<=0){P.stepT=.42;Snd.step()}}
-  collide(P,Horse.riding?.6:.36);
+  Giant.climb(wasX,wasZ,dt);collide(P,Horse.riding?.6:.36);
   for(const n of NPCS){if(n.hide)continue;const r=(n.id==='pip'?.28:.42)+.36,dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(d<r&&d>1e-3){P.x=n.x+dx/d*r;P.z=n.z+dz/d*r}}
   const wr=Math.hypot(P.x,P.z);if(wr>150&&!NLH.on){P.x*=150/wr;P.z*=150/wr}
   P.y=H(P.x,P.z);

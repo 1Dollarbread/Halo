@@ -11,7 +11,12 @@ const digests=seeds.map(s=>NLGen.digest(NLGen.make(s)));
 ok(seeds.every((s,i)=>NLGen.digest(NLGen.make(s))===digests[i]),'same seed, same world (5 seeds, built twice each)');
 ok(new Set(digests).size===seeds.length,'different seeds, different worlds');
 // a fixed fingerprint: if this changes, existing parties' worlds would change. Only update it on purpose.
-ok(digests[3]==='f09c774',`world for seed 3156791485 unchanged (got ${digests[3]}, expected f09c774)`);
+ok(digests[3]==='bd4bd16a',`world for seed 3156791485 unchanged (got ${digests[3]}, expected bd4bd16a)`);
+
+// where the villages, roads and territories stand has its own fingerprint: 0.10.0 changed the land's biomes but not these
+const hash=s=>{let x=2166136261;for(let i=0;i<s.length;i++)x=Math.imul(x^s.charCodeAt(i),16777619);return(x>>>0).toString(16)};
+const lay=w=>hash(JSON.stringify([w.sites.filter(s=>s.k!=='landmark').map(s=>[s.id,s.k,s.x,s.z,s.r,s.name]),w.roads,w.terr.map(t=>[t.id,t.x,t.z,t.name])]));
+ok(lay(NLGen.make(3156791485))==='257e306','villages, roads and territories are where they were before the biomes');
 
 // 2. every world is complete and playable
 for(const s of seeds){const w=NLGen.make(s),c={};for(const x of w.sites)c[x.k]=(c[x.k]||0)+1;
@@ -30,6 +35,24 @@ for(const s of seeds){const w=NLGen.make(s),c={};for(const x of w.sites)c[x.k]=(
   ok(bad===0,`${tag} ground height is a real number everywhere`);
   ok(w.h(w.spawn.x,w.spawn.z)>w.WATER+.3,`${tag} the camp is on dry land`)}
 
-// 3. speed: a world builds quickly
-const t0=Date.now();NLGen.make(777);const ms=Date.now()-t0;ok(ms<500,`a world builds in ${ms} ms`);
+// 3. five biomes, about a fifth of the map each, placed sensibly, with two landmarks each
+for(const s of seeds){const w=NLGen.make(s),n={},tag=`seed ${s}:`;let c=0,snowZ=0,desZ=0;for(let x=w.X0+20;x<w.X1;x+=40)for(let z=w.Z0+20;z<w.Z1;z+=40){const b=w.biome(x,z);n[b]=(n[b]||0)+1;c++;if(b==='snow')snowZ+=z;if(b==='desert')desZ+=z}
+  ok(w.BIOMES.length===5&&w.BIOMES.every(b=>n[b]/c>.18&&n[b]/c<.22),`${tag} each biome covers about a fifth (${w.BIOMES.map(b=>b+' '+(n[b]/c*100).toFixed(1)+'%').join(', ')})`);
+  ok(snowZ/n.snow<desZ/n.desert,`${tag} the snow lies further north than the desert`);
+  ok(w.biome(w.spawn.x,w.spawn.z)==='orchard',`${tag} the camp is in the orchards`);
+  const L=w.sites.filter(q=>q.k==='landmark'),of={};for(const q of L)(of[w.biome(q.x,q.z)]=of[w.biome(q.x,q.z)]||[]).push(q.mark);
+  ok(L.length===10&&w.BIOMES.every(b=>of[b]&&of[b].length===2),`${tag} ten landmarks, two in every biome`);
+  let bad=0;for(let i=0;i<500;i++){const S=w.shares(-1900+(i*37)%3800,-((i*53)%3990));if(Math.abs(S.reduce((a,b)=>a+b,0)-1)>1e-6)bad++}ok(bad===0,`${tag} biome shares always add up to one`)}
+
+// 4. the giant: one in every world, clear of every road and place, with a path that can be walked to the top
+{const kinds={};for(const s of[...seeds,2,3,5,7,8,10,11,12,20,30,40,50]){const w=NLGen.make(s),g=w.giant,tag=`seed ${s}:`;if(!g){ok(false,`${tag} has a giant`);continue}kinds[g.kind]=1;
+  let worst=0;for(let i=1;i<g.climb;i++){const a=g.path[i-1],b=g.path[i],l=Math.hypot(a[0]-b[0],a[1]-b[1]);worst=Math.max(worst,Math.abs(w.h(a[0],a[1])-w.h(b[0],b[1]))/l)}
+  const clear=w.sites.every(q=>w.giantD(q.x,q.z)>g.R+q.r)&&w.roads.every(r=>r.pts.every(p=>w.giantD(p[0],p[1])>g.R)),end=g.path[g.path.length-1],up=w.h(g.top.x,g.top.z)-w.h(g.foot.x,g.foot.z);
+  ok(clear&&worst<.8&&up>45&&g.climb<700,`${tag} ${g.name} (${g.kind}): ${up.toFixed(0)} m up, steepest step of the path ${worst.toFixed(2)}, clear of roads and places`);
+  let rd=1e9;for(const r of w.roads)for(let i=1;i<r.pts.length;i++){const[a,b]=[r.pts[i-1],r.pts[i]],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((end[0]-a[0])*dx+(end[1]-a[1])*dz)/(dx*dx+dz*dz)));rd=Math.min(rd,Math.hypot(a[0]+dx*t-end[0],a[1]+dz*t-end[1]))}
+  ok(rd<3||w.siteAt(end[0],end[1],12),`${tag} the path starts at a road or a village`)}
+ ok(Object.keys(kinds).length===4,'all four kinds of giant turn up')}
+
+// 5. speed: a world builds quickly
+const t0=Date.now();NLGen.make(777);const ms=Date.now()-t0;ok(ms<1500,`a world builds in ${ms} ms`);
 console.log(fails?`\n${fails} check(s) failed`:'\nAll checks passed');process.exit(fails?1:0);

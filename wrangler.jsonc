@@ -1,0 +1,13 @@
+// Cloudflare publishes the playtest site from this repo: with the repo connected in Cloudflare (Workers & Pages >
+// Create > Import a repository), every push to main serves the site/ folder at halo.stone-sparrow.win.
+// Nothing is compiled there: build.py has already written site/index.html (the game) and site/_headers.
+{
+  // must match the project name in Cloudflare (its import page suggests "halo", from the repo's name)
+  "name": "halo",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  // the address: set up by the first deploy, as long as stone-sparrow.win is in the same Cloudflare account
+  "routes": [{ "pattern": "halo.stone-sparrow.win", "custom_domain": true }],
+  // also keep the free halo.<account>.workers.dev address, handy as a backup
+  "workers_dev": true
+}

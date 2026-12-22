@@ -1,6 +1,6 @@
 
 /* ===================== horses =====================
-   Wild horses graze in small herds on the open orchards and heaths of the Northlands. Walk up to one (running or
+   Wild horses graze in small herds on the orchards and the desert of the Northlands. Walk up to one (running or
    fighting nearby makes the herd bolt), then hold E and keep still until it settles: let go too soon and it bolts.
    A tamed horse is yours to name and ride: E gets on and off, Shift gallops on the horse's own stamina, and you can
    swing from the saddle, though a hard blow knocks you off. G whistles your horse over. You keep up to six; the
@@ -95,7 +95,7 @@ const Horse={riding:false,mine:null,herds:new Map(),chkT:0,post:null,nameFor:nul
   stableOpen(){show('stableWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.stableDraw()},
   stableClose(){show('stableWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
   stableDraw(){const L=this.list(),on=save.nl.horseOn|0;$('stCount').textContent=`${L.length} / ${HORSE_MAX}`;
-    $('stList').innerHTML=L.length?L.map((r,i)=>{const C=COATS[r.coat]||COATS[0],aw=this.isAway(r);return`<div class="st-row${i===on?' on':''}"><i style="background:${C[1]};border-color:${C[2]}"></i><div><b>${esc(r.name)}</b><small>${C[0]}${i===on?' \u00b7 rides out with you':''}${aw?' \u00b7 recovering':''}</small></div><span class="ba">${i===on?'':`<button class="btn sm pri" data-ride="${i}">Ride this one</button>`}<button class="btn sm" data-ren="${i}">Rename</button><button class="btn sm" data-let="${i}">${this.letArm===i?'Sure?':'Let go'}</button></span></div>`}).join(''):'<p class="note">No horses yet. Wild herds graze on the open orchards and heaths: walk up slowly and hold E to calm one.</p>';
+    $('stList').innerHTML=L.length?L.map((r,i)=>{const C=COATS[r.coat]||COATS[0],aw=this.isAway(r);return`<div class="st-row${i===on?' on':''}"><i style="background:${C[1]};border-color:${C[2]}"></i><div><b>${esc(r.name)}</b><small>${C[0]}${i===on?' \u00b7 rides out with you':''}${aw?' \u00b7 recovering':''}</small></div><span class="ba">${i===on?'':`<button class="btn sm pri" data-ride="${i}">Ride this one</button>`}<button class="btn sm" data-ren="${i}">Rename</button><button class="btn sm" data-let="${i}">${this.letArm===i?'Sure?':'Let go'}</button></span></div>`}).join(''):'<p class="note">No horses yet. Wild herds graze in the orchards and the desert: walk up slowly and hold E to calm one.</p>';
     $('stList').querySelectorAll('[data-ride]').forEach(b=>b.onclick=()=>{Snd.tick();if(this.riding)this.dismount();save.nl.horseOn=+b.dataset.ride;this.drop(this.mine);persist();this.spawnMine(false);this.letArm=null;this.stableDraw()});
     $('stList').querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{Snd.tick();this.askName(L[+b.dataset.ren],false)});
     $('stList').querySelectorAll('[data-let]').forEach(b=>b.onclick=()=>{Snd.tick();const i=+b.dataset.let;if(this.letArm!==i){this.letArm=i;this.stableDraw();return}this.letArm=null;
@@ -147,11 +147,11 @@ const Horse={riding:false,mine:null,herds:new Map(),chkT:0,post:null,nameFor:nul
     if(spd>0&&W.h(h.x+tx*2,h.z+tz*2)<W.WATER+.25){const a0=Math.atan2(tx,tz);let ok=false;for(const da of[.6,-.6,1.2,-1.2,1.8,-1.8,2.6,-2.6]){const a=a0+da;if(W.h(h.x+Math.sin(a)*2,h.z+Math.cos(a)*2)>=W.WATER+.25){tx=Math.sin(a);tz=Math.cos(a);ok=true;break}}if(!ok)spd=0;if(h.state==='walk')h.state='graze'}
     h.vx=damp(h.vx,tx*spd,h.state==='flee'?3:4,dt);h.vz=damp(h.vz,tz*spd,h.state==='flee'?3:4,dt);h.x+=h.vx*dt;h.z+=h.vz*dt;
     if(Math.hypot(h.vx,h.vz)>.3)h.r=dampAng(h.r,Math.atan2(h.vx,h.vz),4,dt);collide(h,.55)},
-  // herds live in the open orchards and heaths, a few squares apart; tamed ones never come back
+  // herds live in the orchards and the desert, a few squares apart; tamed ones never come back
   stream(W){const CH=NL.CH,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH),tamed=new Set(save.nl.tamed||[]);
     for(const[key,L]of this.herds){const[i,j]=key.split(',').map(Number);if(Math.max(Math.abs(i-ci),Math.abs(j-cj))>3){for(const h of L)this.drop(h);this.herds.delete(key)}}
     for(let j=cj-2;j<=cj+2;j++)for(let i=ci-2;i<=ci+2;i++){const key=i+','+j;if(this.herds.has(key))continue;const L=[];this.herds.set(key,L);
-      const R=W.chunkRng(i,j,93),cx=i*CH+CH/2,cz=j*CH+CH/2,bio=W.biome(cx,cz);if(!(bio==='orchard'||bio==='heath')||R()>.13||Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<60||W.siteAt(cx,cz,10))continue;
+      const R=W.chunkRng(i,j,93),cx=i*CH+CH/2,cz=j*CH+CH/2,bio=W.biome(cx,cz);if(!(bio==='orchard'||bio==='desert')||R()>.13||Math.hypot(cx-W.spawn.x,cz-W.spawn.z)<60||W.siteAt(cx,cz,10))continue;
       const n=2+Math.floor(R()*3),coat=Math.floor(R()*COATS.length);for(let k=0;k<n;k++){const wid=`${key}#${k}`,x=cx+(R()-.5)*24,z=cz+(R()-.5)*24,c2=R()<.7?coat:Math.floor(R()*COATS.length);
         if(tamed.has(wid)||W.h(x,z)<W.WATER+.4)continue;const h=this.make({coat:c2,name:'wild horse'},x,z,true);h.wid=wid;h.hx=cx;h.hz=cz;L.push(h)}}},
   // what friends need to draw you on horseback

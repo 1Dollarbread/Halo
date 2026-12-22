@@ -3,6 +3,7 @@
 art/*.glb
 art/gpt.blend
 
-# Netlify builds into _site/ (see netlify.toml); local Netlify CLI state
+# old Netlify build folder and local CLI state (site/ is built by build.py and committed)
 _site/
 .netlify/
+.wrangler/

@@ -85,7 +85,7 @@ function updateHUD(){
   $('hpFill').style.transform=`scaleX(${clamp(P.hp/S.hp,0,1)})`;$('hpChip').style.transform=`scaleX(${clamp(P.chip/S.hp,0,1)})`;$('fpFill').style.transform=`scaleX(${clamp(P.fp/S.fp,0,1)})`;$('stFill').style.transform=`scaleX(${clamp(P.st/S.st,0,1)})`;
   const tn=String(P.tonic),rn='Lv '+save.level+((save.pts|0)>0?' +':'');if($('tonicN').textContent!==tn)$('tonicN').textContent=tn;if($('remN').textContent!==rn)$('remN').textContent=rn;
   $('xpFill').style.transform=`scaleX(${clamp((save.xp|0)/xpNeed(save.level+(save.pts|0)),0,1)})`;
-  const lock=P.lock&&validLock();if(lock){_v.set(lock.x,H(lock.x,lock.z)+P.lock.y*.85,lock.z).project(camera);const r=$('reticle');r.style.left=((_v.x*.5+.5)*innerWidth)+'px';r.style.top=((-_v.y*.5+.5)*innerHeight)+'px'}
+  const lock=P.lock&&validLock();if(lock){const sky=lock.rig&&lock.rig.sky;_v.set(lock.x,H(lock.x,lock.z)+P.lock.y*.85,lock.z);if(sky)_v.set(sky.x,sky.y,sky.z);_v.project(camera);const r=$('reticle');r.style.left=((_v.x*.5+.5)*innerWidth)+'px';r.style.top=((-_v.y*.5+.5)*innerHeight)+'px'}
   const low=P.hp/S.hp<.3&&P.act!=='dead';if(low!==G.lowHp){G.lowHp=low;$('vig').style.opacity=low?.45:0}
   let ph='';for(const[id,a]of remotes){ph+=`<div class="pm">${esc(a.name||'Warden')}${a.act==='down'?' (downed)':''}${NLNet.same(a)?'':a.w===1?' \u00b7 north':' \u00b7 village'}<div class="bar hp" style="width:100%"><i style="transform:scaleX(${a.hp||0})"></i></div></div>`;
     _v.set(a.x,H(a.x,a.z)+2.0,a.z).project(camera);const vis=_v.z<1&&NLNet.same(a)&&Math.hypot(a.x-P.x,a.z-P.z)<40;a.plate.style.display=vis?'block':'none';if(vis){a.plate.style.left=((_v.x*.5+.5)*innerWidth)+'px';a.plate.style.top=((-_v.y*.5+.5)*innerHeight)+'px';const pn=a.plate.firstChild;if(pn.textContent!==(a.name||''))pn.textContent=a.name||'';a.plate.lastChild.firstChild.style.transform=`scaleX(${a.hp||0})`}}
@@ -335,8 +335,8 @@ function updateCamera(dt,time){
   if(G.mode==='create'){Creator.camera(dt,time);return}
   if(G.mode!=='play'){const w=SPOTS.wake,a=time*.05,dir=Math.atan2(w.x-LANTERN.x,w.z-LANTERN.z)+Math.sin(a)*.32,R=8.6+Math.sin(a*.7)*1.2;const cx=LANTERN.x+Math.sin(dir)*R,cz=LANTERN.z+Math.cos(dir)*R;
     camera.position.set(cx,H(cx,cz)+2.4+Math.sin(a*.5)*.3,cz);lookAt.set(LANTERN.x*.55+w.x*.45,H(w.x,w.z)+2.1,LANTERN.z*.55+w.z*.45);camera.lookAt(lookAt);return}
-  const lock=P.lock&&validLock();
-  if(lock){const want=Math.atan2(P.x-lock.x,P.z-lock.z);camS.yaw=dampAng(camS.yaw,want,5,dt);camS.pitch=damp(camS.pitch,.2,3,dt)}
+  const lock=P.lock&&validLock();camS.big=damp(camS.big||0,lock?monBig(lock):0,2.5,dt);// locked on to a giant, the camera sinks, steps back and looks up
+  if(lock){const want=Math.atan2(P.x-lock.x,P.z-lock.z);camS.yaw=dampAng(camS.yaw,want,5,dt);camS.pitch=damp(camS.pitch,.2-.15*monBig(lock),3,dt)}
   else if(performance.now()-(G.lastMouse||0)>1800&&P.sp>.4&&!locked){camS.yaw=dampAng(camS.yaw,P.r+Math.PI,.9,dt)}
   // conversations frame both speakers over the Warden's shoulder, so a wide pill or tall hat never hides the face being spoken to
   // ...but only until the Warden walks off or turns the camera: from then on the camera is theirs until the talk ends
@@ -348,7 +348,7 @@ function updateCamera(dt,time){
     camS.yaw=dampAng(camS.yaw,ang+G.dlgSide*2.3,3.6,dt);camS.pitch=damp(camS.pitch,.14,3,dt)}else G.dlgNpc=null;
   const sitting=P.act==='sit'||P.act==='rest';const py=P.y+(sitting?1.2:1.4)+(P.act==='roll'?-.3:0)+(Horse.riding?1.2:0);
   if(dl)camTarget.set(P.x+(dl.x-P.x)*.58,P.y+1.25,P.z+(dl.z-P.z)*.58);else camTarget.set(P.x,py,P.z);
-  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist*(Horse.riding?1.35:1);
+  const cp=Math.cos(camS.pitch),dist=dl?Math.min(camS.dist,anch?6.2:4.6):sitting?Math.min(camS.dist,4.8):camS.dist*(Horse.riding?1.35:1)*(1+.4*camS.big);
   camPos.set(camTarget.x+Math.sin(camS.yaw)*cp*dist,camTarget.y+Math.sin(camS.pitch)*dist,camTarget.z+Math.cos(camS.yaw)*cp*dist);
   // keep the camera out of walls and roofs: march from the Warden outward and stop before the first solid
   const steps=Math.ceil(dist/.25);for(let i=1;i<=steps;i++){const k=i/steps;_cl.lerpVectors(camTarget,camPos,k);if(insideBox(_cl.x,_cl.y,_cl.z,.18)){camPos.lerpVectors(camTarget,camPos,Math.max(1.25/dist,(i-1.5)/steps));break}}
@@ -357,7 +357,7 @@ function updateCamera(dt,time){
   if(!camS.init){camera.position.copy(camPos);camS.init=true}
   camera.position.lerp(camPos,1-Math.exp(-14*dt));
   const sh=save.settings.shake?G.trauma*G.trauma:0;
-  lookAt.copy(camTarget);if(lock)lookAt.lerp(_cl.set(lock.x,H(lock.x,lock.z)+1.1,lock.z),.3);
+  lookAt.copy(camTarget);if(lock)lookAt.lerp(_cl.set(lock.x,H(lock.x,lock.z)+1.1+monRise(lock),lock.z),.3);
   camera.lookAt(lookAt);if(sh>0){camera.rotation.x+=(Math.random()-.5)*.05*sh;camera.rotation.y+=(Math.random()-.5)*.05*sh;camera.rotation.z+=(Math.random()-.5)*.03*sh}
   G.trauma=Math.max(0,G.trauma-dt*1.6)}
 
@@ -437,7 +437,7 @@ async function boot(hotData){
   bootMsg('Building Kindlewick',.36);await nextFrame();
   buildKindlewick();
   bootMsg('Sowing amber grass',.64);await nextFrame();
-  buildGrassField();buildGrass();NL.markKindlewick(nlPre);nlColors();buildParticles();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
+  buildGrassField();buildGrass();NL.markKindlewick(nlPre);bioColors();buildParticles();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();
   bootMsg('Shaping the pills',.74);await nextFrame();await loadPillModel();
   bootMsg('Waking the villagers',.8);await nextFrame();
   pr=buildWarden(save.look);scene.add(pr.root);Wpn.dress();Wpn.hud(true);

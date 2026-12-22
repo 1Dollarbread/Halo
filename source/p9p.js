@@ -60,9 +60,9 @@ class Shot{constructor(x,y,z,vx,vy,vz,dmg,heavy){Object.assign(this,{x,y,z,vx,vy
     this.place();return this.t<3.5}
   place(){this.m.position.set(this.x,this.y,this.z);this.m.lookAt(this.x+this.vx,this.y+this.vy,this.z+this.vz)}
   // anything in the way: enemies (theirs too, in co-op) and the training dummies
-  strike(px,pz){const L=[];if(NLH.on){for(const f of FOES)if(!f.dead&&!f.gone)L.push({o:f,x:f.x,z:f.z,rad:f.rad+.15,top:(f.D.beast?1.2:2)*(f.D.scale||1)+(f.D.herald||f.D.tyrant?1:0)})}
+  strike(px,pz){const L=[];if(NLH.on){for(const f of FOES)if(!f.dead&&!f.gone&&!monHits(f,L))L.push({o:f,x:f.x,z:f.z,rad:f.rad+.15,top:(f.D.beast?1.2:2)*(f.D.scale||1)+(f.D.herald||f.D.tyrant?1:0)})}
     else for(const d of DUM)if(d.root.visible)L.push({o:d,x:d.x,z:d.z,rad:d.rad+.1,top:2});
-    for(const t of L){const gy=H(t.x,t.z);if(this.y<gy||this.y>gy+t.top)continue;if(shotSeg(px,pz,this.x,this.z,t.x,t.z)>t.rad)continue;
+    for(const t of L){const gy=H(t.x,t.z);if(this.y<gy+(t.lo||0)||this.y>gy+t.top)continue;if(shotSeg(px,pz,this.x,this.z,t.x,t.z)>t.rad)continue;
       t.o.hit(this.dmg,this.heavy,px-this.vx*.05,pz-this.vz*.05,true);emit(this.x,this.y,this.z,{n:10,c:[2.4,1.6,1],sp:2.5,up:.6,life:.35,size:.1,grav:5});return true}
     return false}
   done(){scene.remove(this.m);const i=SHOTS.indexOf(this);if(i>=0)SHOTS.splice(i,1)}}
@@ -106,7 +106,7 @@ const Gear={fx:{},brk:0,
     const c=Wpn.def();startAct(heavy?'drawH':'draw');P.st-=(heavy?18:8)*c.st;P.combo=0;return true},
   drawK(){const c=Wpn.def();if(P.act==='drawH')return clamp(P.actT/(c.draw*1.5),0,1);if(P.act==='draw')return clamp(P.actT/c.draw,0,1);return 0},
   // where the arrow will fly: the locked target, or the point the camera looks at
-  aim(){const lk=P.lock&&validLock();if(lk){const t=P.lock;return{x:lk.x,y:H(lk.x,lk.z)+(t.y||1.2),z:lk.z,lock:true}}
+  aim(){const lk=P.lock&&validLock();if(lk){const t=P.lock,sky=lk.rig&&lk.rig.sky;if(sky)return{x:sky.x,y:sky.y,z:sky.z,lock:true};return{x:lk.x,y:H(lk.x,lk.z)+(t.y||1.2),z:lk.z,lock:true}}
     const d=new THREE.Vector3();camera.getWorldDirection(d);const p=camera.position;return{x:p.x+d.x*60,y:p.y+d.y*60,z:p.z+d.z*60,lock:false}},
   aimYaw(){const a=this.aim();return Math.atan2(a.x-P.x,a.z-P.z)},
   loose(){const c=Wpn.cur(),D=Wpn.def(),heavy=P.act==='drawH',k=this.drawK(),S=stats();if(!c||!D.bow)return;

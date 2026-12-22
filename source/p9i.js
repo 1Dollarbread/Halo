@@ -11,7 +11,7 @@
    time and the land holds; if nobody does, the bar drops by 40.
    Spy ops move the front one step: contested land becomes the party's, G.P.T.'s land becomes contested.
    Liberation: any village G.P.T. holds (contested or his own land) can be freed, no order needed. Walk into it and
-   his horde comes in three waves (soldiers, then beasts and a mothman, then a captain's squad with a minotaur; deeper
+   his horde comes in three waves (soldiers, then beasts and a sleepwalker, then a captain's squad with a cyclops; deeper
    in his land, tougher). Beat all three, then raise the Wardens' flag by the well: the village's land is the party's,
    and G.P.T.'s land around it becomes contested. The flag stays up while the land is ours; land lost to a
    counterattack can be liberated again. Whoever starts or finishes an order, the whole party hears about it. */
@@ -39,7 +39,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   done(id){return(Party.cur().done||[]).includes(id)},
   phase(id){return((Party.cur().prog||{})[id])|0},
   // a free spot near (x,z): on dry land and clear of buildings
-  spot(W,x,z,R,r){for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
+  spot(W,x,z,R,r){[x,z]=W.clear(x,z);for(let k=0;k<30;k++){const a=R()*TAU,d=r*(.3+R()*.7),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(W.h(px,pz)>W.WATER+.4&&!W.siteAt(px,pz,6)&&W.giantD(px,pz)>(W.giant?W.giant.R*.85:0)&&px>W.X0+80&&px<W.X1-80&&pz<-60&&pz>W.Z0+80)return{x:Math.round(px),z:Math.round(pz)}}return{x:Math.round(x),z:Math.round(z)}},
   // the orders on the board right now. A village under attack is always at the top, with its countdown.
   // Hunts and spy ops arrive one at a time on the party clock and
   // stay until they are done; each one's kind and place is fixed in the party's record when it arrives (ord), and the
@@ -97,7 +97,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // the counterattack happening now (or about to), with its target fixed in the party's record the first time it is seen
   attack(){if(Endgame.won()||Endgame.lastStand())return null;const W=NL.W,h=Burn.hours(),i=this.starts().findIndex(s=>h>=s-CA_WARN&&h<s+CA_LEN);if(i<0)return null;const id='ca-'+i,c=Party.cur();
     let tid=(c.ca||{})[i];if(tid==null){const fr=Ctrl.ourFront(W).sort((a,b)=>a.z-b.z);if(!fr.length)return null;const t=fr[Math.floor(NLGen.hash(i,3,W.seed,9)*Math.min(3,fr.length))];tid=t.id;Party.act({k:'ca',i,tid})}
-    const t=W.terr[tid],s0=this.starts()[i],site=W.sites[t.site],p=site?{x:site.x+8,z:site.z+8}:{x:t.x,z:t.z};
+    const t=W.terr[tid],s0=this.starts()[i],site=W.sites[t.site],p=site?{x:site.x+8,z:site.z+8}  :(([x,z])=>({x,z}))(W.clear(t.x,t.z));
     return{id,k:'defend',i,t:tid,x:p.x,z:p.z,lvl:W.north(t.z)+.25,start:s0,title:`Defend ${t.name}`,who:'Anyone',warn:h<s0}},
   // ----- each second: spawn what an order needs near this Warden, resolve counterattacks, keep the HUD current -----
   update(){const now=performance.now();if(now-this.chkT<1000)return;this.chkT=now;const W=NL.W||(Party.on&&(Net.mode==='solo'||Net.host)?NL.world():null);if(!W)return;const L=this.list();
@@ -132,7 +132,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       if(ph===0){if(this.near(m.x,m.z,140))grp('guard',()=>spawnSquad(m.x+3,m.z-3,m.lvl,R,3),m.x+3,m.z-3);if(!this.props.has(m.id)&&Math.hypot(m.x-P.x,m.z-P.z)<200){const s=satchel(m.x,m.z);scene.add(s);this.props.set(m.id,{m:s,x:m.x,z:m.z,mid:m.id})}}
       else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq},m.sx,m.sz)}},
   left:new Map(),libGo:new Set(),libIn:new Map(),libPh:new Map(),told:new Set(),near3:new Set(),
-  // G.P.T.'s horde at a village: soldiers first, then beasts with a mothman, then a captain's squad with a minotaur
+  // G.P.T.'s horde at a village: soldiers first, then beasts with a sleepwalker, then a captain's squad with a cyclops
   horde(m,n,x,z,R){const lv=m.lvl,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l)=>{const sq={m:[]},a=R()*TAU,r=2+R()*4;sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,l));return sq};
     if(n===1)return spawnSquad(x,z,lv,R,5);
     if(n===2)return join(spawnPack('wolf',x,z,lv,3,R),one('sleeper',lv),spawnSquad(x+4,z+3,lv,R,2));
@@ -143,7 +143,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       if(was==null||ph<=was.ph||!NLH.on||G.mode!=='play'||Math.hypot(P.x-m.x,P.z-m.z)>240)continue;const name=W.sites.find(q=>q.id===m.site).name;
       if(ph===1){showBanner(`Liberate ${name}`,"G.P.T.'s horde is coming. Beat three waves to free the village.",4200,'#ffd27a');Snd.horn()}
       else if(ph>=LIB_FLAG){showBanner(name,'The horde is beaten. Raise the flag by the well to free the village.',4600,'#ffd27a');Snd.horn()}
-      else callout(ph===LIB_WAVES?`Wave ${ph-1} beaten. The last wave is coming, led by a captain and a minotaur.`:`Wave ${ph-1} beaten. The next wave is coming.`)}
+      else callout(ph===LIB_WAVES?`Wave ${ph-1} beaten. The last wave is coming, led by a captain and a cyclops.`:`Wave ${ph-1} beaten. The next wave is coming.`)}
     for(const[id,v]of this.libPh)if(!seen.has(id)){this.libPh.delete(id);const s=W.sites.find(q=>q.id===v.site);
       if(s&&W.terrAt(s.x,s.z).owner==='party'&&v.ph>0&&NLH.on&&G.mode==='play'&&Math.hypot(P.x-v.x,P.z-v.z)<300){showBanner(`${s.name} is free`,'The land is ours again. The front moves north.',4200,'#ffd27a');Snd.bell()}}},
   // the survivors of a fight left half-finished, back where the group stood
