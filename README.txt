@@ -105,8 +105,9 @@ Playing Stage 0
   pixels by itself (85%, 72%, then without edge smoothing, then 60%) and climbs back once it runs smoothly; after
   stepping down it waits a minute before trying again. Retina screens skip edge smoothing below Radiant (their
   extra pixels already hide jagged edges), and the light rays only run while the sun is in view.
-  Moving to another browser or computer: sign in (below), or by hand: Settings > Save to a file (your Warden, gear, bestiary and party in one
-  file), then on the other one, from the title screen, Settings > Load a save file.
+  Moving to another browser or computer: sign in (Saves online, below). The old way is still there
+  as a legacy feature: Settings > Save files (legacy) > Save to a file on the old site, then on the new one load it
+  (there is a link on the title screen for newcomers) and sign in; from then on no file is needed.
 
 Saves online
   Updates never touch saves, but a browser keeps them per web address, so a new address, browser or computer starts

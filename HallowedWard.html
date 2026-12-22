@@ -114,7 +114,7 @@
 .bk-side h3{font:700 17px Cinzel,serif;color:#f1e3c3;text-align:center;margin:0 0 6px}.bk-side h4{font:700 12px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:#c9a45c;margin:12px 0 2px}
 .bk-side p{margin:0}.bk-from{font-style:italic;color:#e6d7b6}.bk-kills{margin-top:12px!important;font:600 12px Cinzel,serif;color:#9a8b6c;text-align:center}
 @media (max-width:640px){.book2{grid-template-columns:1fr}.bk-side{position:static}.bk-big{width:120px;height:120px}.bk-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
-.cloudchip{background:none;border:0;padding:8px 2px;min-height:40px;font:italic 15px/1.3 "Cormorant Garamond",Georgia,serif;color:#8fd0c6;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}.cloudchip:disabled{cursor:default;text-decoration:none;color:#b9ad92}.cloudchip:empty{display:none}.cd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}@media(max-width:480px){.cd-two{grid-template-columns:1fr}}.cd-pick{background:rgba(230,215,182,.06);border:1px solid rgba(201,154,60,.45);padding:14px;text-align:left;color:#e6d7b6;font:16px/1.4 "Cormorant Garamond",Georgia,serif;cursor:pointer;min-height:96px}.cd-pick:hover,.cd-pick:focus-visible{background:rgba(201,154,60,.18)}.cd-pick i{display:block;font:700 12px Cinzel,serif;letter-spacing:.08em;color:#c99a3c;margin-bottom:6px}
+.cloudchip{background:none;border:0;padding:8px 2px;min-height:40px;font:italic 15px/1.3 "Cormorant Garamond",Georgia,serif;color:#8fd0c6;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}.cloudchip:disabled{cursor:default;text-decoration:none;color:#b9ad92}.cloudchip.hidden{display:none}.legacy{margin-top:12px}.legacy summary{cursor:pointer;color:#a89a80;font-size:15px;min-height:32px;display:flex;align-items:center}.legacy summary:before{content:'\25B8';margin-right:8px}.legacy[open] summary:before{content:'\25BE'}.cloudchip:empty{display:none}.cd-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}@media(max-width:480px){.cd-two{grid-template-columns:1fr}}.cd-pick{background:rgba(230,215,182,.06);border:1px solid rgba(201,154,60,.45);padding:14px;text-align:left;color:#e6d7b6;font:16px/1.4 "Cormorant Garamond",Georgia,serif;cursor:pointer;min-height:96px}.cd-pick:hover,.cd-pick:focus-visible{background:rgba(201,154,60,.18)}.cd-pick i{display:block;font:700 12px Cinzel,serif;letter-spacing:.08em;color:#c99a3c;margin-bottom:6px}
 .sv-h{font:700 13px Cinzel,serif;letter-spacing:.06em;color:#e6d7b6;margin-bottom:2px}.sv-row{gap:8px;flex-wrap:wrap;margin-top:8px}
 .sv-ask{margin-top:10px;padding:10px 12px;border:1px solid rgba(201,164,92,.5);background:rgba(201,164,92,.08);font:500 15px "Cormorant Garamond",serif;color:#e6d7b6}
 .pyv{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
@@ -567,6 +567,7 @@ claude-share,claude-people{display:inline-flex}
       <button class="mbtn" id="mSettings">Settings</button>
     </nav>
     <button class="cloudchip" id="cloudChip"></button>
+    <button class="cloudchip hidden" id="oldSave">Played on the old site? Load your save file</button>
     <p class="fine">Fan-made parody. Not affiliated with any AI company. <span id="saveLine"></span></p>
   </div>
 </section>
@@ -642,6 +643,14 @@ claude-share,claude-people{display:inline-flex}
   <div class="row"><button class="btn pri" id="awayClose">To the front</button></div>
 </div></div></div>
 
+<div class="wrap hidden" id="loadedWrap" style="z-index:58"><div class="panel" role="dialog" aria-labelledby="ldH"><div class="pin">
+  <h2 id="ldH">Your save is here</h2>
+  <div class="rule"></div>
+  <p id="ldT"></p>
+  <p class="note" id="ldN"></p>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="ldSign">Sign in with Google</button><button class="btn ghost" id="ldLater">Not now</button></div>
+</div></div></div>
+
 <div class="wrap hidden" id="cloudWrap" style="z-index:60"><div class="panel" role="dialog" aria-labelledby="cdH"><div class="pin">
   <h2 id="cdH">Which save do you want to keep?</h2>
   <div class="rule"></div>
@@ -665,9 +674,11 @@ claude-share,claude-people{display:inline-flex}
     <div class="sv-h">Your save</div>
     <p class="note" id="cloudNote"></p>
     <div class="row sv-row"><button class="btn sm pri" id="cloudBtn" disabled>Sign in with Google</button></div>
-    <p class="note" id="saveNote" style="margin-top:12px"></p>
+    <details class="legacy" id="legacy"><summary>Save files (legacy)</summary>
+    <p class="note" id="saveNote"></p>
     <div class="row sv-row" id="saveBtns"><button class="btn sm" id="saveOut">Save to a file</button><button class="btn sm" id="saveIn">Load a save file</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
     <div class="sv-ask hidden" id="saveAsk"><span id="saveAskT"></span><div class="row sv-row"><button class="btn sm pri" id="saveYes">Load it</button><button class="btn sm" id="saveNo">Cancel</button></div></div>
+    </details>
   </div>
   <div class="rule"></div>
   <p class="note">Keys: WASD move, mouse look, left click strike, right click heavy strike, Space roll, Shift sprint, E interact, Esc menu. In the game, ? labels everything on screen. Touch controls appear on phones and tablets.</p>
@@ -855,7 +866,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
    ===================================================================== */
 const CFG={
   // the version shown in the corner of the title screen and in the pause menu (build.py fills it in from VERSION)
-  VERSION:'0.11.1 (3fe895)',
+  VERSION:'0.11.2 (cb4866)',
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // The Firebase web app that shares parties online (see README.txt). These values are public by design; firestore.rules
@@ -6066,7 +6077,9 @@ const Cloud={fb:null,user:null,state:'off',checked:false,busy:false,note:'',ask:
   now(){let a=null,b=null;try{a=localStorage.getItem(SAVE_KEY);b=localStorage.getItem(PARTY_KEY)}catch(e){}return{save:a||'',party:b||''}},
   hash(o){const s=o.save+'|'+o.party;let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)+s.length},
   // Firebase is up (called by the party): is somebody already signed in here?
-  start(fb){this.fb=fb;this.user=this.google(fb.auth.currentUser);if(!this.user&&this.meta().uid)this.setMeta({});this.state=this.user?'ok':'out';this.draw();if(this.user)this.sync()},
+  start(fb){this.fb=fb;this.user=this.google(fb.auth.currentUser);if(!this.user&&this.meta().uid)this.setMeta({});this.state=this.user?'ok':'out';this.draw();if(this.user)this.sync();this.loaded()},
+  // a save file was just loaded: the next step is signing in, so it never needs a file again
+  loaded(){let f=null;try{f=sessionStorage.getItem('hw-loaded');sessionStorage.removeItem('hw-loaded')}catch(e){}if(!f||this.user||G.mode!=='title')return;$('ldT').textContent=`${safeName(save.name)||'Warden'}, level ${save.level|0}, loaded from your file. Sign in once and it stays online: it will be there on any website, browser or computer you sign in on.`;$('ldN').textContent='';show('loadedWrap',true)},
   // no connection: play goes on with the save in this browser, and goes up another time
   fail(){this.state=this.meta().uid?'offline':'off';this.checked=true;this.draw()},
   google(u){return u&&!u.isAnonymous&&(u.providerData||[]).some(p=>p&&p.providerId==='google.com')?u:null},
@@ -6553,22 +6566,24 @@ $('doneStay').onclick=()=>show('doneWrap',false);
 $('doneTitle').onclick=()=>{show('doneWrap',false);toTitle()};
 $('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
 function syncSettings(){const s=save.settings;$('setName').value=save.name;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake;
-  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);Cloud.draw();$('saveNote').textContent=t?'A backup file, if you want one: your Warden, gear, bestiary and party.':'Save to a file here. To load a save, open Settings from the title screen.'}
+  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);Cloud.draw();$('saveNote').textContent=t?'The old way to move a save. On the old site, save to a file; here, load it and then sign in, and you never need a file again.':'Save to a file here. To load a save, open Settings from the title screen.'}
 /* ----- moving a save to another browser or computer: both the Warden's save and the party record, in one file ----- */
 const SAVE_TAG='hallowed-ward-save';let pendingSave=null;
 function readKey(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 $('saveOut').onclick=()=>{persist();const d={game:SAVE_TAG,v:1,at:new Date().toISOString(),save:readKey(SAVE_KEY)||save,party:readKey(PARTY_KEY)};
   const nm=String(save.name||'Warden').replace(/[^A-Za-z0-9 _-]/g,'').trim()||'Warden',a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
   a.download=`Hallowed Ward save - ${nm}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
-  $('saveNote').textContent='Saved to your downloads. Open the game where you want to play, then Settings > Load a save file.'};
+  $('saveNote').textContent='Saved to your downloads. On the new site, load this file, then sign in to keep your save online.'};
 $('saveIn').onclick=()=>{if(G.mode==='title')$('saveFile').click()};
 $('saveFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch{}
   if(!d||d.game!==SAVE_TAG||!d.save||typeof d.save!=='object'||Array.isArray(d.save)){$('saveNote').textContent="That file isn't a Hallowed Ward save.";return}
   pendingSave=d;const s=d.save,lv=Math.max(1,s.level|0);$('saveNote').textContent='';show('saveBtns',false);
-  $('saveAskT').textContent=`Load ${String(s.name||'Warden')}, level ${lv}? It replaces ${save.made?`${save.name}, level ${save.level},`:'the save'} in this browser.`;show('saveAsk',true)};
+  $('saveAskT').textContent=`Load ${String(s.name||'Warden')}, level ${lv}? It replaces ${save.made?`${save.name}, level ${save.level},`:'the save'} in this browser.`;$('legacy').open=true;show('saveAsk',true);$('saveAsk').scrollIntoView({block:'center'})};
 $('saveNo').onclick=()=>{pendingSave=null;show('saveAsk',false);show('saveBtns',true)};
 $('saveYes').onclick=()=>{const d=pendingSave;if(!d)return;SAVE_LOCK=true;try{localStorage.setItem(SAVE_KEY,JSON.stringify(d.save));if(d.party&&typeof d.party==='object')localStorage.setItem(PARTY_KEY,JSON.stringify(d.party))}catch{SAVE_LOCK=false;$('saveNote').textContent="This browser wouldn't store the save.";return}
-  $('saveNote').textContent='Loaded. Restarting…';location.reload()};
+  Cloud.touch();try{sessionStorage.setItem('hw-loaded','1')}catch{}$('saveNote').textContent='Loaded. Restarting…';location.reload()};
+$('oldSave').onclick=()=>{show('setWrap',true);syncSettings();$('legacy').open=true;$('saveFile').click()};
+$('ldSign').onclick=async()=>{await Cloud.signIn();if(Cloud.user)show('loadedWrap',false);else $('ldN').textContent=Cloud.note};$('ldLater').onclick=()=>show('loadedWrap',false);
 $('qSel').onchange=e=>{save.settings.q=+e.target.value;persist();applyQuality()};
 $('sensIn').oninput=e=>{save.settings.sens=+e.target.value;persist()};
 $('volIn').oninput=e=>{save.settings.vol=+e.target.value;Snd.setVol(save.settings.vol);persist()};
@@ -6644,7 +6659,7 @@ function startGame(kind,wake){
   canvas.focus()}
 function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine();persist();Cloud.title()}
 $('verTag').textContent='v'+CFG.VERSION;$('pauseVer').textContent='Version '+CFG.VERSION;
-function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);show('oldSave',!save.made);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed

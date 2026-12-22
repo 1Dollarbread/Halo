@@ -13,7 +13,9 @@ const Cloud={fb:null,user:null,state:'off',checked:false,busy:false,note:'',ask:
   now(){let a=null,b=null;try{a=localStorage.getItem(SAVE_KEY);b=localStorage.getItem(PARTY_KEY)}catch(e){}return{save:a||'',party:b||''}},
   hash(o){const s=o.save+'|'+o.party;let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)+s.length},
   // Firebase is up (called by the party): is somebody already signed in here?
-  start(fb){this.fb=fb;this.user=this.google(fb.auth.currentUser);if(!this.user&&this.meta().uid)this.setMeta({});this.state=this.user?'ok':'out';this.draw();if(this.user)this.sync()},
+  start(fb){this.fb=fb;this.user=this.google(fb.auth.currentUser);if(!this.user&&this.meta().uid)this.setMeta({});this.state=this.user?'ok':'out';this.draw();if(this.user)this.sync();this.loaded()},
+  // a save file was just loaded: the next step is signing in, so it never needs a file again
+  loaded(){let f=null;try{f=sessionStorage.getItem('hw-loaded');sessionStorage.removeItem('hw-loaded')}catch(e){}if(!f||this.user||G.mode!=='title')return;$('ldT').textContent=`${safeName(save.name)||'Warden'}, level ${save.level|0}, loaded from your file. Sign in once and it stays online: it will be there on any website, browser or computer you sign in on.`;$('ldN').textContent='';show('loadedWrap',true)},
   // no connection: play goes on with the save in this browser, and goes up another time
   fail(){this.state=this.meta().uid?'offline':'off';this.checked=true;this.draw()},
   google(u){return u&&!u.isAnonymous&&(u.providerData||[]).some(p=>p&&p.providerId==='google.com')?u:null},

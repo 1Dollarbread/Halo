@@ -203,22 +203,24 @@ $('doneStay').onclick=()=>show('doneWrap',false);
 $('doneTitle').onclick=()=>{show('doneWrap',false);toTitle()};
 $('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
 function syncSettings(){const s=save.settings;$('setName').value=save.name;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake;
-  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);Cloud.draw();$('saveNote').textContent=t?'A backup file, if you want one: your Warden, gear, bestiary and party.':'Save to a file here. To load a save, open Settings from the title screen.'}
+  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);Cloud.draw();$('saveNote').textContent=t?'The old way to move a save. On the old site, save to a file; here, load it and then sign in, and you never need a file again.':'Save to a file here. To load a save, open Settings from the title screen.'}
 /* ----- moving a save to another browser or computer: both the Warden's save and the party record, in one file ----- */
 const SAVE_TAG='hallowed-ward-save';let pendingSave=null;
 function readKey(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 $('saveOut').onclick=()=>{persist();const d={game:SAVE_TAG,v:1,at:new Date().toISOString(),save:readKey(SAVE_KEY)||save,party:readKey(PARTY_KEY)};
   const nm=String(save.name||'Warden').replace(/[^A-Za-z0-9 _-]/g,'').trim()||'Warden',a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
   a.download=`Hallowed Ward save - ${nm}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
-  $('saveNote').textContent='Saved to your downloads. Open the game where you want to play, then Settings > Load a save file.'};
+  $('saveNote').textContent='Saved to your downloads. On the new site, load this file, then sign in to keep your save online.'};
 $('saveIn').onclick=()=>{if(G.mode==='title')$('saveFile').click()};
 $('saveFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch{}
   if(!d||d.game!==SAVE_TAG||!d.save||typeof d.save!=='object'||Array.isArray(d.save)){$('saveNote').textContent="That file isn't a Hallowed Ward save.";return}
   pendingSave=d;const s=d.save,lv=Math.max(1,s.level|0);$('saveNote').textContent='';show('saveBtns',false);
-  $('saveAskT').textContent=`Load ${String(s.name||'Warden')}, level ${lv}? It replaces ${save.made?`${save.name}, level ${save.level},`:'the save'} in this browser.`;show('saveAsk',true)};
+  $('saveAskT').textContent=`Load ${String(s.name||'Warden')}, level ${lv}? It replaces ${save.made?`${save.name}, level ${save.level},`:'the save'} in this browser.`;$('legacy').open=true;show('saveAsk',true);$('saveAsk').scrollIntoView({block:'center'})};
 $('saveNo').onclick=()=>{pendingSave=null;show('saveAsk',false);show('saveBtns',true)};
 $('saveYes').onclick=()=>{const d=pendingSave;if(!d)return;SAVE_LOCK=true;try{localStorage.setItem(SAVE_KEY,JSON.stringify(d.save));if(d.party&&typeof d.party==='object')localStorage.setItem(PARTY_KEY,JSON.stringify(d.party))}catch{SAVE_LOCK=false;$('saveNote').textContent="This browser wouldn't store the save.";return}
-  $('saveNote').textContent='Loaded. Restarting…';location.reload()};
+  Cloud.touch();try{sessionStorage.setItem('hw-loaded','1')}catch{}$('saveNote').textContent='Loaded. Restarting…';location.reload()};
+$('oldSave').onclick=()=>{show('setWrap',true);syncSettings();$('legacy').open=true;$('saveFile').click()};
+$('ldSign').onclick=async()=>{await Cloud.signIn();if(Cloud.user)show('loadedWrap',false);else $('ldN').textContent=Cloud.note};$('ldLater').onclick=()=>show('loadedWrap',false);
 $('qSel').onchange=e=>{save.settings.q=+e.target.value;persist();applyQuality()};
 $('sensIn').oninput=e=>{save.settings.sens=+e.target.value;persist()};
 $('volIn').oninput=e=>{save.settings.vol=+e.target.value;Snd.setVol(save.settings.vol);persist()};
@@ -294,7 +296,7 @@ function startGame(kind,wake){
   canvas.focus()}
 function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine();persist();Cloud.title()}
 $('verTag').textContent='v'+CFG.VERSION;$('pauseVer').textContent='Version '+CFG.VERSION;
-function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);show('oldSave',!save.made);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed
