@@ -57,7 +57,9 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(this.sv.size)s.sv=[...this.sv]},
   in(peers){if(Net.mode==='solo'){this.host=null;return}
     for(const p of peers){const s=p.s;if(!s)continue;
-      if(s.pf&&typeof s.pf==='object'){const f=this.clean(s.pf);if(s.h===1&&!Net.host)this.host=f;else if(s.h===1&&this.host&&this.host.code===f.code)Object.assign(this.host,f);this.merge(f)}
+      if(s.pf&&typeof s.pf==='object'){const f=this.clean(s.pf);if(s.h===1&&!Net.host){this.host=f;
+        // joining a friend makes their world yours (kept in your worlds list; your own stays there too)
+        if(Net.adopt){Net.adopt=false;if(f.code&&f.code!==this.rec.code){this.tripEnd();this.joinRec(f);if(this.fb)this.fbOpen().catch(()=>{});if(G.mode==='play'||G.mode==='title')toast(`You are now part of ${f.name}.${this.fresh?" You start here at level 1 with the Warden's blade.":''}`)}}}else if(s.h===1&&this.host&&this.host.code===f.code)Object.assign(this.host,f);this.merge(f)}
       if(Array.isArray(s.pt)&&s.h===1&&!Net.host&&this.host&&this.host.code===s.pt[0])this.host.clock=Math.max(this.host.clock,+s.pt[2]||0);
       // a guest saved a village in this (the host's) war
       if(Net.host&&Array.isArray(s.sv)){const W=NL.W||NL.world();for(const id of s.sv)if(Number.isInteger(id)&&!this.rec.saved.includes(id)&&W&&W.sites[id]&&W.sites[id].k==='village'){this.rec.saved.push(id);this.note(`saved ${W.sites[id].name} from the flames`,{who:safeName(s.n)});if(this.fb)this.fbSaved(this.rec.code,id)}}}
@@ -100,8 +102,8 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     else if(a.k==='done'){if(!r.done.includes(a.id))r.done.push(a.id)}else if(a.k==='prog'){r.prog[a.id]=Math.max(r.prog[a.id]|0,a.ph|0)}else if(a.k==='ca'){if(r.ca[a.i]==null)r.ca[a.i]=a.tid}else if(a.k==='ord'){if(!r.ord)r.ord={};if(r.ord[a.i]==null&&ordOk(a.i,a.o))r.ord[a.i]=a.o.map(Number)}else if(a.k==='herald'&&HERALD_KEYS.includes(a.key)){if(r.heralds[a.key]==null)r.heralds[a.key]=Math.floor(r.clock)}else if(a.k==='won'){if(r.won==null)r.won=Math.floor(r.clock)}else if(a.k==='reb'&&typeof a.id==='string'){if(!r.reb.includes(a.id))r.reb.push(a.id)}},
   // a change to the war: made in our own record, or (when visiting someone else's war) sent to its host, who also passes it
   // on to Firebase (sending it from here too would push the same control bar twice)
-  act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
-    if(!own&&Net.hostId)NLNet.send(Net.hostId,'pact',{a});if(this.fb&&own)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
+  act(a){const c=this.cur(),own=c===this.rec||c.code===this.rec.code,viaHost=Net.mode!=='solo'&&!Net.host&&!!Net.hostId;if(own){this.apply(this.rec,a);this.store()}if(c!==this.rec)this.apply(c,a);
+    if(viaHost)NLNet.send(Net.hostId,'pact',{a});else if(this.fb&&own)this.fbAct(c.code,a);Missions.cacheKey='';if(a.k==='ctrl'){Tower.wash=null}},
   async fbAct(code,a){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=this.clean(Object.assign({},s.data(),{code}));this.apply(d,a);
       tx.update(ref,a.k==='ctrl'?{ctrl:d.ctrl}:a.k==='done'?{done:d.done}:a.k==='prog'?{prog:d.prog}:a.k==='herald'?{heralds:d.heralds}:a.k==='won'?{won:d.won}:a.k==='reb'?{reb:d.reb}:a.k==='ord'?{ord:d.ord}:{ca:d.ca})})}catch(e){}},
   leave(){this.tripEnd();const old=this.rec.name;this.keep();this.rec=this.blank(0);this.wear(this.rec.code,this.rec.seed);this.member();this.note('founded the party');save.nl.seed=this.rec.seed;persist();this.store();if(this.fb)this.fbCreate();return old},

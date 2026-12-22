@@ -177,7 +177,7 @@ $('dlg').addEventListener('click',()=>{if(Dlg.on)Dlg.advance()});
 /* ===================== menus ===================== */
 function show(id,on){$(id).classList.toggle('hidden',!on)}
 function togglePause(){if(G.mode!=='play')return;if(G.lvlOpen&&$('pauseWrap').classList.contains('hidden'))return; // the level-up choice comes first: no pause menu on top of it
-  const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':'Kindlewick carries on while you rest here.';G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
+  const on=$('pauseWrap').classList.contains('hidden');show('pauseWrap',on);show('pSkip',on&&Tut.i<TI.done);$('pauseNote').textContent=Net.mode==='solo'?'The village holds its breath.':`The world carries on while you rest here. Friends join with ${Net.code}.`;G.paused=on&&Net.mode==='solo';if(on)releasePointer()}
 $('pResume').onclick=()=>togglePause();
 $('pSkip').onclick=()=>{togglePause();if(Tut.i>=TI.done)return;Dlg.reset();if(!save.ch1.reward){save.ch1.reward=true;gainXP(300)}Tut.set(TI.done);toast('Trial skipped.')};
 $('pSettings').onclick=()=>{show('setWrap',true);syncSettings()};
@@ -198,7 +198,7 @@ $('setClose').onclick=()=>show('setWrap',false);
 $('doneStay').onclick=()=>show('doneWrap',false);
 $('doneTitle').onclick=()=>{show('doneWrap',false);toTitle()};
 $('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
-function syncSettings(){const s=save.settings;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake;
+function syncSettings(){const s=save.settings;$('setName').value=save.name;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake;
   const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);$('saveNote').textContent=t?'Move your Warden, gear, bestiary and party to another browser or computer.':'Save to a file here. To load a save, open Settings from the title screen.'}
 /* ----- moving a save to another browser or computer: both the Warden's save and the party record, in one file ----- */
 const SAVE_TAG='hallowed-ward-save';let pendingSave=null;
@@ -221,17 +221,55 @@ $('volIn').oninput=e=>{save.settings.vol=+e.target.value;Snd.setVol(save.setting
 $('invIn').onchange=e=>{save.settings.inv=e.target.checked;persist()};
 $('shakeIn').onchange=e=>{save.settings.shake=e.target.checked;persist()};
 function applyQuality(){const q=QS();const s=W.sun.shadow;if(s.mapSize.x!==q.shadow){s.mapSize.set(q.shadow,q.shadow);if(s.map){s.map.dispose();s.map=null}}if(W.motes)W.motes.geometry.setDrawRange(0,q.motes);buildGrass();resize();buildPost()}
-async function openCoop(){show('coopWrap',true);$('nameInput').value=save.name;show('lobbyIdle',!Net.lobby);show('lobbyActive',Net.lobby);$('netTag').textContent='Detecting connection';$('netTag').className='tag';$('netNote').textContent='';
+async function openCoop(){show('coopWrap',true);$('nameInput').value=save.name;show('lobbyIdle',!Net.lobby);show('lobbyActive',Net.lobby);coopRender();$('netTag').textContent='Detecting connection';$('netTag').className='tag';$('netNote').textContent='';
   const room=await detectRoom();
-  if(room){$('netTag').textContent='Live room through Claude';$('netNote').textContent='Friends who can open this page join with your room code. Use Share to invite them.'}
-  else if(hasRTC()){$('netTag').textContent='Peer-to-peer (WebRTC)';$('netNote').textContent='Share the room code. Each player needs this page open; browsers connect to each other directly.'}
+  if(room){$('netTag').textContent='Live room through Claude';$('netNote').textContent='Friends who can open this page join with your code. Use Share to invite them.'}
+  else if(hasRTC()){$('netTag').textContent='Peer-to-peer (WebRTC)';$('netNote').textContent=''}
   else{$('netTag').textContent='Online play unavailable here';$('netTag').className='tag warn';$('netNote').textContent='This browser view blocks live connections. Host the file on any static site to play together.'}}
-$('nameInput').addEventListener('input',e=>{save.name=safeName(e.target.value);persist()});
-$('hostBtn').onclick=async()=>{const b=$('hostBtn');b.disabled=true;$('netNote').textContent='Opening a room';try{const code=await netHost(t=>$('netNote').textContent=t);Net.lobby=true;$('netNote').textContent=Net.mode==='room'?'Room open. Invite friends with Share, then give them the code.':Net.oneOff?`Your usual code is busy (is the game open in another tab?), so this session uses ${code}. Send this one to your friends.`:'Room open. Your code is your party code, the same every time you host.';$('roomCode').textContent=code;show('lobbyIdle',false);show('lobbyActive',true);show('startCoop',true);netStatus('Waiting for Wardens. You can also enter alone; others may join later.')}catch(e){$('netNote').textContent=e.message}b.disabled=false};
-$('joinBtn').onclick=async()=>{const b=$('joinBtn');b.disabled=true;$('netNote').textContent='Searching for the village';try{let code=null;for(let i=0;;i++){try{code=await netConnect($('codeInput').value,false);break}catch(e){if(!/Nobody is hosting/.test(e.message)||i>=4)throw e;$('netNote').textContent=`No host with that code yet. Trying again\u2026 (${i+1} of 4)`;await new Promise(r=>setTimeout(r,3000))}}Net.lobby=true;Net.lastHostSeen=performance.now();$('roomCode').textContent=code;show('lobbyIdle',false);show('lobbyActive',true);show('startCoop',false);$('netNote').textContent='Joined the village.';netStatus('Joined. Waiting for the host to enter Kindlewick.')}catch(e){$('netNote').textContent=e.message}b.disabled=false};
-$('leaveLobby').onclick=()=>{netLeave();Net.lobby=false;show('lobbyIdle',true);show('lobbyActive',false)};
-$('startCoop').onclick=()=>startGame('coop');
-$('copyCode').onclick=async()=>{const t=`Join me in Kindlewick (Hallowed Ward). Room code: ${Net.code}`;try{await navigator.clipboard.writeText(t);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Code: '+Net.code}setTimeout(()=>$('copyCode').textContent='Copy invite',1800)};
+function setName(v,done){save.name=safeName(v)||'Warden';persist();if(done){Party.member();Party.store();if(Party.fb)Party.fbMember()}}
+$('nameInput').addEventListener('input',e=>setName(e.target.value));$('nameInput').addEventListener('change',e=>setName(e.target.value,true));
+$('setName').addEventListener('input',e=>setName(e.target.value));$('setName').addEventListener('change',e=>setName(e.target.value,true));
+/* ----- Play with friends: one screen. Your world and its code, join a friend, the worlds you've played. Playing a
+   world joins whoever is already in it, or opens it for friends if nobody is; joining a friend makes their world yours. ----- */
+let coopBusy=false,anywayCode=null;
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+function coopRender(){const r=Party.rec;if(!r)return;$('cwName').textContent=r.name;$('cwCode').textContent=r.code;
+  const L=Party.list().filter(p=>!p.now);show('cwListBox',L.length>0);
+  $('cwList').innerHTML=L.map(p=>`<button class="pyv-r" data-code="${esc(p.code)}"><b>${esc(p.name)}</b><small>${esc(p.code)} \u00b7 level ${p.lv|0} \u00b7 ${fmtAgo(p.t)}</small><span>Play</span></button>`).join('');
+  $('cwList').querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>playWorld(b.dataset.code))}
+function coopActive(head,code,status){show('lobbyIdle',false);show('lobbyActive',true);show('cwAnyway',false);$('laHead').textContent=head;$('roomCode').textContent=code;netStatus(status)}
+function coopIdle(){show('lobbyIdle',true);show('lobbyActive',false);coopRender()}
+async function playWorld(code){if(coopBusy)return;coopBusy=true;show('cwAnyway',false);$('netNote').textContent='';
+  try{if(code!==Party.rec.code){$('netNote').textContent='Switching worlds\u2026';await Party.rejoin(code);Tower.base=null;Tower.seed=0;NL.W=null;updateSaveLine();coopRender()}
+    coopActive(Party.rec.name,code,'Looking for friends already in this world\u2026');
+    for(let i=0;i<3;i++){
+      try{await netConnect(code,false);Net.adopt=false;Net.lobby=true;Net.lastHostSeen=performance.now();netStatus('Found them. Joining\u2026');return}catch(e){if(!/Nobody is hosting/.test(e.message))throw e}
+      try{await netConnect(code,true);Net.lobby=true;Net.oneOff=false;startGame('coop');return}catch(e){if(!/taken/.test(e.message))throw e}
+      netStatus('Someone is opening this world right now. Trying again\u2026');await sleepMs(2500)}
+    // still held after that: usually your own last session closing down, so wait for it
+    const c=await netHost(t=>netStatus(t));Net.lobby=true;$('roomCode').textContent=c;startGame('coop')}
+  catch(e){netLeave();Net.lobby=false;coopIdle();$('netNote').textContent=e.message}finally{coopBusy=false}}
+async function joinFriend(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length<5){$('netNote').textContent="Type your friend's code: the letters and numbers under \"Your world\" on their screen.";return}
+  if(code===Party.rec.code)return playWorld(code);
+  if(coopBusy)return;coopBusy=true;show('cwAnyway',false);$('netNote').textContent='';
+  try{coopActive("Joining a friend's world",code,'Looking for your friend\u2026');
+    for(let i=0;;i++){try{await netConnect(code,false);break}catch(e){if(!/Nobody is hosting/.test(e.message)||i>=3)throw e;netStatus(`Nobody is in that world yet. Trying again\u2026 (${i+1} of 3)`);await sleepMs(3000)}}
+    Net.adopt=true;Net.lobby=true;Net.lastHostSeen=performance.now();netStatus('Found them. Joining their world\u2026')}
+  catch(e){netLeave();Net.lobby=false;coopIdle();
+    if(/Nobody is hosting/.test(e.message)){const can=!!Party.villages()[code]||Party.fbState==='on';anywayCode=can?code:null;show('cwAnyway',can);
+      $('netNote').textContent=can?'Nobody is in that world right now. Ask your friend to press Play my world, or play it without them:':'Nobody is in that world right now. Ask your friend to press Play my world, then try again.'}
+    else $('netNote').textContent=e.message}
+  finally{coopBusy=false}}
+$('hostBtn').onclick=()=>playWorld(Party.rec.code);
+$('joinBtn').onclick=()=>joinFriend($('codeInput').value);
+$('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinFriend($('codeInput').value)});
+$('cwAnywayBtn').onclick=async()=>{const code=anywayCode;if(!code)return;show('cwAnyway',false);
+  if(!Party.villages()[code]){try{await Party.fbJoin(code);Tower.base=null;Tower.seed=0;NL.W=null;updateSaveLine()}catch(e){$('netNote').textContent=e.message;return}}playWorld(code)};
+$('cwDetails').onclick=()=>partyUI.open();
+$('leaveLobby').onclick=()=>{netLeave();Net.lobby=false;coopIdle()};
+$('copyCode').onclick=async()=>{const code=Net.lobby&&Net.code?Net.code:Party.rec.code,url=/^https?:/.test(location.protocol)?' '+location.origin+location.pathname:'',t=`Join my world in Hallowed Ward${url}: Play with friends > Join a friend's world, code ${code}`;
+  try{await navigator.clipboard.writeText(t);$('copyCode').textContent='Copied'}catch(e){$('copyCode').textContent='Code: '+code}setTimeout(()=>$('copyCode').textContent='Copy invite',1800)};
 function renderLobby(peers){const rows=[`<div style="--c:${SHELLS[save.look.top].c}">${esc(safeName(save.name))} (you)${Net.host?' &middot; host':''}</div>`];for(const p of peers){const s=p.s||{};rows.push(`<div style="--c:${SHELLS[decLook(s.ap).top].c}">${esc(safeName(s.n))}${s.h?' &middot; host':''}${p.guest?' &middot; guest':''}</div>`)}const h=rows.join('');if(h!==G.lobbyHTML){G.lobbyHTML=h;$('lobbyList').innerHTML=h}
   if(Net.mode==='room'&&!Net.host&&!peers.some(p=>p.s&&p.s.h===1))netStatus('Waiting for the host to appear in this room.')}
 function lobbyTick(){if(Net.lobby&&G.mode==='title'&&Net.mode!=='solo'){const now=performance.now();if(now-Net.lastSend>120){Net.lastSend=now;netPublish(myState())}const peers=netPeers();renderLobby(peers);const hp=peers.find(p=>p.s&&p.s.h===1&&p.s.go===1);if(!Net.host&&hp){Net.hostId=hp.id;startGame('coop')}}}
@@ -251,7 +289,7 @@ function startGame(kind,wake){
   canvas.focus()}
 function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
 $('verTag').textContent='v'+CFG.VERSION;$('pauseVer').textContent='Version '+CFG.VERSION;
-function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',NL.canEnter());if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
+function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
 /* ===================== prologue =====================
    A skippable flyover: from the Spark in the southern sky, north to the Tyrant's spire, over the sealed

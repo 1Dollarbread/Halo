@@ -198,23 +198,18 @@ const partyUI={
   close(){show('partyWrap',false)},
   render(){if($('partyWrap').classList.contains('hidden'))return;const r=Party.rec,left=CLOCK_MAX-r.clock;
     $('pyName').value=document.activeElement===$('pyName')?$('pyName').value:r.name;$('pyCode').textContent=r.code;$('pyClock').textContent=left<=0?'0h 00m':fmtClock(left);
-    const st={off:'Kept on this computer. Friends join it by playing co-op with you and choosing Join this party in the Watchtower.',connecting:'Connecting to the party server\u2026',
-      on:'Shared online: everyone in the party sees the same world, clock and log, even on different nights.',failed:'The party server could not be reached, so this computer\u2019s copy is used for now.'}[Party.fbState];
-    $('pyState').textContent=st;show('pyJoinRow',Party.fbState==='on');
+    const st={off:'Kept on this computer. Friends join it with the code while you play it.',connecting:'Connecting to the party server\u2026',
+      on:'Shared online: everyone in this world sees the same map, clock and log, even on different nights.',failed:'The party server could not be reached, so this computer\u2019s copy is used for now.'}[Party.fbState];
+    $('pyState').textContent=st;
     const ms=Object.entries(r.members).sort((a,b)=>b[1].last-a[1].last);
     $('pyMembers').innerHTML=ms.map(([k,m])=>`<div><span>${esc(m.n)}${k===Party.pid()?' (you)':''}</span><small style="margin-left:auto">${k===Party.pid()?'here now':fmtAgo(m.last)} \u00b7 ${fmtClock(m.north||0)} north</small></div>`).join('');
     $('pyLog').innerHTML=r.log.slice(-6).reverse().map(e=>`<div class="tw-l"><b>${esc(e.who)}</b> ${esc(e.txt)} <small>${fmtAgo(e.t)}</small></div>`).join('')||'<p class="note">Nothing yet.</p>';
     show('pyEnd',r.won!=null);
-    $('pyList').innerHTML=Party.list().map(p=>`<button class="pyv-r${p.now?' now':''}" data-code="${esc(p.code)}"${p.now?' disabled':''}><b>${esc(p.name)}</b><small>${esc(p.code)} \u00b7 level ${p.lv|0} \u00b7 ${p.now?'playing now':fmtAgo(p.t)}</small><span>${p.now?'Here now':'Rejoin'}</span></button>`).join('');
-    $('pyList').querySelectorAll('[data-code]:not(:disabled)').forEach(b=>b.onclick=async()=>{b.disabled=true;$('pyMsg').textContent='Heading back\u2026';
-      try{const n=await Party.rejoin(b.dataset.code);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`Back in ${n}, at level ${save.level}.`}catch(e){$('pyMsg').textContent=e.message}this.render();updateSaveLine()});
-    $('pyLeave').textContent=this.armed?'Sure? You start it at level 1 (this party stays in your list)':'Found a new party'}};
-$('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>partyUI.close();$('pyEnd').onclick=()=>{partyUI.close();endCard()};
+    $('pyLeave').textContent=this.armed?'Sure? You start it at level 1 (this world stays in your list)':'Found a new world'}};
+$('mParty').onclick=()=>{Snd.init();partyUI.open()};$('pyClose').onclick=()=>{partyUI.close();if(typeof coopRender==='function')coopRender()};$('pyEnd').onclick=()=>{partyUI.close();endCard()};
 $('pyName').onchange=()=>{Party.rename($('pyName').value);partyUI.render();updateSaveLine()};
 $('pyCopy').onclick=()=>{try{navigator.clipboard.writeText(Party.rec.code);$('pyCopy').textContent='Copied'}catch(e){}};
-$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You founded a new party. ${old} stays in your list.`);partyUI.render();updateSaveLine()};
-$('pyJoin').onclick=async()=>{const b=$('pyJoin');b.disabled=true;$('pyMsg').textContent='Looking for the party\u2026';
-  try{const n=await Party.fbJoin($('pyCodeIn').value);Tower.base=null;Tower.seed=0;NL.W=null;$('pyMsg').textContent=`You joined ${n}${Party.fresh?': you start here at level 1 with the Warden\'s blade':`, at level ${save.level}`}.`}catch(e){$('pyMsg').textContent=e.message}b.disabled=false;partyUI.render();updateSaveLine()};
+$('pyLeave').onclick=()=>{if(!partyUI.armed){partyUI.armed=true;partyUI.render();return}partyUI.armed=false;const old=Party.leave();Tower.base=null;Tower.seed=0;NL.W=null;toast(`You founded a new world. ${old} stays in your list.`);partyUI.render();updateSaveLine()};
 
 /* "while you were away": shown once when you start playing, if friends did things since you were last here */
 function awayCard(){const ev=Party.away();Party.seenAt=Date.now();if(!ev)return;

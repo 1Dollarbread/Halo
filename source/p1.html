@@ -120,6 +120,7 @@
 .pyv-r b{grid-area:n;font:700 14px Cinzel,serif;color:#f1e3c3}.pyv-r small{grid-area:s;color:#9a8b6c;font-size:13px}.pyv-r span{grid-area:a;font:700 12px Cinzel,serif;color:#c9a45c;letter-spacing:.06em}
 .pyv-r:hover:not(:disabled){border-color:#f1e3c3}.pyv-r.now{cursor:default;border-color:#c9a45c;background:rgba(201,164,92,.08)}.pyv-r.now span{color:#9a8b6c}
 .ver{position:absolute;right:calc(14px + var(--sar));bottom:calc(10px + var(--sab));font:600 12px Cinzel,serif;letter-spacing:.06em;color:rgba(230,215,182,.55);pointer-events:none;z-index:2}
+.cw-world{margin:10px 0 4px;padding:12px 14px;border:1px solid rgba(201,164,92,.45);border-radius:6px;background:rgba(201,164,92,.06)}.cw-name{font:700 18px Cinzel,serif;color:#f1e3c3;margin:2px 0 6px}
 /* the pick-up comparison */
 .prompt .cmp{font:500 14px "Cormorant Garamond",serif;color:#d9cba8;margin-left:4px}.prompt .cmp b{font-weight:700}.prompt .cmp b.up{color:#9ee37a}.prompt .cmp b.dn{color:#ff8a6a}
 /* shield and potions over the weapon panel */
@@ -542,7 +543,7 @@ claude-share,claude-people{display:inline-flex}
       <button class="mbtn" id="mSolo">Begin</button>
       <button class="mbtn hidden" id="mWard">Wardrobe and race</button>
       <button class="mbtn hidden" id="mParty">Party</button>
-      <button class="mbtn" id="mCoop">Co-op expedition</button>
+      <button class="mbtn" id="mCoop">Play with friends</button>
       <button class="mbtn" id="mPrologue">Watch the prologue</button>
       <button class="mbtn" id="mSettings">Settings</button>
     </nav>
@@ -550,41 +551,45 @@ claude-share,claude-people{display:inline-flex}
   </div>
 </section>
 
-<div class="wrap hidden" id="coopWrap"><div class="panel" role="dialog" aria-labelledby="coopH"><div class="pin">
-  <h2 id="coopH">Co-op expedition</h2>
-  <p>Up to eight Wardens share Kindlewick and the north. One hosts; everyone else joins with the code shown in the host's lobby.</p>
+<div class="wrap hidden" id="coopWrap"><div class="panel coop" role="dialog" aria-labelledby="coopH"><div class="pin">
+  <h2 id="coopH">Play with friends</h2>
   <div class="row" style="margin:6px 0"><span class="tag" id="netTag">Detecting connection</span><claude-share></claude-share><claude-people></claude-people></div>
   <p class="note" id="netNote"></p>
-  <div class="field"><label for="nameInput">Your name</label><input class="inp" id="nameInput" maxlength="16" autocomplete="off" spellcheck="false"></div>
-  <div class="rule"></div>
   <div id="lobbyIdle">
-    <div class="row"><button class="btn pri" id="hostBtn">Host expedition</button></div>
-    <div class="field" style="margin-top:16px"><label for="codeInput">Join with the host's code</label>
-      <div class="row"><input class="inp" id="codeInput" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="joinBtn">Join</button></div></div>
+    <div class="field"><label for="nameInput">Your name</label><input class="inp" id="nameInput" maxlength="16" autocomplete="off" spellcheck="false"></div>
+    <div class="cw-world">
+      <div class="note">Your world</div>
+      <div class="cw-name" id="cwName">-</div>
+      <div class="row"><div class="code" id="cwCode">------</div><button class="btn ghost" id="copyCode">Copy invite</button></div>
+      <p class="note">Friends join you with this code. It stays the same.</p>
+      <div class="row"><button class="btn pri" id="hostBtn">Play my world</button><button class="btn ghost" id="cwDetails">Members and log</button></div>
+    </div>
+    <div class="rule"></div>
+    <div class="field"><label for="codeInput">Join a friend's world</label>
+      <div class="row"><input class="inp" id="codeInput" maxlength="6" autocomplete="off" spellcheck="false" placeholder="Their code" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="joinBtn">Join</button></div></div>
+    <div class="row hidden" id="cwAnyway"><button class="btn" id="cwAnywayBtn">Play it anyway</button></div>
+    <div id="cwListBox"><div class="tw-k">Worlds you've played</div><div class="pyv" id="cwList"></div></div>
   </div>
   <div id="lobbyActive" class="hidden">
-    <div class="note">Room code</div>
-    <div class="row"><div class="code" id="roomCode">----</div><button class="btn ghost" id="copyCode">Copy invite</button></div>
+    <div class="note" id="laHead">World</div>
+    <div class="row"><div class="code" id="roomCode">----</div></div>
     <div class="plist" id="lobbyList"></div>
     <p class="note" id="lobbyStatus"></p>
-    <div class="row"><button class="btn pri" id="startCoop">Enter Kindlewick</button><button class="btn ghost" id="leaveLobby">Leave</button></div>
+    <div class="row"><button class="btn ghost" id="leaveLobby">Cancel</button></div>
   </div>
   <div class="rule"></div>
   <div class="row"><button class="btn ghost" id="coopClose">Back</button></div>
 </div></div></div>
 
 <div class="wrap hidden" id="partyWrap"><div class="panel" role="dialog" aria-labelledby="pyH"><div class="pin">
-  <h2 id="pyH">Your party</h2>
-  <p>One world, one map and one clock, shared by everyone in the party. The clock only runs while someone is in the Northlands.</p>
-  <div class="field"><label for="pyName">Party name</label><input class="inp" id="pyName" maxlength="32" autocomplete="off" spellcheck="false"></div>
-  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div><div class="note">Party code</div><div class="row"><div class="code" id="pyCode">------</div><button class="btn ghost" id="pyCopy">Copy</button></div></div>
+  <h2 id="pyH">Your world</h2>
+  <p>One map and one 50-hour clock, shared by everyone in this world. The clock only runs while someone is in the Northlands.</p>
+  <div class="field"><label for="pyName">World name</label><input class="inp" id="pyName" maxlength="32" autocomplete="off" spellcheck="false"></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div><div class="note">Code</div><div class="row"><div class="code" id="pyCode">------</div><button class="btn ghost" id="pyCopy">Copy</button></div></div>
     <div style="text-align:right"><div class="note">Time left</div><div class="code" id="pyClock">50h 00m</div></div></div>
   <p class="note" id="pyState"></p>
-  <div id="pyJoinRow" class="hidden"><div class="field"><label for="pyCodeIn">Join a friend's party with its code</label>
-    <div class="row"><input class="inp" id="pyCodeIn" maxlength="6" autocomplete="off" spellcheck="false" style="text-transform:uppercase;flex:1;min-width:140px"><button class="btn" id="pyJoin">Join</button></div></div></div>
   <p class="note" id="pyMsg"></p>
   <div class="rule"></div>
-  <div class="tw-k">Your parties</div><p class="note" style="margin:0 0 6px">Each party keeps its own level and gear; a party you're new to starts you at level 1 with the Warden's blade. Your name, race and clothes go everywhere with you.</p><div class="pyv" id="pyList"></div>
   <div class="tw-k">Members</div><div class="plist" id="pyMembers"></div>
   <div class="tw-k">Lately</div><div id="pyLog"></div>
   <div class="rule"></div>
@@ -621,6 +626,7 @@ claude-share,claude-people{display:inline-flex}
   <h2 id="setH">Settings</h2>
   <div class="rule"></div>
   <div class="set">
+    <label for="setName">Your name</label><input class="inp" id="setName" maxlength="16" autocomplete="off" spellcheck="false">
     <label for="qSel">Graphics quality</label><select class="inp" id="qSel"><option value="0">Swift (phones, laptops)</option><option value="1">Hallowed (recommended)</option><option value="2">Radiant (strong GPU)</option></select>
     <label for="sensIn">Camera sensitivity</label><input type="range" id="sensIn" min="0.3" max="2.5" step="0.05">
     <label for="volIn">Volume</label><input type="range" id="volIn" min="0" max="1" step="0.05">
