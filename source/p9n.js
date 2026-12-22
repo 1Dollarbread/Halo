@@ -196,7 +196,7 @@ const ART={ready:false,types:{},base:{}},ART_SLOTS=['leg','boot','torso','sleeve
 const ARTM={};
 function artMats(){if(!ARTM.cloth){ARTM.cloth=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,envMapIntensity:.55,side:THREE.DoubleSide});
   ARTM.metal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.8,envMapIntensity:1.05,side:THREE.DoubleSide});
-  ARTM.glow=new THREE.MeshBasicMaterial({vertexColors:true,color:new THREE.Color(3,3,3)})}return ARTM}
+  ARTM.glow=new THREE.MeshBasicMaterial({vertexColors:true,color:new THREE.Color(2,2,2)})}return ARTM}
 // each enemy's colours for the shared body (sRGB); `metal` lists the slots that are armour
 const HUM_PAL={
   yes_blade:{leg:'#454a57',boot:'#3d2b20',torso:'#cfc6b0',sleeve:'#cfc6b0',fore:'#454a57',glove:'#5c412d'},

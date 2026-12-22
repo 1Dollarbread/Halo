@@ -43,7 +43,7 @@ function netPublish(state){
 function netStatus(t){const el=$('lobbyStatus');if(el)el.textContent=t}
 function safeName(s){return String(s||'Warden').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').slice(0,16)||'Warden'}
 function remoteAvatar(id,s){let a=remotes.get(id);if(!a){const rig=buildWarden(decLook(s.ap));scene.add(rig.root);const pl=document.createElement('div');pl.className='plate';pl.innerHTML='<div class="pn"></div><div class="bar hp"><i></i></div>';$('plates').appendChild(pl);
-  a={rig,x:s.x||0,z:s.z||0,r:s.r||0,lk:JSON.stringify(s.ap||[]),act:'idle',t:0,sp:0,plate:pl,light:null,swung:true};if(QS().lights){a.light=new THREE.PointLight(new THREE.Color(1,.55,.3),3,8,2);scene.add(a.light)}remotes.set(id,a)}return a}
+  a={rig,x:s.x||0,z:s.z||0,r:s.r||0,lk:JSON.stringify(s.ap||[]),act:'idle',t:0,sp:0,plate:pl,light:null,swung:true};if(QS().lights){a.light=new THREE.PointLight(new THREE.Color(1,.62,.4),2.2,8,2);scene.add(a.light)}remotes.set(id,a)}return a}
 function dropRemote(id){const a=remotes.get(id);if(!a)return;disposePill(a.rig);if(a.horse)scene.remove(a.horse.root);a.plate.remove();if(a.light)scene.remove(a.light);remotes.delete(id)}
 const inGame=()=>G.mode==='play';
 function myState(){const s={n:safeName(save.name),ap:encLook(save.look),h:Net.host?1:0,go:inGame()?1:0,rn:G.run,x:rnd1(P.x),z:rnd1(P.z),r:rnd1(P.r,2),a:PACT.indexOf(P.act),t:rnd1(P.actT,2),sp:rnd1(P.sp),hp:rnd1(P.hp/stats().hp,2),st:P.seat?rnd1(P.seat,2):0};
@@ -102,7 +102,7 @@ let composer,bloom,rays,grade,rt;
 function buildPost(){
   const q=QS(),w=innerWidth,h=innerHeight,pxr=renderer.getPixelRatio();
   if(composer){try{composer.dispose();bloom.dispose()}catch(e){}}
-  rt=new THREE.WebGLRenderTarget(w*pxr,h*pxr,{type:THREE.HalfFloatType,samples:renderer.capabilities.isWebGL2?q.msaa:0});
+  rt=new THREE.WebGLRenderTarget(w*pxr,h*pxr,{type:THREE.HalfFloatType,samples:renderer.capabilities.isWebGL2?DR.msaa():0});
   composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pxr);composer.setSize(w,h);
   W.renderPass=new RenderPass(scene,camera);composer.addPass(W.renderPass);
   rays=new ShaderPass({uniforms:{tDiffuse:{value:null},uSun:{value:new THREE.Vector2(.5,.5)},uStr:{value:0},uAsp:{value:w/h}},
@@ -110,9 +110,10 @@ function buildPost(){
     fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uSun;uniform float uStr,uAsp;varying vec2 vUv;
       void main(){vec4 base=texture2D(tDiffuse,vUv);if(uStr<.001){gl_FragColor=base;return;}vec2 d=(vUv-uSun)/float(${Math.max(8,q.rays)})*.9;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5453);vec2 c=vUv-d*j;float il=1.;vec3 acc=vec3(0.);
       for(int i=0;i<${Math.max(8,q.rays)};i++){c-=d;vec3 s=texture2D(tDiffuse,c).rgb;float l=max(dot(s,vec3(.3,.59,.11))-1.,0.)*smoothstep(.32,.04,length((c-uSun)*vec2(uAsp,1.)));acc+=min(s*l,vec3(6.))*il;il*=.965;}
-      gl_FragColor=vec4(base.rgb+acc*uStr*.06*vec3(1.,.8,.6),base.a);}`});
+      gl_FragColor=vec4(base.rgb+acc*uStr*.035*vec3(1.,.86,.72),base.a);}`});
   rays.enabled=q.rays>0;composer.addPass(rays);
-  bloom=new UnrealBloomPass(new THREE.Vector2(w,h),.62,.55,.9);composer.addPass(bloom);
+  // bloom at half the size it used to be (the blur hides it), softer and only on what is truly bright
+  bloom=new UnrealBloomPass(new THREE.Vector2(w,h),.34,.42,1.02);{const bs=bloom.setSize.bind(bloom);bloom.setSize=(a,b)=>bs(Math.max(2,a*.5),Math.max(2,b*.5))}composer.addPass(bloom);
   composer.addPass(new OutputPass());
   grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uLow:{value:0},uDiag:{value:-1},uDC:{value:new THREE.Vector2(.5,.5)},uAsp:{value:w/h}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -121,12 +122,12 @@ function buildPost(){
       void main(){vec2 uv=vUv;vec2 cc=uv-.5;float r2=dot(cc,cc);
         if(uDiag>=0.){vec2 dd=(uv-uDC)*vec2(uAsp,1.);float dl=length(dd);float wv=exp(-pow((dl-uDiag*1.6)*14.,2.))*(1.-uDiag);uv+=normalize(dd+1e-4)*wv*.012;}
         vec3 c;c.r=texture2D(tDiffuse,uv+cc*r2*.006).r;c.g=texture2D(tDiffuse,uv).g;c.b=texture2D(tDiffuse,uv-cc*r2*.006).b;
-        float lum=dot(c,vec3(.299,.587,.114));c=mix(vec3(lum),c,1.-uLow*.55);c=mix(c,c*vec3(1.05,.98,.92),.5);
+        float lum=dot(c,vec3(.299,.587,.114));c=mix(vec3(lum),c,.86-uLow*.5);c=mix(c,c*vec3(1.03,.99,.95),.3);
         c*=1.-smoothstep(.18,.85,r2*1.4)*.5;c+=(h(uv*vec2(1920.,1080.)+uT)-.5)*.03;
         if(uDiag>=0.){vec2 dd=(vUv-uDC)*vec2(uAsp,1.);float wv=exp(-pow((length(dd)-uDiag*1.6)*10.,2.))*(1.-uDiag);c+=vec3(.9,.45,.25)*wv*.35;}
         gl_FragColor=vec4(c,1.);}`});
   composer.addPass(grade)}
-function resize(){const q=QS();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);grade.uniforms.uAsp.value=rays.uniforms.uAsp.value=innerWidth/innerHeight}}
+function resize(){renderer.setPixelRatio(DR.pr());renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(FX.u)FX.u.uPR.value=renderer.getPixelRatio();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);grade.uniforms.uAsp.value=rays.uniforms.uAsp.value=innerWidth/innerHeight}}
 addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resize,120)});
 
 /* ===================== input ===================== */
@@ -221,7 +222,7 @@ $('sensIn').oninput=e=>{save.settings.sens=+e.target.value;persist()};
 $('volIn').oninput=e=>{save.settings.vol=+e.target.value;Snd.setVol(save.settings.vol);persist()};
 $('invIn').onchange=e=>{save.settings.inv=e.target.checked;persist()};
 $('shakeIn').onchange=e=>{save.settings.shake=e.target.checked;persist()};
-function applyQuality(){const q=QS();const s=W.sun.shadow;if(s.mapSize.x!==q.shadow){s.mapSize.set(q.shadow,q.shadow);if(s.map){s.map.dispose();s.map=null}}if(W.motes)W.motes.geometry.setDrawRange(0,q.motes);buildGrass();resize();buildPost()}
+function applyQuality(){const q=QS();DR.reset();const st=q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;if(renderer.shadowMap.type!==st){renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true})}const s=W.sun.shadow;if(s.mapSize.x!==q.shadow){s.mapSize.set(q.shadow,q.shadow);if(s.map){s.map.dispose();s.map=null}}if(W.motes)W.motes.geometry.setDrawRange(0,q.motes);buildGrass();resize();buildPost()}
 async function openCoop(){show('coopWrap',true);$('nameInput').value=save.name;show('lobbyIdle',!Net.lobby);show('lobbyActive',Net.lobby);coopRender();$('netTag').textContent='Detecting connection';$('netTag').className='tag';$('netNote').textContent='';
   const room=await detectRoom();
   if(room){$('netTag').textContent='Live room through Claude';$('netNote').textContent='Friends who can open this page join with your code. Use Share to invite them.'}
@@ -374,7 +375,24 @@ function updateTrail(){const D=PA[P.act];let on=0;if(G.mode==='play'&&D&&D.trail
 /* ===================== main loop ===================== */
 const clock=new THREE.Clock();let time=0;const sunScreen=new THREE.Vector3();
 let drawnAt=0,bgAt=0;
-function loop(){requestAnimationFrame(loop);drawnAt=performance.now();gameFrame(true)}
+function loop(){requestAnimationFrame(loop);drawnAt=performance.now();DR.tick(drawnAt);gameFrame(true)}
+/* ===================== keeping the frame rate up =====================
+   When the computer can't keep up (a Retina Mac has four times the pixels of an ordinary screen), the picture is drawn
+   at fewer pixels, and at more again once it can: the game watches how long frames take, steps down a notch when they
+   are slow and back up after a while of smooth ones. Notches: full, 85%, 72%, then no edge smoothing, then 60%.
+   After stepping down it waits a minute before trying the next notch up, so it doesn't flicker between two. */
+const DR={lv:0,ts:[],last:0,cool:0,good:0,ban:0,off:false,
+  L:[[1,1],[.85,1],[.72,1],[.72,0],[.6,0]],
+  pr(){return Math.max(.5,Math.min(devicePixelRatio||1,QS().pr)*this.L[this.lv][0])},
+  // edge smoothing: a Retina screen's extra pixels already hide jagged edges, so below Radiant it is skipped there
+  msaa(){const q=QS();if(!this.L[this.lv][1])return 0;return(devicePixelRatio||1)>=1.5&&q.msaa<4?0:q.msaa},
+  tick(now){const d=now-this.last;this.last=now;if(this.off||d<=0||d>250||G.mode!=='play'||G.paused||document.hidden){this.ts.length=0;return}
+    this.ts.push(d);if(this.ts.length<45||now<this.cool)return;const s=this.ts.slice().sort((a,b)=>a-b),med=s[s.length>>1];this.ts.length=0;
+    if(med>21&&this.lv<this.L.length-1){this.set(this.lv+1,now);this.good=0;this.ban=now+60000}
+    else if(med<17.6){if(++this.good>=4&&this.lv>0&&now>this.ban){this.set(this.lv-1,now);this.good=0}}else this.good=0},
+  set(lv,now){const m0=this.msaa();this.lv=clamp(lv,0,this.L.length-1);this.cool=now+2000;if(this.msaa()!==m0)buildPost();resize()},
+  // a new quality setting starts again from the top
+  reset(){this.lv=0;this.good=0;this.ban=0;this.ts.length=0}};
 /* Browsers stop drawing a tab that is hidden or minimized, which used to stop its network too. In co-op the game now keeps
    running undrawn: friends' messages (not slowed in a hidden tab) wake it about 20 times a second, and a timer once a second
    is the fallback. To the others, a Warden whose tab is hidden is simply standing still. */
@@ -392,7 +410,7 @@ function gameFrame(draw,step){
   else{lobbyTick();if(G.mode==='title'){const w=SPOTS.wake;P.x=w.x;P.z=w.z;P.r=w.ry;P.act='sit';P.seat=w.seat-H(w.x,w.z);P.sp=0}}
   updateDummies(dt,time);updateNPCs(dt,time);Dlg.update(rdt);
   pr.root.position.set(P.x,H(P.x,P.z),P.z);pr.root.rotation.y=P.r;posePlayer(pr,{a:P.act,t:P.actT,sp:P.sp,seat:P.seat,blk:P.blk,ride:Horse.riding?HORSE_SEAT:0},rdt,time);
-  W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=2.6+Math.sin(time*19)*.25+Math.sin(time*31)*.15;
+  W.pLight.position.set(P.x,H(P.x,P.z)+1.1,P.z);W.pLight.intensity=1.9+Math.sin(time*19)*.18+Math.sin(time*31)*.1;
   updateTrail();if(!NLH.on)updateWorld(rdt,time,camera.position);updateParticles(rdt);updateNums(rdt);
   updateCamera(rdt,time);
   const fx=G.mode==='play'?P.x:camera.position.x,fz=G.mode==='play'?P.z:camera.position.z;
@@ -400,7 +418,7 @@ function gameFrame(draw,step){
   grassU.uC.value.set(camera.position.x,0,camera.position.z);grassU.uP.value.set(P.x,0,P.z);if(W.motesU)W.motesU.uC.value.copy(camera.position);W.sky.position.copy(camera.position);
   if(G.mode==='play'){updateHUD();updateTags();updateWaypoint()}else{updateTags();$('wp').classList.add('hidden')}
   sunScreen.copy(SUN).multiplyScalar(1000).add(camera.position).project(camera);
-  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(NLH.on?.35:1);
+  const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(NLH.on?.35:1);rays.enabled=QS().rays>0&&rays.uniforms.uStr.value>.002;
   grade.uniforms.uT.value=time%100;grade.uniforms.uLow.value=damp(grade.uniforms.uLow.value,G.mode==='play'&&P.hp/stats().hp<.3?1:0,3,rdt);
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
   Snd.music(G.mode==='intro'?'intro':G.mode==='play'||G.mode==='create'?'village':null);
@@ -423,7 +441,7 @@ async function boot(hotData){
   bootMsg('Shaping the pills',.74);await nextFrame();await loadPillModel();
   bootMsg('Waking the villagers',.8);await nextFrame();
   pr=buildWarden(save.look);scene.add(pr.root);Wpn.dress();Wpn.hud(true);
-  W.pLight=new THREE.PointLight(new THREE.Color(1,.55,.3),4,9,2);scene.add(W.pLight);
+  W.pLight=new THREE.PointLight(new THREE.Color(1,.62,.4),2.8,9,2);scene.add(W.pLight);
   buildNPCs();buildDummies();buildTrail();respawnPlayer(false);
   bootMsg('Compiling shaders',.93);await nextFrame();
   buildPost();try{renderer.compile(scene,camera)}catch(e){}
@@ -431,7 +449,7 @@ async function boot(hotData){
   show('title',false);loop();setInterval(bgFrame,1000);
   setTimeout(()=>{$('boot').classList.add('gone');show('title',true)},350);
   detectRoom()}
-function resize0(){const q=QS();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize0(){renderer.setPixelRatio(DR.pr());renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 let booted=false;const go=d=>{if(booted)return;booted=true;boot(d||{}).catch(e=>{console.error(e);bootMsg('Failed to start: '+e.message)})};
 try{const hot=window.claude?.hot;if(hot&&typeof hot.ready==='function'){hot.ready(d=>go(d));setTimeout(()=>go(hot.data||{}),2500)}else go(hot?.data||{})}catch(e){go({})}
 }

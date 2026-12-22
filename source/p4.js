@@ -255,7 +255,7 @@ function plaza(){disc(PLAZA.x,PLAZA.z,PLAZA.r,8,46,'#8d8171','#817566',3);
     W.lanternHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.6,.85,.4),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));W.lanternHalo.scale.setScalar(3.4);W.lanternHalo.position.copy(W.lanternCore.position);scene.add(W.lanternHalo);
     W.lanternRing=new THREE.Mesh(new THREE.PlaneGeometry(5.6,5.6),new THREE.MeshBasicMaterial({map:TX.sigil,color:new THREE.Color(1.3,.72,.32),transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}));
     W.lanternRing.rotation.x=-Math.PI/2;W.lanternRing.position.set(x,y+.28,z);scene.add(W.lanternRing);
-    W.lanternLight=new THREE.PointLight(0xffa060,22,17,2);W.lanternLight.userData.base=22;W.lanternLight.position.set(x,y+2.8,z);scene.add(W.lanternLight);
+    W.lanternLight=new THREE.PointLight(0xffb070,14,17,2);W.lanternLight.userData.base=14;W.lanternLight.position.set(x,y+2.8,z);scene.add(W.lanternLight);
     SPOTS.lantern={x,z,y:y+2.8};const wd=Math.atan2(12-x,17-z);SPOTS.wake={x:x+Math.sin(wd)*1.18,z:z+Math.cos(wd)*1.18,ry:wd,seat:y+.56}}
   bigOak(-7,-3);
   {const bx=-5.2,bz=-1.2,ry=face(bx,bz,PLAZA.x,PLAZA.z);const K=kit(BW,bx,bz,ry);bench(K,0,0,0,7);SPOTS.hesk={x:bx+Math.sin(ry)*.05,z:bz+Math.cos(ry)*.05,ry,seat:H(bx,bz)+.5}}
@@ -452,7 +452,7 @@ function buildKindlewick(){
   {const K=kit(BW,-3.8,33,.15);cart(K,0,0,0,1500);barrel(K,1.6,.6,1,1501);crate(K,1.5,-.4,.2,1,0,1502)}
   forest();buildFar();
   W.meshes={world:BW.build(M.flat),glow:BG.build(M.glow,false,false),leaf:BF.build(M.leaf),decal:BD.build(M.ground,false,true),cloth:BC.build(M.cloth)};
-  W.forgeLight=new THREE.PointLight(0xff7a33,14,10,2);W.forgeLight.userData.base=14;W.forgeLight.position.copy(W.forgeAt);scene.add(W.forgeLight);
+  W.forgeLight=new THREE.PointLight(0xff8a48,9,10,2);W.forgeLight.userData.base=9;W.forgeLight.position.copy(W.forgeAt);scene.add(W.forgeLight);
 }
 let _wT=0;
 function updateWorld(dt,t,cam){

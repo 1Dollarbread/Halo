@@ -6,20 +6,20 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'hi
 catch(e){bootMsg('WebGL is not available in this browser.');throw e}
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.02;
+renderer.toneMappingExposure=.95;
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=QS().soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,2400);
 const SUN=new THREE.Vector3(-.5,.27,-.82).normalize();
-const SKY={zen:new THREE.Color(.15,.19,.31),hor:new THREE.Color(1.0,.6,.33),sun:new THREE.Color(1.8,1.05,.52),fog:new THREE.Color(.66,.47,.32)};
+const SKY={zen:new THREE.Color(.15,.19,.31),hor:new THREE.Color(.9,.66,.46),sun:new THREE.Color(1.4,1.0,.68),fog:new THREE.Color(.6,.5,.41)};
 scene.fog=new THREE.FogExp2(SKY.fog.clone(),.0056);
 const W={time:{value:0},chimneys:[],flames:[]};
 
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
 const TX={};
 function buildTextures(){
-  TX.glow=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  TX.glow=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.6)');gr.addColorStop(.25,'rgba(255,255,255,.26)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
   TX.sigil=canvasTex(512,512,(g,w,h)=>{g.translate(256,256);g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=5;[240,206,120].forEach(r=>{g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()});g.font='bold 22px monospace';g.textAlign='center';const R=mulberry(7),ch='01<>{}#%&/\\=+*';for(let i=0;i<64;i++){g.save();g.rotate(i/64*TAU);g.fillText(ch[Math.floor(R()*ch.length)],0,-216);g.restore()}for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);g.fillRect(-2,-200,4,78);g.restore()}});
 }
 
@@ -34,7 +34,7 @@ function buildSky(){
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
       float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
       void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uHor,uZen,pow(clamp(y,0.,1.),.42));
-        float sd=max(dot(d,uSun),0.);c+=uSunC*(pow(sd,5.)*.28*(1.-uNight*.85)+pow(sd,40.)*.7*(1.-uNight*.55)+pow(sd,600.)*.8*uNight);c+=uSunC*smoothstep(.9993,.9997,sd)*(26.-uNight*18.);
+        float sd=max(dot(d,uSun),0.);c+=uSunC*(pow(sd,5.)*.2*(1.-uNight*.85)+pow(sd,40.)*.42*(1.-uNight*.55)+pow(sd,600.)*.7*uNight);c+=uSunC*smoothstep(.9993,.9997,sd)*(11.-uNight*6.);
         if(uNight>0.&&y>-.02){vec3 q=d*250.;vec3 qi=floor(q);float r=h31(qi);float st=step(.9952,r)*smoothstep(.42,.0,length(fract(q)-.5));
           vec3 nb=normalize(vec3(.62,.5,-.6));float band=exp(-pow(dot(d,nb)*4.2,2.))*fb(d.xz*3.1+d.y*2.+7.)*.9;
           float hz=smoothstep(-.02,.22,y);c+=(vec3(.9,.95,1.)*st*(.55+.45*sin(uT*2.3+r*80.))*2.2+vec3(.32,.38,.62)*band*.16)*uNight*hz;}
@@ -48,11 +48,11 @@ function buildSky(){
   W.skyU=W.sky.material.uniforms;W.skyU.uNight=uN;
 }
 function buildLights(){
-  const s=W.sun=new THREE.DirectionalLight(new THREE.Color(1,.76,.52),3.2);
+  const s=W.sun=new THREE.DirectionalLight(new THREE.Color(1,.84,.67),2.8);
   s.castShadow=true;const q=QS();s.shadow.mapSize.set(q.shadow,q.shadow);
   const sc=s.shadow.camera;sc.left=-36;sc.right=36;sc.top=36;sc.bottom=-36;sc.near=1;sc.far=320;s.shadow.bias=-.0005;s.shadow.normalBias=.04;
   scene.add(s,s.target);
-  W.hemi=new THREE.HemisphereLight(new THREE.Color(.58,.62,.76),new THREE.Color(.36,.26,.17),.62);scene.add(W.hemi);
+  W.hemi=new THREE.HemisphereLight(new THREE.Color(.58,.62,.74),new THREE.Color(.34,.28,.22),.62);scene.add(W.hemi);
 }
 
 /* ===================== materials ===================== */
@@ -68,7 +68,7 @@ function buildMats(){
   M.terrain=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.97,metalness:0,envMapIntensity:.4});
   M.leaf=sway(new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.85,envMapIntensity:.45}),.06,'all');
   M.cloth=sway(new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.9,side:THREE.DoubleSide,envMapIntensity:.4}),.16,'cloth');
-  M.glow=new THREE.MeshBasicMaterial({vertexColors:true});
+  M.glow=new THREE.MeshBasicMaterial({vertexColors:true});M.glow.color.setScalar(.58); // lamps, windows and embers: glowing, not glaring
   M.char=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.82,metalness:0,envMapIntensity:.55,side:THREE.DoubleSide});
   M.steel=new THREE.MeshStandardMaterial({color:0xd5d8de,flatShading:true,metalness:.9,roughness:.26,envMapIntensity:1.15});
   M.flame=new THREE.MeshBasicMaterial({color:new THREE.Color(5,2.2,.9)});

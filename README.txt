@@ -80,6 +80,10 @@ Playing Stage 0
   keeps its own level, XP and gear; a world you're new to starts you at level 1 with the Warden's blade. Your name,
   race, clothes and bestiary are the same everywhere. Members and log, renaming the world and founding a new one are
   under Members and log.
+  Graphics: Settings > Graphics quality (Swift, Hallowed, Radiant). When frames get slow the game draws at fewer
+  pixels by itself (85%, 72%, then without edge smoothing, then 60%) and climbs back once it runs smoothly; after
+  stepping down it waits a minute before trying again. Retina screens skip edge smoothing below Radiant (their
+  extra pixels already hide jagged edges), and the light rays only run while the sun is in view.
   Moving to another browser or computer: Settings > Save to a file (your Warden, gear, bestiary and party in one
   file), then on the other one, from the title screen, Settings > Load a save file.
 

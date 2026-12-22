@@ -75,9 +75,9 @@ let SAVE_LOCK=false;
 function persist(){if(SAVE_LOCK)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 
 const QUAL=[
-  {pr:1,shadow:1024,grass:9000,tile:36,rays:0,msaa:0,motes:400,lights:false},
-  {pr:1.5,shadow:2048,grass:26000,tile:50,rays:36,msaa:4,motes:900,lights:true},
-  {pr:2,shadow:4096,grass:48000,tile:62,rays:52,msaa:4,motes:1500,lights:true}];
+  {pr:1,shadow:1024,grass:9000,tile:36,rays:0,msaa:0,motes:400,lights:false,soft:false},
+  {pr:1.5,shadow:2048,grass:26000,tile:50,rays:24,msaa:2,motes:900,lights:true,soft:false},
+  {pr:2,shadow:4096,grass:48000,tile:62,rays:40,msaa:4,motes:1500,lights:true,soft:true}];
 const QS=()=>QUAL[clamp(save.settings.q|0,0,2)];
 
 /* ===================== audio ===================== */
