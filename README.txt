@@ -5,7 +5,8 @@ HallowedWard.html
   The whole game in one file. Double-click to open it in Chrome, Edge, Firefox or Safari.
   It needs an internet connection the first time it loads (it pulls Three.js and Tailwind from a CDN).
   Your Pillfront soldier model is already built into this file.
-  Saves are kept in the browser (localStorage), separately from the claude.ai version.
+  Saves are kept in the browser (localStorage), separately from the claude.ai version, and online too for players
+  who sign in with Google (see Saves online).
   Outside claude.ai, online co-op connects through PeerJS instead of a claude.ai room.
 
 models/pillfront_parts.glb
@@ -15,7 +16,7 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js monsters.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js p9y.js monsters.js p7.js
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
@@ -44,6 +45,7 @@ source/
     p9v  the far view (hills, trees, roofs and landmarks out to 420-1000 m, by quality setting) and the northern grass
     p9w  each biome's light, haze, weather and sounds, and the wildlife
     p9x  the giant: colours, lamps, signpost, the lookout and its telescope, the silhouette, the climbing rule
+    p9y  saves online: Google sign-in, keeping the save in Firebase, choosing between two copies
   models/biomes.bin.gz  the 160 biome models, made by scripts in Blender: see art/biomes/README.txt
   models/foes.glb  (no longer in the page: monsters.js replaced it) every enemy's first body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
@@ -103,8 +105,20 @@ Playing Stage 0
   pixels by itself (85%, 72%, then without edge smoothing, then 60%) and climbs back once it runs smoothly; after
   stepping down it waits a minute before trying again. Retina screens skip edge smoothing below Radiant (their
   extra pixels already hide jagged edges), and the light rays only run while the sun is in view.
-  Moving to another browser or computer: Settings > Save to a file (your Warden, gear, bestiary and party in one
+  Moving to another browser or computer: sign in (below), or by hand: Settings > Save to a file (your Warden, gear, bestiary and party in one
   file), then on the other one, from the title screen, Settings > Load a save file.
+
+Saves online
+  Updates never touch saves, but a browser keeps them per web address, so a new address, browser or computer starts
+  empty. Sign in with Google (title screen or Settings) and the save is also kept in Firebase under that account:
+  sign in anywhere else and it comes down. It goes up about once a minute while playing, when the tab is hidden and
+  back at the title. If two computers both played since the last save, the game asks which to keep; the other stays
+  as a spare. Players who don't sign in keep playing exactly as before.
+  To switch it on, once, at console.firebase.google.com in the project from source/p2.js (halo-ce420):
+  1. Authentication > Sign-in method > Add new provider > Google > Enable, pick a support email, Save.
+  2. Authentication > Settings > Authorized domains: add every address the game is served from
+     (halo.stone-sparrow.win, and halo.digitalstronghold.com while old saves are still being moved).
+  3. Firestore Database > Rules: paste in firestore.rules from this folder and Publish.
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.

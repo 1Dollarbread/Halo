@@ -138,10 +138,10 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // ----- "while you were away" -----
   away(){const me=this.pid(),since=this.seenAt;if(!since)return null;const ev=this.rec.log.filter(e=>e.t>since&&!e.id.startsWith(me+'-'));if(!ev.length)return null;return ev.slice(-6)},
   // ----- Firebase (optional) -----
-  async fbStart(){const C=CFG.FIREBASE;if(!C||!C.projectId){this.fbState='off';return}this.fbState='connecting';
+  async fbStart(){const C=CFG.FIREBASE;if(!C||!C.projectId){this.fbState='off';Cloud.fail();return}this.fbState='connecting';
     try{const[A,U,F]=await Promise.all([import(FB_URL+'firebase-app.js'),import(FB_URL+'firebase-auth.js'),import(FB_URL+'firebase-firestore.js')]);
-      const app=A.initializeApp(C),auth=U.getAuth(app);await U.signInAnonymously(auth);const db=F.getFirestore(app);this.fb={F,db};this.fbState='on';
-      await this.fbOpen()}catch(e){console.warn('Firebase unavailable',e);this.fb=null;this.fbState='failed'}
+      const app=A.initializeApp(C),auth=U.getAuth(app);await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);const db=F.getFirestore(app);this.fb={F,db};this.fbState='on';Cloud.start({U,auth,F,db});
+      await this.fbOpen()}catch(e){console.warn('Firebase unavailable',e);this.fb=null;this.fbState='failed';if(!Cloud.fb)Cloud.fail()}
     partyUI.render()},
   ref(code){return this.fb.F.doc(this.fb.db,'parties',code||this.rec.code)},
   // a party only on this computer goes up the first time Firebase is reachable

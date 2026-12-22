@@ -188,10 +188,12 @@ $('pBag').onclick=()=>{show('pauseWrap',false);Bag.open('bag')};$('pBook').oncli
 $('pMap').onclick=()=>{show('pauseWrap',false);G.paused=false;Tower.open();if(Net.mode==='solo')G.paused=Tower.on};
 $('pQuit').onclick=()=>{show('pauseWrap',false);G.paused=false;toTitle()};
 $('lanClose').onclick=()=>closeLantern();$('lanGrow').onclick=()=>{closeLantern();openLevelUp()};
-$('mSolo').onclick=()=>{Snd.init();netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')};
-$('mWard').onclick=()=>{Snd.init();Creator.open('title')};
+$('mSolo').onclick=()=>{Snd.init();Cloud.wait(()=>{netLeave();Net.lobby=false;if(!save.made)Creator.open('intro');else if(!save.ch1.intro)Intro.start();else startGame('solo')})};
+$('mWard').onclick=()=>{Snd.init();Cloud.touch();Creator.open('title')};
 $('mPrologue').onclick=()=>{Snd.init();netLeave();Net.lobby=false;Intro.start()};
-$('mCoop').onclick=()=>{Snd.init();openCoop()};
+$('mCoop').onclick=()=>{Snd.init();Cloud.wait(openCoop)};
+$('cloudChip').onclick=$('cloudBtn').onclick=()=>{if(!Cloud.user)Cloud.signIn();else if(Cloud.state==='ok')Cloud.signOut();else Cloud.sync()};$('cdTakeNet').onclick=()=>Cloud.pick(true);$('cdTakeHere').onclick=()=>Cloud.pick(false);
+setInterval(()=>Cloud.tick(),5000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&Cloud.user){persist();Cloud.push()}});
 $('mSettings').onclick=()=>{show('setWrap',true);syncSettings()};
 
 $('coopClose').onclick=()=>{show('coopWrap',false);if(!Net.started){netLeave();Net.lobby=false}};
@@ -201,7 +203,7 @@ $('doneStay').onclick=()=>show('doneWrap',false);
 $('doneTitle').onclick=()=>{show('doneWrap',false);toTitle()};
 $('doneShare').onclick=async()=>{const s=G.doneSecs||0;const t=`I passed the Trial of the Lantern in Hallowed Ward: Kindlewick in ${Math.floor(s/60)}m ${s%60}s, with ${G.stats.dodges} clean rolls.`;try{await navigator.clipboard.writeText(t);$('doneNote').textContent='Result copied.'}catch(e){$('doneNote').textContent=t}};
 function syncSettings(){const s=save.settings;$('setName').value=save.name;$('qSel').value=String(s.q);$('sensIn').value=s.sens;$('volIn').value=s.vol;$('invIn').checked=!!s.inv;$('shakeIn').checked=!!s.shake;
-  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);$('saveNote').textContent=t?'Move your Warden, gear, bestiary and party to another browser or computer.':'Save to a file here. To load a save, open Settings from the title screen.'}
+  const t=G.mode==='title';$('saveIn').disabled=!t;show('saveAsk',false);show('saveBtns',true);Cloud.draw();$('saveNote').textContent=t?'A backup file, if you want one: your Warden, gear, bestiary and party.':'Save to a file here. To load a save, open Settings from the title screen.'}
 /* ----- moving a save to another browser or computer: both the Warden's save and the party record, in one file ----- */
 const SAVE_TAG='hallowed-ward-save';let pendingSave=null;
 function readKey(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
@@ -212,7 +214,7 @@ $('saveOut').onclick=()=>{persist();const d={game:SAVE_TAG,v:1,at:new Date().toI
 $('saveIn').onclick=()=>{if(G.mode==='title')$('saveFile').click()};
 $('saveFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch{}
   if(!d||d.game!==SAVE_TAG||!d.save||typeof d.save!=='object'||Array.isArray(d.save)){$('saveNote').textContent="That file isn't a Hallowed Ward save.";return}
-  pendingSave=d;const s=d.save,lv=Math.max(1,s.level|0);$('saveNote').textContent='Move your Warden, gear, bestiary and party to another browser or computer.';show('saveBtns',false);
+  pendingSave=d;const s=d.save,lv=Math.max(1,s.level|0);$('saveNote').textContent='';show('saveBtns',false);
   $('saveAskT').textContent=`Load ${String(s.name||'Warden')}, level ${lv}? It replaces ${save.made?`${save.name}, level ${save.level},`:'the save'} in this browser.`;show('saveAsk',true)};
 $('saveNo').onclick=()=>{pendingSave=null;show('saveAsk',false);show('saveBtns',true)};
 $('saveYes').onclick=()=>{const d=pendingSave;if(!d)return;SAVE_LOCK=true;try{localStorage.setItem(SAVE_KEY,JSON.stringify(d.save));if(d.party&&typeof d.party==='object')localStorage.setItem(PARTY_KEY,JSON.stringify(d.party))}catch{SAVE_LOCK=false;$('saveNote').textContent="This browser wouldn't store the save.";return}
@@ -290,7 +292,7 @@ function startGame(kind,wake){
   $('hints').style.opacity=isTouch?'0':'1';clearTimeout(startGame._h);startGame._h=setTimeout(()=>{$('hints').style.opacity='0'},26000);
   setTimeout(()=>{if(G.mode==='play')awayCard()},kind==='coop'?4000:900);
   canvas.focus()}
-function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine()}
+function toTitle(){if(Tower.on)Tower.close();show('lvlWrap',false);G.lvlOpen=false;show('awayWrap',false);if(NLH.on)NL.doExit();G.mode='title';netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);Dlg.reset();show('hud',false);show('touch',false);show('doneWrap',false);show('title',true);releasePointer();setPrompt('');P.lock=null;respawnPlayer(false);updateSaveLine();persist();Cloud.title()}
 $('verTag').textContent='v'+CFG.VERSION;$('pauseVer').textContent='Version '+CFG.VERSION;
 function updateSaveLine(){const c=save.ch1;$('saveLine').textContent=c.done?'Chapter One complete. Kindlewick awaits your return.':c.tut>0?`Trial of the Lantern in progress: step ${c.tut+1} of ${TSTEPS.length-1}.`:'';$('mSolo').textContent=c.intro?'Continue':'Begin';show('mWard',true);show('mParty',false);if(Party.rec)$('mParty').textContent=`Party: ${Party.rec.name}`}
 
