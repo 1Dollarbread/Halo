@@ -1,5 +1,10 @@
 
 /* ===================== the party and its clock =====================
+   Two sets of rules (rec.ru). Worlds founded before 0.12 keep theirs: the front line and the 50-hour clock (1). Worlds
+   founded since are played by "land you claim" (2): no clock to beat, every settlement owns the land around it, and any
+   of them can be freed in any order. Such a world still counts its hours of play (rec.clock, for new orders and to tell
+   which of two copies is newer), but nothing ends when they pass; the party server gets them as "time", and its own
+   "clock" stays at 0, so the rules already published there need no change.
    Every Warden belongs to one party. A party is a code, a name, a world seed, a 50-hour clock, its members and a short
    log of what happened. It is kept in two places:
    - on this computer (always), and merged with friends' copies whenever you play together;
@@ -9,6 +14,7 @@
 const VILLAGE_TOP=['level','xp','pts','attrs','remedy'],VILLAGES_MAX=12;
 const PARTY_KEY='hallowed-ward.party.v1',CLOCK_MAX=50*3600,FB_URL='https://www.gstatic.com/firebasejs/10.14.1/';
 function partyCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+const clockMax=r=>r&&r.ru===2?3.6e6:CLOCK_MAX,rules2=()=>{const c=Party.cur();return!!c&&c.ru===2};
 function fmtClock(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m'}
 function fmtAgo(t){const d=(Date.now()-t)/1000;return d<90?'just now':d<5400?Math.round(d/60)+' min ago':d<129600?Math.round(d/3600)+' h ago':Math.round(d/86400)+' days ago'}
 // orders in the party record: index -> [kind 0 hunt / 1 distress (no longer made) / 2 spy, territory or village id, clock second it came in]
@@ -18,14 +24,14 @@ const DONE_KEEP=1000,ordOk=(i,e)=>Number.isInteger(i)&&i>=0&&i<3000&&Array.isArr
 const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0,saveT:0,dirty:false,host:null,pfT:0,trip:null,seenAt:0,
   pid(){if(!save.pid){save.pid=Math.random().toString(36).slice(2,12);persist()}return save.pid},
   // ----- the record -----
-  blank(seed){return{code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:null,reb:[],res:{},used:{},camp:{},up:0}},
-  clean(r){const o={code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(+r.clock||0,0,CLOCK_MAX),
+  blank(seed,ru){return{ru:ru===1?1:2,code:partyCode(),name:(safeName(save.name)||'Warden')+"'s party",seed:(seed>>>0)||((Math.floor(Math.random()*4294967295)>>>0)||1),clock:0,made:Date.now(),members:{},log:[],saved:[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:null,reb:[],res:{},used:{},camp:{},up:0}},
+  clean(r){const ru=r.ru===2?2:1,o={ru,code:String(r.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),name:String(r.name||'A party').slice(0,32),seed:(+r.seed>>>0)||1,clock:clamp(ru===2?Math.max(+r.time||0,+r.clock||0):+r.clock||0,0,clockMax({ru})),
       made:+r.made||Date.now(),members:{},log:[],up:r.up?1:0,lastMin:+r.lastMin||0,saved:Array.isArray(r.saved)?r.saved.filter(n=>Number.isInteger(n)&&n>=0&&n<500).slice(0,64):[],ctrl:{},done:[],prog:{},ca:{},ord:{},heralds:{},won:isFinite(r.won)&&r.won!=null?+r.won:null,reb:Array.isArray(r.reb)?r.reb.filter(x=>typeof x==='string'&&x.length<16).slice(-400):[],res:{},used:{},camp:{}};
     if(r.heralds&&typeof r.heralds==='object')for(const k of HERALD_KEYS)if(isFinite(r.heralds[k]))o.heralds[k]=+r.heralds[k];
     if(r.ctrl&&typeof r.ctrl==='object')for(const k in r.ctrl){const e=r.ctrl[k];if(Array.isArray(e)&&isFinite(e[0])&&isFinite(e[1])&&+k>=0&&+k<200)o.ctrl[+k]=[clamp(+e[0],0,100),+e[1]]}
     if(Array.isArray(r.done))o.done=r.done.filter(x=>typeof x==='string'&&x.length<40).slice(-DONE_KEEP);
     if(r.prog&&typeof r.prog==='object')for(const k in r.prog)if(k.length<40)o.prog[k]=clamp(r.prog[k]|0,0,9);
-    if(r.ca&&typeof r.ca==='object')for(const k in r.ca)if(+k>=0&&+k<100&&Number.isInteger(r.ca[k]))o.ca[+k]=r.ca[k];
+    if(r.ca&&typeof r.ca==='object')for(const k in r.ca)if(+k>=0&&+k<(ru===2?3000:100)&&Number.isInteger(r.ca[k]))o.ca[+k]=r.ca[k];
     if(r.ord&&typeof r.ord==='object')for(const k in r.ord)if(ordOk(+k,r.ord[k]))o.ord[+k]=r.ord[k].map(Number);
     // the camp's stores: each Warden's tallies (gathered, spent) and the buildings' levels
     for(const f of['res','used'])if(r[f]&&typeof r[f]==='object')for(const k in r[f]){const a=r[f][k];if(Array.isArray(a)&&k.length<=16)o[f][k]=a.slice(0,5).map(v=>clamp(Math.floor(+v||0),0,1e6))}
@@ -36,7 +42,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   load(){let r=null;try{r=JSON.parse(localStorage.getItem(PARTY_KEY)||'null')}catch(e){}
     if(r&&r.code&&r.seed)this.rec=this.clean(r);
     else{// Stage 0 worlds carry over: the seed you already have becomes your own party
-      this.rec=this.blank(save.nl&&save.nl.seed);this.note(save.nl&&save.nl.seed?'kept their Northlands world and founded the party':'founded the party');this.store()}
+      this.rec=this.blank(save.nl&&save.nl.seed,save.nl&&save.nl.seed?1:2);this.note(save.nl&&save.nl.seed?'kept their Northlands world and founded the party':'founded the party');this.store()}
     save.nl.seed=this.rec.seed;this.seenAt=(this.rec.members[this.pid()]||{}).last||0;this.member()},
   store(){if(SAVE_LOCK)return;try{localStorage.setItem(PARTY_KEY,JSON.stringify(this.rec))}catch(e){}this.dirty=false},
   member(){const m=this.rec.members[this.pid()]||{north:0};m.n=safeName(save.name);m.last=Date.now();this.rec.members[this.pid()]=m;return m},
@@ -45,10 +51,10 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // the party this session plays in: a guest uses the host's; everyone else their own
   cur(){if(Net.mode!=='solo'&&!Net.host&&this.host)return this.host;return this.rec},
   visiting(){const c=this.cur();return c!==this.rec&&c.code!==this.rec.code},
-  left(){return CLOCK_MAX-this.cur().clock},
+  left(){return rules2()?Infinity:CLOCK_MAX-this.cur().clock},
   // copy another member's record into ours (both are the same party)
-  merge(o){if(!o||o.code!==this.rec.code)return false;const r=this.rec;let ch=false;
-    if(o.clock>r.clock){r.clock=Math.min(CLOCK_MAX,o.clock);ch=true}
+  merge(o){if(!o||o.code!==this.rec.code)return false;const r=this.rec;let ch=false;if(o.ru===2&&r.ru!==2){r.ru=2;ch=true}
+    if(o.clock>r.clock){r.clock=Math.min(clockMax(r),o.clock);ch=true}
     for(const k in o.members||{}){const a=o.members[k],b=r.members[k];if(k===this.pid())continue;if(!b||a.last>b.last){r.members[k]=a;ch=true}}
     const ids=new Set(r.log.map(e=>e.id));for(const e of o.log||[])if(!ids.has(e.id)){r.log.push(e);ch=true}
     for(const id of o.saved||[])if(!r.saved.includes(id)){r.saved.push(id);ch=true}
@@ -56,7 +62,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
     if(ch){r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);this.store()}return ch},
   // ----- what goes over the network to friends -----
   out(s){const c=this.cur();s.pt=[c.code,c.name,Math.floor(c.clock)];
-    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-400),prog:r.prog,ca:r.ca,ord:ordOut(r),heralds:r.heralds,won:r.won,reb:r.reb,res:r.res,used:r.used,camp:r.camp}}
+    const now=performance.now();if(now-this.pfT>2000){this.pfT=now;const r=this.rec;s.pf={ru:r.ru,code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),made:r.made,members:r.members,log:r.log.slice(-12),saved:r.saved,ctrl:r.ctrl,done:r.done.slice(-400),prog:r.prog,ca:r.ca,ord:ordOut(r),heralds:r.heralds,won:r.won,reb:r.reb,res:r.res,used:r.used,camp:r.camp}}
     if(this.sv.size)s.sv=[...this.sv]},
   in(peers){if(Net.mode==='solo'){this.host=null;return}
     for(const p of peers){const s=p.s;if(!s)continue;
@@ -71,17 +77,17 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   running(peers){if(this.cur().won!=null)return false;if(G.mode==='play'&&NLH.on&&!(G.paused&&Net.mode==='solo'))return true;
     if(Net.mode!=='solo')for(const p of peers||[])if(p.s&&p.s.go===1&&p.s.w===1)return true;return false},
   update(rdt){const peers=Net.mode==='solo'?[]:netPeers(),run=this.running(peers),c=this.cur();this.on=run;
-    if(run&&c.clock<CLOCK_MAX){
+    if(run&&c.clock<clockMax(c)){
       // only the Warden who keeps this session's clock adds time: the host in co-op (for everyone north), or a solo Warden
-      const keeper=Net.mode==='solo'||Net.host;if(keeper||this.fb){c.clock=Math.min(CLOCK_MAX,c.clock+rdt);this.dirty=true}
+      const keeper=Net.mode==='solo'||Net.host;if(keeper||this.fb){c.clock=Math.min(clockMax(c),c.clock+rdt);this.dirty=true}
       if(G.mode==='play'&&NLH.on){const m=this.member();m.north=(m.north||0)+rdt;this.mins.add(Math.floor(Date.now()/60000))}
       if(this.trip)this.trip.t+=rdt}
     // saving and sending run on real seconds, so a slow computer saves just as often as a fast one
     const now=performance.now();if(c===this.rec&&this.dirty&&now-this.saveT>10000){this.saveT=now;this.member();this.store()}
     if(this.fb&&now-this.flushT>20000){this.flushT=now;this.fbFlush()}
     this.hud()},
-  hud(){const el=$('clock');if(!el)return;const c=this.cur(),left=CLOCK_MAX-c.clock;
-    let t=left<=0?'The Last Stand':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
+  hud(){const el=$('clock');if(!el)return;const c=this.cur(),left=c.ru===2?Infinity:CLOCK_MAX-c.clock;
+    let t=c.ru===2?Towns.tally():left<=0?'The Last Stand':`${fmtClock(left)} left`+(this.on?'':' \u00b7 paused');
     if(c.won!=null){const R=NL.W?Endgame.ruins():[],d=R.filter(q=>q.done>=q.n).length;t='The war is won'+(R.length?` \u00b7 ${d} of ${R.length} villages raised`:'')}
     if(el.dataset.t!==t){el.dataset.t=t;el.textContent=t;el.classList.toggle('run',!!this.on);el.classList.toggle('out',left<=0)}},
   // ----- trips north, for the log -----
@@ -147,12 +153,12 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // a party only on this computer goes up the first time Firebase is reachable
   async fbOpen(){const{F}=this.fb;const snap=await F.getDoc(this.ref());if(!snap.exists())await this.fbCreate();else{this.fbTake(snap.data());this.rec.up=1;this.store()}
     await this.fbMember();this.fbWatch()},
-  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{code:r.code,name:r.name,seed:r.seed,clock:Math.floor(r.clock),lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,ord:r.ord,heralds:r.heralds,won:r.won,reb:r.reb,res:r.res||{},used:r.used||{},camp:r.camp||{}});r.up=1;this.store();this.fbWatch()},
+  async fbCreate(){const{F}=this.fb,r=this.rec;await F.setDoc(this.ref(),{ru:r.ru,code:r.code,name:r.name,seed:r.seed,clock:r.ru===2?0:Math.floor(r.clock),time:r.ru===2?Math.floor(r.clock):0,lastMin:0,made:r.made,members:r.members,log:r.log.slice(-40),saved:r.saved,ctrl:r.ctrl,done:r.done,prog:r.prog,ca:r.ca,ord:r.ord,heralds:r.heralds,won:r.won,reb:r.reb,res:r.res||{},used:r.used||{},camp:r.camp||{}});r.up=1;this.store();this.fbWatch()},
   fbWatch(){const{F}=this.fb;if(this.unsub)this.unsub();const code=this.rec.code;this.unsub=F.onSnapshot(this.ref(),s=>{if(s.exists()&&code===this.rec.code){this.fbTake(s.data());partyUI.render()}},()=>{})},
   // the server's copy wins for the clock, members and log; our own unsent minutes are added on the next flush
-  fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
+  fbTake(d){const r=this.rec,o=this.clean(Object.assign({},d,{code:r.code}));if(o.ru===2)r.ru=2;r.clock=Math.max(r.clock,o.clock);r.lastMin=o.lastMin;r.name=o.name;for(const k in o.members)if(k!==this.pid())r.members[k]=o.members[k];
     const ids=new Set(r.log.map(e=>e.id));for(const e of o.log)if(!ids.has(e.id))r.log.push(e);r.log.sort((a,b)=>a.t-b.t);if(r.log.length>40)r.log.splice(0,r.log.length-40);
-    for(const id of o.saved)if(!r.saved.includes(id))r.saved.push(id);this.mergeWar(r,o);this.store()},
+    for(const id of o.saved)if(!r.saved.includes(id))r.saved.push(id);if(r.ru===2)Object.assign(r.ca,o.ca);this.mergeWar(r,o);this.store()},
   async fbSaved(code,id){try{await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const v=s.data().saved||[];if(!v.includes(id))tx.update(ref,{saved:v.concat([id]).slice(-64)})})}catch(e){}},
   async fbMember(){const{F}=this.fb,m=this.member();try{await F.updateDoc(this.ref(),{['members.'+this.pid()]:{n:m.n,last:m.last,north:Math.floor(m.north||0)}})}catch(e){}},
   async fbSet(o){try{await this.fb.F.updateDoc(this.ref(),o)}catch(e){}},
@@ -160,7 +166,7 @@ const Party={sv:new Set(),rec:null,fb:null,fbState:'off',mins:new Set(),flushT:0
   // add the minutes this Warden spent north; a minute someone else already counted is skipped
   async fbFlush(){if(!this.fb||this.flushing)return;const code=this.cur().code,mins=[...this.mins].sort((a,b)=>a-b);this.flushing=true;
     try{if(mins.length){await this.fb.F.runTransaction(this.fb.db,async tx=>{const ref=this.ref(code),s=await tx.get(ref);if(!s.exists())return;const d=s.data(),last=+d.lastMin||0,fresh=mins.filter(m=>m>last);
-        if(fresh.length)tx.update(ref,{clock:Math.min(CLOCK_MAX,(+d.clock||0)+fresh.length*60),lastMin:fresh[fresh.length-1]})});for(const m of mins)this.mins.delete(m)}
+        if(fresh.length)tx.update(ref,d.ru===2?{time:(+d.time||0)+fresh.length*60,lastMin:fresh[fresh.length-1]}:{clock:Math.min(CLOCK_MAX,(+d.clock||0)+fresh.length*60),lastMin:fresh[fresh.length-1]})});for(const m of mins)this.mins.delete(m)}
       if(code===this.rec.code&&Date.now()-(this.memT||0)>120000){this.memT=Date.now();await this.fbMember()}}catch(e){}this.flushing=false},
   async fbJoin(code){if(!this.fb)throw new Error('Joining by code needs Firebase. Without it, play co-op with them and choose Join this party in the Watchtower.');
     code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length===5)throw new Error('That is a co-op room code: use Co-op expedition > Join on the title screen to play together.');if(code.length!==6)throw new Error('Party codes are 6 letters and numbers.');

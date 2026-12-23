@@ -44,6 +44,8 @@ const Camp={chkT:0,builtSig:null,
   stock(){const r=this.rec(),s=new Array(RES_N).fill(0);if(!r)return s;
     for(const p in r.res||{})(r.res[p]||[]).forEach((v,i)=>{if(i<RES_N)s[i]+=+v||0});for(const p in r.used||{})(r.used[p]||[]).forEach((v,i)=>{if(i<RES_N)s[i]-=+v||0});
     for(const k of CAMP_KEYS){const L=this.level(k);for(let i=0;i<L;i++)CAMP_UP[k].lv[i].forEach((v,j)=>s[j]-=v)}return s.map(v=>Math.max(0,v))},
+  // how good the trader is where you stand: the camp's own stall, or a town's shop (always at least a good one)
+  shop:null,tl(){return Math.max(this.level('trader'),this.shop?2:0)},
   mine(r,f){const a=(((r&&r[f])||{})[Party.pid()]||[]).slice(0,RES_N).map(v=>+v||0);while(a.length<RES_N)a.push(0);return a},
   can(cost){const s=this.stock();return cost.every((v,i)=>s[i]>=v)},
   // into the stores
@@ -70,13 +72,13 @@ const Camp={chkT:0,builtSig:null,
   cook(){if(this.level('kitchen')<1)return;if(!this.spend(STEW)){callout('A stew needs 3 flesh and 2 grass from the stores.');return}
     const lv=this.level('kitchen');save.nl.meal={t:MEAL_T*(lv>=2?2:1),lv};persist();Snd.heal?.();P.hp=Math.min(stats().hp,P.hp+stats().hp*.15);
     callout(`A hot stew: 15% more health${lv>=2?' and 5% harder blows':''} for ${lv>=2?40:20} minutes.`);this.draw()},
-  price(k){const two=this.level('trader')>=2;return{pot:two?8:12,arrows:two?3:5,wpn:25}[k]},
-  wpnToday(){const c=this.rec();return TRADE_WPN[Math.floor(NLGen.hash(Math.floor((c&&c.clock||0)/3600),31,(c&&c.seed)||1,7)*TRADE_WPN.length)%TRADE_WPN.length]},
-  buy(k,p){if(this.level('trader')<1)return;const coin=n=>[0,0,0,n,0];
+  price(k){const two=this.tl()>=2;return{pot:two?8:12,arrows:two?3:5,wpn:25}[k]},
+  wpnToday(){const c=this.rec();return TRADE_WPN[Math.floor(NLGen.hash(Math.floor((c&&c.clock||0)/3600)+(this.shop?this.shop.id*97:0),31,(c&&c.seed)||1,7)*TRADE_WPN.length)%TRADE_WPN.length]},
+  buy(k,p){if(this.tl()<1)return;const coin=n=>[0,0,0,n,0];
     if(k==='pot'){if(!POTS[p])return;const pots=Gear.pots();if(pots[p]>=POT_MAX){callout(`You carry all the ${POTS[p].n} you can.`);return}if(!this.spend(coin(this.price('pot')))){callout('Not enough coins in the stores.');return}
       pots[p]++;persist();Gear.hud(true);Snd.glass?.(1.2);callout(`Bought ${POTS[p].n}.`)}
     else if(k==='arrows'){if(Gear.arrows()>=ARROW_MAX){callout('Your quiver is full.');return}if(!this.spend(coin(this.price('arrows')))){callout('Not enough coins in the stores.');return}Gear.addArrows(10);Snd.pop?.();callout('Bought 10 arrows.')}
-    else if(k==='wpn'&&this.level('trader')>=2){const t=this.wpnToday();if(!this.spend(coin(this.price('wpn')))){callout('Not enough coins in the stores.');return}NL.dropItem(t,WPN[t].dur,P.x+Math.sin(P.r)*1.1,P.z+Math.cos(P.r)*1.1);Snd.chime?.();callout(`Bought a ${WPN[t].n}. It lies at your feet.`)}
+    else if(k==='wpn'&&this.tl()>=2){const t=this.wpnToday();if(!this.spend(coin(this.price('wpn')))){callout('Not enough coins in the stores.');return}NL.dropItem(t,WPN[t].dur,P.x+Math.sin(P.r)*1.1,P.z+Math.cos(P.r)*1.1);Snd.chime?.();callout(`Bought a ${WPN[t].n}. It lies at your feet.`)}
     this.draw()},
   // ----- the camp itself -----
   home(){const W=NL.W;if(!W)return null;if(this._hw!==W.seed){this._hw=W.seed;this._home=W.sites.find(s=>s.k==='home')||null}return this._home},
@@ -99,16 +101,16 @@ const Camp={chkT:0,builtSig:null,
   // ----- the camp board: the stores, the buildings, the kitchen and the trader -----
   open(sec){show('campWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.sec=sec||null;this.draw();
     if(sec){const el=$('cp-'+sec);if(el)el.scrollIntoView({block:'center'})}},
-  close(){show('campWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
-  draw(){const el=$('cpList');if(!el||$('campWrap').classList.contains('hidden'))return;const s=this.stock();$('cpStock').innerHTML=this.chips(s);let h='';
-    for(const k of CAMP_KEYS){const U=CAMP_UP[k],L=this.level(k),max=L>=U.lv.length,next=max?null:U.lv[L];
+  close(){this.shop=null;show('campWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
+  draw(){const el=$('cpList');if(!el||$('campWrap').classList.contains('hidden'))return;const s=this.stock();$('cpStock').innerHTML=this.chips(s);let h='';const sh=this.shop;$('cpH').textContent=sh?`The shop in ${sh.name}`:'The Warden Camp';$('cpNote').textContent=sh?"Paid from the camp's coins, like the stall at the Warden Camp.":"The party's stores. Everything anyone in the party picks up goes here, and anyone can build with it. Wood, flesh, grass, coins and iron drop from enemies and come with every finished order.";
+    for(const k of sh?[]:CAMP_KEYS){const U=CAMP_UP[k],L=this.level(k),max=L>=U.lv.length,next=max?null:U.lv[L];
       h+=`<div class="cp-row${L?' on':''}"><div><b>${U.n} <span class="cp-lv">${U.lv.map((_,i)=>i<L?'\u25c6':'\u25c7').join('')}</span></b>`+
         `<small>${L?esc(U.d[L-1]):'Not built yet'}</small>${max?'':`<small class="cp-next">${L?'Next':'Build'}: ${esc(U.d[L])}</small><span class="cp-cost">${this.cost(next,s)}</span>`}</div>`+
         `<span class="ba">${max?'<span class="cp-done">Finished</span>':`<button class="btn sm${this.can(next)?' pri':''}" data-up="${k}">${L?'Upgrade':'Build'}</button>`}</span></div>`}
-    if(this.level('kitchen')){const m=this.meal();h+=`<div class="cp-row on" id="cp-kitchen"><div><b>Kitchen</b><small>${m?`Well fed: ${Math.ceil(m.t/60)} minutes left`:'A stew gives 15% more health while it lasts.'}</small><span class="cp-cost">${this.cost(STEW,s)}</span></div><span class="ba"><button class="btn sm${this.can(STEW)?' pri':''}" data-cook="1">Cook a stew</button></span></div>`}
-    if(this.level('trader')){const pr=k=>`${this.price(k)} coins`;
-      h+=`<div class="cp-row on" id="cp-trader"><div><b>Trader's stall</b><small>Paid from the camp's coins. Potions ${pr('pot')} each, 10 arrows for ${pr('arrows')}${this.level('trader')>=2?`, and today a ${esc(WPN[this.wpnToday()].n)} for ${pr('wpn')}`:''}.</small></div>`+
-        `<span class="ba cp-buy">${POT_KEYS.map(p=>`<button class="btn sm" data-buy="pot" data-p="${p}">${esc(POTS[p].n)}</button>`).join('')}<button class="btn sm" data-buy="arrows">10 arrows</button>${this.level('trader')>=2?`<button class="btn sm" data-buy="wpn">${esc(WPN[this.wpnToday()].n)}</button>`:''}</span></div>`}
+    if(!sh&&this.level('kitchen')){const m=this.meal();h+=`<div class="cp-row on" id="cp-kitchen"><div><b>Kitchen</b><small>${m?`Well fed: ${Math.ceil(m.t/60)} minutes left`:'A stew gives 15% more health while it lasts.'}</small><span class="cp-cost">${this.cost(STEW,s)}</span></div><span class="ba"><button class="btn sm${this.can(STEW)?' pri':''}" data-cook="1">Cook a stew</button></span></div>`}
+    if(this.tl()){const pr=k=>`${this.price(k)} coins`;
+      h+=`<div class="cp-row on" id="cp-trader"><div><b>${sh?'For sale':"Trader's stall"}</b><small>Paid from the camp's coins. Potions ${pr('pot')} each, 10 arrows for ${pr('arrows')}${this.tl()>=2?`, and today a ${esc(WPN[this.wpnToday()].n)} for ${pr('wpn')}`:''}.</small></div>`+
+        `<span class="ba cp-buy">${POT_KEYS.map(p=>`<button class="btn sm" data-buy="pot" data-p="${p}">${esc(POTS[p].n)}</button>`).join('')}<button class="btn sm" data-buy="arrows">10 arrows</button>${this.tl()>=2?`<button class="btn sm" data-buy="wpn">${esc(WPN[this.wpnToday()].n)}</button>`:''}</span></div>`}
     el.innerHTML=h;
     el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{Snd.tick?.();this.build(b.dataset.up)});
     el.querySelectorAll('[data-cook]').forEach(b=>b.onclick=()=>{Snd.tick?.();this.cook()});

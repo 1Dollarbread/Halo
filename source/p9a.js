@@ -41,40 +41,13 @@ const NLGen=(()=>{
   const GIANT_NAME={range:['The # Range','The Teeth of #','The # Heights'],peak:['Mount #','The # Horn','Old #'],table:['The # Table','# Mesa','The High # Flats'],crater:['The # Cauldron','Mount #','The Bowl of #']};
   const POI_KINDS=['camp','ruin','mine','cave','wreck','shrine','depot','watchpost'];
 
-  function make(seed){
-    seed=seed>>>0;const R=rng(seed^0x51ed270b),world={seed,X0,X1,Z0,Z1,WATER,version:3};
-    const sites=[],used=new Set();
-    const name=()=>{for(let k=0;k<40;k++){const n=SYL1[(R()*SYL1.length)|0]+SYL2[(R()*SYL2.length)|0];if(!used.has(n)){used.add(n);return n}}return'Nameless'+sites.length};
-    const far=(x,z,m,kinds)=>{for(const s of sites){if(kinds&&!kinds.includes(s.k))continue;const dx=s.x-x,dz=s.z-z;if(dx*dx+dz*dz<m*m)return false}return true};
-    const add=(k,x,z,r,extra)=>{const s=Object.assign({id:sites.length,k,x:Math.round(x),z:Math.round(z),r,name:''},extra||{});sites.push(s);return s};
-    add('gate',0,-14,18,{name:'The North Gate'});add('home',0,-64,34,{name:'Warden Camp'});
-    add('spire',Math.round((R()-.5)*700),-3780,110,{name:"The Tyrant's Spire"});
-    // villages
-    for(let t=0,n=0;n<24&&t<4000;t++){const x=lerp(X0+220,X1-220,R()),z=lerp(-3420,-260,R());if(!far(x,z,300))continue;add('village',x,z,40,{name:name()});n++}
-    // Waystones: one per band of the march north, alternating sides
-    const bands=[.24,.42,.6,.76];bands.forEach((b,i)=>{for(let t=0;t<400;t++){const side=i%2?1:-1,x=side*lerp(250,1500,R()),z=-4000*b+(R()-.5)*300;if(!far(x,z,260))continue;add('waystone',x,z,22,{name:'Waystone of '+name()});break}});
-    // the four Heralds' strongholds
-    const heralds=['Praise','Ash','Hunger','Certainty'];[.5,.6,.7,.82].forEach((b,i)=>{for(let t=0;t<400;t++){const x=lerp(X0+300,X1-300,R()),z=-4000*b+(R()-.5)*260;if(!far(x,z,320))continue;add('stronghold',x,z,48,{name:'Stronghold of '+heralds[i],herald:heralds[i]});break}});
-    // smaller points of interest
-    for(let t=0,n=0;n<40&&t<5000;t++){const x=lerp(X0+150,X1-150,R()),z=lerp(-3600,-200,R());if(!far(x,z,170))continue;const k=POI_KINDS[(R()*POI_KINDS.length)|0];add(k,x,z,16,{name:name()});n++}
-    // roads: a minimum spanning tree over the camp, villages, Waystones and the spire, plus a few loops
-    const net=sites.filter(s=>['home','village','waystone','spire','stronghold'].includes(s.k)),inT=[net[0]],out=net.slice(1),edges=[];
-    const d2=(a,b)=>(a.x-b.x)*(a.x-b.x)+(a.z-b.z)*(a.z-b.z);
-    while(out.length){let bi=-1,bj=-1,bd=1e18;for(let i=0;i<inT.length;i++)for(let j=0;j<out.length;j++){const d=d2(inT[i],out[j]);if(d<bd){bd=d;bi=i;bj=j}}edges.push([inT[bi],out[bj]]);inT.push(out[bj]);out.splice(bj,1)}
-    const has=(a,b)=>edges.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
-    const extra=[];for(let i=0;i<net.length;i++)for(let j=i+1;j<net.length;j++){const d=d2(net[i],net[j]);if(d<700*700&&!has(net[i],net[j]))extra.push([d,net[i],net[j]])}
-    extra.sort((a,b)=>a[0]-b[0]||a[1].id-b[1].id||a[2].id-b[2].id);for(let i=0;i<Math.min(5,extra.length);i++)edges.push([extra[i][1],extra[i][2]]);
-    edges.push([sites[0],sites[1]]);
-    const roads=[];for(const[a,b]of edges){const pts=[[a.x,a.z]];const n=Math.max(2,Math.round(Math.sqrt(d2(a,b))/180));const nx=-(b.z-a.z),nz=b.x-a.x,nl=Math.sqrt(nx*nx+nz*nz)||1;
-      for(let i=1;i<n;i++){const t=i/n,w=(R()-.5)*90;pts.push([Math.round(lerp(a.x,b.x,t)+nx/nl*w),Math.round(lerp(a.z,b.z,t)+nz/nl*w)])}pts.push([b.x,b.z]);roads.push({a:a.id,b:b.id,pts})}
-    const segs=[];for(const r of roads)for(let i=0;i<r.pts.length-1;i++)segs.push([r.pts[i][0],r.pts[i][1],r.pts[i+1][0],r.pts[i+1][1]]);
-    const segD=(x,z,g)=>{const dx=g[2]-g[0],dz=g[3]-g[1],L=dx*dx+dz*dz||1,t=cl(((x-g[0])*dx+(z-g[1])*dz)/L,0,1),px=g[0]+dx*t-x,pz=g[1]+dz*t-z;return Math.sqrt(px*px+pz*pz)};
-    // territories: one around each notable site, topped up with open ground to about 70
-    const terr=[];for(const s of sites)if(s.k!=='gate')terr.push({id:terr.length,x:s.x,z:s.z,site:s.id,name:s.name});
-    for(let t=0;terr.length<70&&t<6000;t++){const x=lerp(X0+120,X1-120,R()),z=lerp(-3700,-120,R());let ok=true;for(const q of terr){const dx=q.x-x,dz=q.z-z;if(dx*dx+dz*dz<240*240){ok=false;break}}if(!ok)continue;
-      terr.push({id:terr.length,x:Math.round(x),z:Math.round(z),site:-1,name:'The '+['Ashen','Pale','Quiet','Broken','Low','High','Grey','Long'][(R()*8)|0]+' '+['Fields','Heath','Wood','Downs','Hollows','Moor','Rise','Reach'][(R()*8)|0]})}
-    for(const q of terr)q.owner=q.z>-430?'party':q.z>-700?'contested':'gpt';
-    world.sites=sites;world.roads=roads;world.terr=terr;
+  // the big towns of a new world (rules 2): the two that are still fighting, then one for each great Warden in the land they know
+  const TOWNS=[['Fairwater',null,null],['Stonecross',null,null],['Quincemill','orchard','oda'],['Larkwood','pine','tam'],["Perrin's Landing",'marsh','nan'],['Redrace','desert','hesper'],['Fortywatch','snow','ingram']];
+
+  // ru: the rules this world was made under. 1 (or nothing): the front line and the clock, exactly as it always was.
+  // 2: seven big towns, and every settlement owns the land around it.
+  function make(seed,ru){
+    seed=seed>>>0;ru=ru===2?2:1;const R=rng(seed^0x51ed270b),world={seed,ru,X0,X1,Z0,Z1,WATER,version:3};
     // ----- biomes -----
     // 25 regions on a loose 5 x 5 grid; which biome each one gets is settled by swapping until everybody is fairly happy
     const Rb=rng(seed^0x2b10e5),reg=[],kind=[];
@@ -99,6 +72,44 @@ const NLGen=(()=>{
     const shares=(x,z)=>{if(x===wx&&z===wz)return BWT;wx=x;wz=z;const D=home(x,z,reach(x+warpX(x,z),z+warpZ(x,z)));let m=0;for(let b=1;b<5;b++)if(D[b]<D[m])m=b;wm=m;let s=0;for(let b=0;b<5;b++){const k=1-(D[b]-D[m])/90,v=k>0?k*k:0;BWT[b]=v;s+=v}for(let b=0;b<5;b++)BWT[b]/=s;return BWT};
     const biome=(x,z)=>{shares(x,z);return BIOMES[wm]};
     world.shares=shares;world.biome=biome;world.BIOMES=BIOMES;
+    const sites=[],used=new Set();
+    const name=()=>{for(let k=0;k<40;k++){const n=SYL1[(R()*SYL1.length)|0]+SYL2[(R()*SYL2.length)|0];if(!used.has(n)){used.add(n);return n}}return'Nameless'+sites.length};
+    const far=(x,z,m,kinds)=>{for(const s of sites){if(kinds&&!kinds.includes(s.k))continue;const dx=s.x-x,dz=s.z-z,q=s.k==='town'?m+60:m;if(dx*dx+dz*dz<q*q)return false}return true};
+    const add=(k,x,z,r,extra)=>{const s=Object.assign({id:sites.length,k,x:Math.round(x),z:Math.round(z),r,name:''},extra||{});sites.push(s);return s};
+    add('gate',0,-14,18,{name:'The North Gate'});add('home',0,-64,34,{name:'Warden Camp'});
+    add('spire',Math.round((R()-.5)*700),-3780,110,{name:"The Tyrant's Spire"});
+    // the big towns: the first two a few minutes' walk from the camp, one to each side; the Wardens' own towns deep in their biomes
+    if(ru===2){const T=rng(seed^0x70a11c3),side=T()<.5?1:-1,put=(t,x,z)=>{used.add(t[0]);add('town',x,z,74,{name:t[0],warden:t[2]||null,first:!t[1]})};
+      for(let i=0;i<2;i++)for(let t=0;t<600;t++){const x=(i?-side:side)*lerp(250,560,T()),z=lerp(-600,-330,T());if(far(x,z,240)||t===599){put(TOWNS[i],x,z);break}}
+      for(let i=2;i<7;i++){const b=TOWNS[i][1];let best=null;for(let t=0;t<4000;t++){const ease=t/4000,x=lerp(X0+330,X1-330,T()),z=lerp(-3350,-480,T());if(biome(x,z)!==b)continue;const e=95*(1-ease);
+          if(!(biome(x+e,z)===b&&biome(x-e,z)===b&&biome(x,z+e)===b&&biome(x,z-e)===b))continue;if(!far(x,z,620-ease*340)){if(!best&&far(x,z,240))best=[x,z];continue}best=[x,z];break}
+        if(best)put(TOWNS[i],best[0],best[1])}}
+    // villages
+    for(let t=0,n=0;n<24&&t<4000;t++){const x=lerp(X0+220,X1-220,R()),z=lerp(-3420,-260,R());if(!far(x,z,300))continue;add('village',x,z,40,{name:name()});n++}
+    // Waystones: one per band of the march north, alternating sides
+    const bands=[.24,.42,.6,.76];bands.forEach((b,i)=>{for(let t=0;t<400;t++){const side=i%2?1:-1,x=side*lerp(250,1500,R()),z=-4000*b+(R()-.5)*300;if(!far(x,z,260))continue;add('waystone',x,z,22,{name:'Waystone of '+name()});break}});
+    // the four Heralds' strongholds
+    const heralds=['Praise','Ash','Hunger','Certainty'];[.5,.6,.7,.82].forEach((b,i)=>{for(let t=0;t<400;t++){const x=lerp(X0+300,X1-300,R()),z=-4000*b+(R()-.5)*260;if(!far(x,z,320))continue;add('stronghold',x,z,48,{name:'Stronghold of '+heralds[i],herald:heralds[i]});break}});
+    // smaller points of interest
+    for(let t=0,n=0;n<40&&t<5000;t++){const x=lerp(X0+150,X1-150,R()),z=lerp(-3600,-200,R());if(!far(x,z,170))continue;const k=POI_KINDS[(R()*POI_KINDS.length)|0];add(k,x,z,16,{name:name()});n++}
+    // roads: a minimum spanning tree over the camp, villages, Waystones and the spire, plus a few loops
+    const net=sites.filter(s=>['home','village','town','waystone','spire','stronghold'].includes(s.k)),inT=[net[0]],out=net.slice(1),edges=[];
+    const d2=(a,b)=>(a.x-b.x)*(a.x-b.x)+(a.z-b.z)*(a.z-b.z);
+    while(out.length){let bi=-1,bj=-1,bd=1e18;for(let i=0;i<inT.length;i++)for(let j=0;j<out.length;j++){const d=d2(inT[i],out[j]);if(d<bd){bd=d;bi=i;bj=j}}edges.push([inT[bi],out[bj]]);inT.push(out[bj]);out.splice(bj,1)}
+    const has=(a,b)=>edges.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
+    const extra=[];for(let i=0;i<net.length;i++)for(let j=i+1;j<net.length;j++){const d=d2(net[i],net[j]);if(d<700*700&&!has(net[i],net[j]))extra.push([d,net[i],net[j]])}
+    extra.sort((a,b)=>a[0]-b[0]||a[1].id-b[1].id||a[2].id-b[2].id);for(let i=0;i<Math.min(5,extra.length);i++)edges.push([extra[i][1],extra[i][2]]);
+    edges.push([sites[0],sites[1]]);
+    const roads=[];for(const[a,b]of edges){const pts=[[a.x,a.z]];const n=Math.max(2,Math.round(Math.sqrt(d2(a,b))/180));const nx=-(b.z-a.z),nz=b.x-a.x,nl=Math.sqrt(nx*nx+nz*nz)||1;
+      for(let i=1;i<n;i++){const t=i/n,w=(R()-.5)*90;pts.push([Math.round(lerp(a.x,b.x,t)+nx/nl*w),Math.round(lerp(a.z,b.z,t)+nz/nl*w)])}pts.push([b.x,b.z]);roads.push({a:a.id,b:b.id,pts})}
+    const segs=[];for(const r of roads)for(let i=0;i<r.pts.length-1;i++)segs.push([r.pts[i][0],r.pts[i][1],r.pts[i+1][0],r.pts[i+1][1]]);
+    const segD=(x,z,g)=>{const dx=g[2]-g[0],dz=g[3]-g[1],L=dx*dx+dz*dz||1,t=cl(((x-g[0])*dx+(z-g[1])*dz)/L,0,1),px=g[0]+dx*t-x,pz=g[1]+dz*t-z;return Math.sqrt(px*px+pz*pz)};
+    // territories: one around each notable site, topped up with open ground to about 70
+    const terr=[];for(const s of sites)if(ru===2?['home','town','village','stronghold','spire'].includes(s.k):s.k!=='gate')terr.push({id:terr.length,x:s.x,z:s.z,site:s.id,name:s.name});
+    for(let t=0;ru!==2&&terr.length<70&&t<6000;t++){const x=lerp(X0+120,X1-120,R()),z=lerp(-3700,-120,R());let ok=true;for(const q of terr){const dx=q.x-x,dz=q.z-z;if(dx*dx+dz*dz<240*240){ok=false;break}}if(!ok)continue;
+      terr.push({id:terr.length,x:Math.round(x),z:Math.round(z),site:-1,name:'The '+['Ashen','Pale','Quiet','Broken','Low','High','Grey','Long'][(R()*8)|0]+' '+['Fields','Heath','Wood','Downs','Hollows','Moor','Rise','Reach'][(R()*8)|0]})}
+    for(const q of terr)if(ru===2){const s=sites[q.site];q.owner=s.k==='home'?'party':s.first?'contested':'gpt'}else q.owner=q.z>-430?'party':q.z>-700?'contested':'gpt';
+    world.sites=sites;world.towns=sites.filter(s=>s.k==='town');world.roads=roads;world.terr=terr;
     // the ten great sights: well inside their biome, off the road but not far from one
     {const RL=rng(seed^0x1a4d3a7),sd=(x,z)=>{let m=1e9;for(const g of segs){const d=segD(x,z,g);if(d<m)m=d}return m};
       for(const[mark,b,nm]of LANDMARKS){let done=false;for(let t=0;t<900&&!done;t++){const ease=t/900,x=lerp(X0+320,X1-320,RL()),z=lerp(-3600,-240,RL());if(biome(x,z)!==b)continue;const e=70*(1-ease);if(e>4&&!(biome(x+e,z)===b&&biome(x-e,z)===b&&biome(x,z+e)===b&&biome(x,z-e)===b))continue;
@@ -195,7 +206,7 @@ const NLGen=(()=>{
       GT.climb=P.length;GT.foot={x,z,y};
       // on from the foot to the nearest road
       let bx=x,bz=z,bd=1e18;for(const g of segs)for(let i=0;i<=8;i++){const px=lerp(g[0],g[2],i/8),pz=lerp(g[1],g[3],i/8),d=(px-x)*(px-x)+(pz-z)*(pz-z);if(d<bd){bd=d;bx=px;bz=pz}}
-      {const D=Math.sqrt(bd),n=Math.max(1,Math.round(D/9)),nx=-(bz-z)/(D||1),nz=(bx-x)/(D||1),x0=x,z0=z;for(let i=1;i<=n;i++){const t=i/n,w=noise(t*D/80,3.7,seed,88)*46*ss(0,.25,t)*ss(1,.75,t);x=lerp(x0,bx,t)+nx*w;z=lerp(z0,bz,t)+nz*w;{const s=world.siteAt(x,z,-3);if(s&&(s.k==='village'||s.k==='stronghold'||s.k==='home'))break}P.push([x,z,1e9])}}
+      {const D=Math.sqrt(bd),n=Math.max(1,Math.round(D/9)),nx=-(bz-z)/(D||1),nz=(bx-x)/(D||1),x0=x,z0=z;for(let i=1;i<=n;i++){const t=i/n,w=noise(t*D/80,3.7,seed,88)*46*ss(0,.25,t)*ss(1,.75,t);x=lerp(x0,bx,t)+nx*w;z=lerp(z0,bz,t)+nz*w;{const s=world.siteAt(x,z,-3);if(s&&(s.k==='village'||s.k==='town'||s.k==='stronghold'||s.k==='home'))break}P.push([x,z,1e9])}}
       GT.road={x:P[P.length-1][0],z:P[P.length-1][1]};// (a trail that meets a village ends at its edge)
       for(const p of P)if(p[2]===1e9)p[2]=Math.max(height(p[0],p[1]),WATER+.4);
       // even out the trail's bumps, then lay the path into its buckets
@@ -213,4 +224,4 @@ const NLGen=(()=>{
   function digest(w){let h=2166136261;const mix=v=>{const s=String(v);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}};
     for(const s of w.sites)mix(s.k+s.x+','+s.z+s.name);for(const r of w.roads)mix(r.pts.join(';'));for(const t of w.terr)mix(t.x+','+t.z+t.owner+t.name);
     for(let i=0;i<64;i++)for(let j=0;j<64;j++)mix(w.h(-1900+i*60,-3900+j*60).toFixed(4));return(h>>>0).toString(16)}
-  return{make,digest,rng,hash,BIOMES,LANDMARKS,CHUNK:64}})();
+  return{make,digest,rng,hash,BIOMES,LANDMARKS,TOWNS,CHUNK:64}})();

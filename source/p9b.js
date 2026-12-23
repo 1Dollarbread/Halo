@@ -6,7 +6,7 @@
    Kindlewick's own builders (trees, rocks, cottages, gates) dress the squares, borrowing the shared batches. */
 const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Set(),stash:null,water:null,spire:null,lastArea:'',busy:false,
   CH:64,RES:2,
-  world(){const s=NLNet.worldSeed();if(!this.W||this.W.seed!==s){this.W=NLGen.make(s);Ctrl.install(this.W)}return this.W},
+  world(){const s=NLNet.worldSeed(),ru=NLNet.worldRules();if(!this.W||this.W.seed!==s||this.W.ru!==ru){this.W=NLGen.make(s,ru);Ctrl.install(this.W)}return this.W},
   markKindlewick(before){this.kw=scene.children.filter(o=>!before.has(o))},
   canEnter(){return !!(save.ch1&&(save.ch1.done||Tut.i>=TI.done))},
   // ---------- entering and leaving ----------
@@ -25,7 +25,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
-  doExit(){Horse.exit();Flags.clear();Air.exit();Far.exit();Giant.exit();NGrass.exit();Amb.exit();Wild.exit();Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
+  doExit(){Towns.clear();Raid.clear();Horse.exit();Flags.clear();Air.exit();Far.exit();Giant.exit();NGrass.exit();Amb.exit();Wild.exit();Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
     this.on=false;NLH.on=false;for(const o of this.kw)o.visible=o.userData.nlVis!==false;
     if(this.stash){W_.chimneys.length=0;W_.chimneys.push(...this.stash.chim);W_.flames.length=0;W_.flames.push(...this.stash.flames);NPCS.forEach((n,i)=>n.hide=this.stash.hide[i]);DUM.forEach((d,i)=>d.root.visible=this.stash.dum[i]);this.stash=null}
     if(this.water)this.water.visible=false;if(this.spire)this.spire.visible=false;
@@ -58,6 +58,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     // dressing, built with Kindlewick's own pieces into this square's batches
     const keep=nlBorrow();try{
       for(const s of W.sites)if(s.x>=x0&&s.x<x0+CH&&s.z>=z0&&s.z<z0+CH)nlSite(s,W,c);
+      townDress(W,c);
       nlFlora(c,W);nlWrecks(c,W)}finally{nlReturn(keep,c)}
     c.spawned=false;c.mine=false;
     return c},
@@ -96,7 +97,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   // ---------- prompts ----------
   prompt(K){const W=this.W;if(!W)return null;let best=null,bd=2.2;for(const it of this.items){if(it.k)continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=w.shield?Gear.sh().length>=SHIELD_MAX:Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} ${esc(w.n)}${best.u?` +${best.u}`:''} <small>${best.d} / ${w.dur}</small> ${this.compare(best)}`,fn:()=>this.pick(best)}}
-    {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K)||Horse.prompt(K)||Camp.prompt(K)||signPrompt(K)||Giant.prompt(K);if(mp)return mp}
+    {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K)||Horse.prompt(K)||Camp.prompt(K)||Towns.prompt(K)||signPrompt(K)||Giant.prompt(K);if(mp)return mp}
     for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     {const gp=Gear.prompt(K)||Ways.prompt(K);if(gp)return gp}
     const gt=W.gate;if(Math.hypot(P.x-gt.x,P.z-gt.z)<6)return{t:`<kbd>${K}</kbd>Return to Kindlewick`,fn:()=>this.exit()};
@@ -113,7 +114,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
   update(rdt,dt,time){this.stream(false);this.spawnT=(this.spawnT||0)-rdt;if(this.spawnT<=0){this.spawnT=.4;this.population()}
     if(this.water){this.water.position.x=Math.round(P.x/50)*50;this.water.position.z=Math.round(P.z/50)*50}
     Far.update();NGrass.update();Air.update(rdt,time);Amb.update(rdt);Wild.update(rdt,dt,time);Marks.update();Giant.update();for(const c of this.ch.values()){for(const g of c.spin)g.rotation.z-=rdt*.35;if(c.fine&&c.fine.length){const v=Math.hypot(Math.max(c.x0-P.x,P.x-c.x0-this.CH,0),Math.max(c.z0-P.z,P.z-c.z0-this.CH,0))<92;for(const m of c.fine)m.visible=v}}
-    updateFoes(dt,time);NLNet.update(dt);Comp.update(dt,time);Ways.update(time);
+    updateFoes(dt,time);NLNet.update(dt);Comp.update(dt,time);Ways.update(time);Towns.update(dt,time);
     for(const it of this.items){it.g.children[0].rotation.y+=rdt*.8;it.g.position.y=H(it.x,it.z)+.2+Math.sin(time*2+it.x)*.06}
     if(this.items.length>40){const o=this.items.shift();scene.remove(o.g)}
     for(const f of W_.flames)if(Math.random()<.6&&(f.x-P.x)**2+(f.z-P.z)**2<6400)emit(f.x,f.y,f.z,{n:1,c:[3.2,1.3,.4],sp:.3,up:1.6,grav:1.4,life:1,size:.2,spread:.35});
@@ -137,7 +138,7 @@ function nlReturn(k,c){const add=m=>{if(m)c.meshes.push(m)};add(BW.build(M.flat)
   [BW.l,BF.l,BG.l,BD.l,BC.l,BP.l]=k.l;c.obs.push(...OBS.splice(k.o));c.box.push(...BOX.splice(k.b));c.chim.push(...W_.chimneys.slice(k.ch));c.flames.push(...W_.flames.slice(k.f));
   for(const d of Object.keys(DOORS))if(!k.doors.includes(d))delete DOORS[d]}
 // G.P.T.'s roads fill with wrecks as the hours pass: each square on his side gets one at its own hour
-function nlWrecks(c,W){const CH=NL.CH,t=W.terrAt(c.x0+CH/2,c.z0+CH/2);if(t.owner==='party')return;const R=W.chunkRng(c.i,c.j,91);if(R()>=Burn.hours()/60)return;
+function nlWrecks(c,W){const CH=NL.CH,t=W.terrAt(c.x0+CH/2,c.z0+CH/2);if(t.owner==='party')return;const R=W.chunkRng(c.i,c.j,91);if(R()>=(W.ru===2?.35:Burn.hours()/60))return;
   for(let k=0;k<40;k++){const x=c.x0+4+R()*(CH-8),z=c.z0+4+R()*(CH-8);if(W.roadDist(x,z)>2.5||W.siteAt(x,z,5)||W.pathDist(x,z)<12)continue;const r=R()*TAU,wx=x+Math.cos(r)*3.2,wz=z-Math.sin(r)*3.2;wreckCart(wx,wz,r,R);
     const nb=Math.floor(R()*3);for(let i=0;i<nb;i++){const a=R()*TAU,bx=wx+Math.sin(a)*(2.2+R()),bz=wz+Math.cos(a)*(2.2+R());nlBody(c,`r${c.k}-${i}`,bx,bz,R()*TAU,R()<.5?'face':'arrows',Math.floor(R()*1e4),R)}return}}
 // one of the fallen (or their grave, once buried)
@@ -210,10 +211,15 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
   for(const s of W.sites){if(!(s.x>=c.x0&&s.x<c.x0+CH&&s.z>=c.z0&&s.z<c.z0+CH))continue;
     if(s.k==='camp'||s.k==='depot'||s.k==='watchpost')grp(()=>spawnSquad(s.x+4,s.z+4,lvl,R));
     if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z,lvl+.2,R,6));grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
+    if(s.k==='town'&&terr.owner!=='party')grp(()=>spawnSquad(s.x+7,s.z+7,lvl+.1,R,5));
     if(s.k==='village'&&terr.owner!=='party'){const st=Burn.state(s);
       if(st==='untouched'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
       else if(st==='burning')grp(()=>{const q=spawnCrew(s.x+4,s.z+4,lvl,R);q.crew=s.id;return q});
       else if(st==='ash'&&R()<.6)grp(()=>spawnPack('bandit',s.x+6,s.z+5,lvl,2+Math.floor(R()*2),R))}}
+  // the guards at a held town's gates
+  for(const t of W.towns)if(terr.owner!=='party'&&W.terrAt(cx,cz).site===t.id)for(const a of townPlan(t,W).gates){const x=t.x+Math.sin(a)*54,z=t.z+Math.cos(a)*54;if(x>=c.x0&&x<c.x0+CH&&z>=c.z0&&z<c.z0+CH)grp(()=>spawnSquad(x,z,lvl,R,3))}
+  // (and nothing else in or right outside a town)
+  if(W.towns.some(t=>Math.hypot(cx-t.x,cz-t.z)<112))return;
   const own=terr.owner,pSquad=own==='gpt'?.16+lvl*.2:own==='contested'?.12:.03;
   if(R()<pSquad){const p=spot();if(p)grp(()=>spawnSquad(p[0],p[1],lvl,R))}
   if(bio!=='marsh'&&R()<(bio==='desert'?.05:.1)){const p=spot();if(p)grp(()=>spawnPack('wolf',p[0],p[1],lvl,2+Math.floor(R()*3),R))}

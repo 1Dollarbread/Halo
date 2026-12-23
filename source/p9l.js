@@ -16,7 +16,7 @@ Object.assign(WPN,{
   chorus:{n:'Chorus blade',dmg:1.45,reach:.3,arc:1.2,st:1.1,dur:160,unique:true},
   ashbrand:{n:'Ashbrand',dmg:1.25,reach:0,arc:1.1,st:1,dur:140,burn:.6,unique:true},
   hungerfang:{n:'Hungerfang',dmg:1.05,reach:-.3,arc:.95,st:.7,dur:150,bleed:.6,unique:true},
-  certainty:{n:'Spear of Certainty',dmg:1.25,heavy:1.5,reach:1.3,arc:.7,st:1.1,dur:150,shieldBreak:true,unique:true}});
+  certainty:{fx2:'His attacks come weaker, and people never quite give in to him again.',n:'Spear of Certainty',dmg:1.25,heavy:1.5,reach:1.3,arc:.7,st:1.1,dur:150,shieldBreak:true,unique:true}});
 // meshes for the Heralds' weapons (wpnMesh asks here first)
 function uniqueMesh(t,g){const L=[],gold='#c9a45c';
   if(t==='chorus'){L.push(part(cyl(.026,.03,.24,6),'#3a2a1c',{p:[0,-.02,0]}),part(box(.34,.05,.06),gold,{p:[0,.1,0]}),part(box(.08,1.05,.014),'#f4efe2',{p:[0,.66,0]}),part(cone(.04,.14,4),'#f4efe2',{p:[0,1.25,0],s:[1,1,.3]}))}
@@ -26,7 +26,7 @@ function uniqueMesh(t,g){const L=[],gold='#c9a45c';
   else return null;g.add(propMesh(L));return g}
 const HERALD_KEYS=['praise','ash','hunger','certainty'];
 const HERALD={praise:{n:'the Herald of Praise',wpn:'chorus',fx:'Squads come smaller now, and no drums beat for them.'},
-  ash:{n:'the Herald of Ash',wpn:'ashbrand',fx:'The fires slow: every village not yet burning has six more hours.'},
+  ash:{fx2:'He finds it harder to march on your towns, and comes less often.',n:'the Herald of Ash',wpn:'ashbrand',fx:'The fires slow: every village not yet burning has six more hours.'},
   hunger:{n:'the Herald of Hunger',wpn:'hungerfang',fx:'The felling stops. The woods that stand will keep standing.'},
   certainty:{n:'the Herald of Certainty',wpn:'certainty',fx:'His counterattacks come weaker, and cost less ground.'}};
 // a ring of burst light on the ground (the slams)
@@ -69,7 +69,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
   // each second: spawn a Herald for the nearest Warden, cheer the fallen, keep the boss bar
   update(){const now=performance.now();if(now-this.t<1000)return;this.t=now;const W=NL.W;if(!W)return;
     const dead=new Set(HERALD_KEYS.filter(k=>this.dead(k)));if(!this.known)this.known=dead;
-    for(const k of dead)if(!this.known.has(k)){this.known.add(k);if(G.mode==='play'){showBanner(HERALD[k].n.replace(/^the /,'The '),'has fallen. '+HERALD[k].fx,5200,'#ffd27a');Snd.bell()}
+    for(const k of dead)if(!this.known.has(k)){this.known.add(k);if(G.mode==='play'){showBanner(HERALD[k].n.replace(/^the /,'The '),'has fallen. '+(rules2()&&HERALD[k].fx2||HERALD[k].fx),5200,'#ffd27a');Snd.bell()}
       if(this.known.size===4&&G.mode==='play')setTimeout(()=>callout('All four Heralds have fallen. The spire stands alone.'),5600)}
     if(!NLH.on||Endgame.won())return;
     for(const k of HERALD_KEYS){if(dead.has(k))continue;const s=this.site(k);if(!s)continue;const key='herald-'+k;
@@ -79,7 +79,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
       h.max=h.hp=Math.round(h.max*(1+.6*(n-1)));h.cdK=.7;h.home={x:s.x,z:s.z-4};sq.m.push(h);sq.lead=h;heraldCrown(h);
       for(let i=0;i<2;i++)sq.m.push(new Foe('yes_captain',s.x+(i?5:-5),s.z,sq,lvl-.1));for(const f of sq.m)f.group=null;this.spawned.set(key,sq)}},
   // a Herald falls on the screen of the Warden whose computer ran it
-  slain(f){const k=f.D.herald,s=this.site(k);Party.act({k:'herald',key:k});Party.note(`slew ${HERALD[k].n}`);News.send(`slew ${HERALD[k].n}`,0);if(s)Ctrl.push(NL.W.terrAt(s.x,s.z),50)},
+  slain(f){const k=f.D.herald,s=this.site(k);Party.act({k:'herald',key:k});Party.note(`slew ${HERALD[k].n}`);News.send(`slew ${HERALD[k].n}`,0);if(s){const t=NL.W.terrAt(s.x,s.z);Ctrl.push(t,NL.W.ru===2?100-Ctrl.value(t):50)}},
   // the big health bar for the nearest Herald (yours or a copy of a friend's)
   bar(){let b=null,bd=48;if(NLH.on)for(const f of FOES){if(!f.D.boss||f.dead||f.gone)continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}
     if(!b){if(this.barOn){this.barOn=false;show('boss',false)}return}if(!this.barOn){this.barOn=true;show('boss',true)}

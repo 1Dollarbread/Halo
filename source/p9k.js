@@ -12,7 +12,10 @@
 const BATTLE_MIN=4,BATTLE_LEN=15*60,BATTLE_RALLY=25;
 const Battle={st:null,view:null,votes:new Set(),myVote:false,paid:new Set(),props:[],propsFor:'',tickT:0,lastKills:0,downs:new Map(),
   // the battle order for this 2-hour block (added to the board by Missions.list)
-  order(W,E,R){if(Endgame.won()||Endgame.lastStand())return null;const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
+  order(W,E,R){if(Endgame.won()||Endgame.lastStand())return null;if(W.ru===2){// new worlds: a siege on one of the big towns he still holds, fought on the field south of its wall
+      const L=W.terr.filter(t=>W.sites[t.site].k==='town'&&t.owner!=='party').sort((a,b)=>b.z-a.z);if(!L.length)return null;const t=L[Math.floor(R()*Math.min(3,L.length))],a=Missions.spot(W,t.x,t.z+225,R,16),b=Missions.spot(W,t.x,t.z+104,R,8);
+      return{id:`battle-${E}-${t.id}`,k:'battle',t:t.id,x:a.x,z:a.z,ex:b.x,ez:b.z,lvl:W.north(t.z)+.2,title:`Siege of ${t.name}`,who:`${BATTLE_MIN} to 8 Wardens (or free it yourself)`}}
+    const fr=Ctrl.enemyFront(W).sort((a,b)=>b.z-a.z);if(!fr.length)return null;const t=fr[Math.floor(R()*Math.min(3,fr.length))];
     const a=Missions.spot(W,t.x,t.z+85,R,20),b=Missions.spot(W,t.x,t.z-85,R,20);
     return{id:`battle-${E}-${t.id}`,k:'battle',t:t.id,x:a.x,z:a.z,ex:b.x,ez:b.z,lvl:W.north(t.z)+.2,title:`Big battle: ${t.name}`,who:`${BATTLE_MIN} to 8 Wardens`}},
   session(){return Net.mode==='solo'?1:1+remotes.size},
@@ -53,7 +56,9 @@ const Battle={st:null,view:null,votes:new Set(),myVote:false,paid:new Set(),prop
   kill(f){if(this.st&&f.battle===this.st.id)this.st.kills++},
   finish(s,res){const W=NL.W,t=W.terr[s.tid],m=this.mm||{};s.ph='end';s.res=res;s.endT=14;
     for(const f of FOES.slice())if(f.battle===s.id&&!f.dead)f.dispose();
-    if(res==='win'){Ctrl.push(t,100);for(const nb of W.nb[t.id]){const q=W.terr[nb];if(q.owner!=='party')Ctrl.push(q,25)}Party.note(`won the battle of ${t.name} and took it`)}
+    if(W.ru===2){// a won siege opens the town; a lost one costs nothing but pride
+      if(res==='win'){Ctrl.push(t,100-Ctrl.value(t));const p=this.mm||t;Camp.bundle({coins:[30,45],iron:[8,14],wood:[10,16]},p.x,p.z)}else if(res==='retreat'&&s.f>.2&&Ctrl.value(t)<50)Ctrl.push(t,50-Ctrl.value(t));Party.note(res==='win'?`won the siege of ${t.name}`:`fell back from ${t.name}`)}
+    else if(res==='win'){Ctrl.push(t,100);for(const nb of W.nb[t.id]){const q=W.terr[nb];if(q.owner!=='party')Ctrl.push(q,25)}Party.note(`won the battle of ${t.name} and took it`)}
     else if(res==='lose'){const back=[...W.nb[t.id]].map(i=>W.terr[i]).filter(q=>q.owner==='party').sort((a,b)=>a.z-b.z)[0];if(back)Ctrl.push(back,-40);Party.note(`lost the battle of ${t.name}`)}
     else{const dv=Math.round(s.f*50);if(dv)Ctrl.push(t,dv);Party.note(`fell back from ${t.name}; the front ${dv>0?`moved ${dv} north`:dv<0?`gave ${-dv}`:'held'}`)}
     Party.act({k:'done',id:s.id});s.dv=res==='retreat'?Math.round(s.f*50):0;this.votes.clear();this.downs.clear()},
@@ -81,10 +86,10 @@ const Battle={st:null,view:null,votes:new Set(),myVote:false,paid:new Set(),prop
     if(!v||v.ph==='muster'){const n=v?v.ps.length:this.wardens().filter(w=>Math.hypot(w.x-m.x,w.z-m.z)<BATTLE_RALLY).length;line=this.session()<BATTLE_MIN?`Needs ${BATTLE_MIN} Wardens in the session (you have ${this.session()})`:`Muster at the gold banner: ${n} of ${BATTLE_MIN} Wardens${Net.mode!=='solo'&&!Net.host?' (the host leads)':''}`}
     else if(v.ph==='count')line=`The horn sounds in ${v.cd}\u2026`;
     else if(v.ph==='on'){const mm=Math.floor(v.left/60),ss=String(v.left%60).padStart(2,'0');line=`Wardens ${v.ps.length} \u00b7 Yesmen ${v.n} \u00b7 ${mm}:${ss} \u00b7 retreat votes ${v.v.length} of ${Math.floor(v.ps.length/2)+1}`}
-    else{line=v.res==='win'?'Victory! The territory is ours.':v.res==='lose'?'Defeat. G.P.T. takes ground behind us.':`The Wardens fell back. ${v.dv>0?`The front moved ${v.dv} north.`:v.dv<0?`The front gave ${-v.dv}.`:'The front held.'}`;
+    else{line=rules2()?(v.res==='win'?`Victory! ${name} is free.`:'The Wardens fell back. The town is still his.'):v.res==='win'?'Victory! The territory is ours.':v.res==='lose'?'Defeat. G.P.T. takes ground behind us.':`The Wardens fell back. ${v.dv>0?`The front moved ${v.dv} north.`:v.dv<0?`The front gave ${-v.dv}.`:'The front held.'}`;
       const me=Net.mode==='solo'?'me':Net.me;if(!this.paid.has(v.id)&&v.ps.includes(me)){this.paid.add(v.id);const lv=1+NL.W.north(m.z);gainXP((v.res==='win'?800:v.res==='lose'?150:300)*lv,P.x,P.y+2.6,P.z);
         showBanner(name,v.res==='win'?'The battle is won.':v.res==='lose'?'The battle is lost.':'The line holds where it stands.',4200,v.res==='lose'?'#ff9a7a':'#ffd27a')}}
-    const t=`Big battle \u00b7 ${name}`;if($('btName').textContent!==t)$('btName').textContent=t;if($('btLine').textContent!==line)$('btLine').textContent=line;
+    const t=`${rules2()?'Siege':'Big battle'} \u00b7 ${name}`;if($('btName').textContent!==t)$('btName').textContent=t;if($('btLine').textContent!==line)$('btLine').textContent=line;
     $('btMark').style.left=((f+1)/2*100).toFixed(1)+'%';$('btGold').style.width=((f+1)/2*100).toFixed(1)+'%';
     const can=!!(v&&v.ph==='on');show('btVote',can);if(can)$('btVote').textContent=(v.v||[]).includes(Net.me)?'Take back vote (V)':'Vote to retreat (V)'}};
 $('btVote').onclick=()=>Battle.vote();

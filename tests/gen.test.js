@@ -53,6 +53,14 @@ for(const s of seeds){const w=NLGen.make(s),n={},tag=`seed ${s}:`;let c=0,snowZ=
   ok(rd<3||w.siteAt(end[0],end[1],12),`${tag} the path starts at a road or a village`)}
  ok(Object.keys(kinds).length===4,'all four kinds of giant turn up')}
 
-// 5. speed: a world builds quickly
+// 5. the new rules (worlds founded since 0.12): seven big towns in the right kind of land, one patch of land for every settlement
+for(const s of[...seeds,2,3,5,7,8,10]){const w=NLGen.make(s,2),tag=`seed ${s}, new rules:`,k=n=>w.sites.filter(q=>q.k===n);
+  ok(w.towns.length===7&&k('village').length===24&&k('stronghold').length===4,`${tag} 7 towns, 24 villages, 4 strongholds`);
+  ok(w.towns.every((t,i)=>t.name===NLGen.TOWNS[i][0]&&(!NLGen.TOWNS[i][1]||w.biome(t.x,t.z)===NLGen.TOWNS[i][1])),`${tag} every town has its own name and biome`);
+  ok(w.terr.length===37&&w.terr.every(t=>w.terrAt(w.sites[t.site].x,w.sites[t.site].z)===t),`${tag} every settlement stands on its own land`);
+  ok(w.towns.every(t=>w.sites.every(q=>q===t||Math.hypot(q.x-t.x,q.z-t.z)>t.r+q.r)),`${tag} nothing else stands inside a town`)}
+ok(JSON.stringify(NLGen.make(777).sites)===JSON.stringify(NLGen.make(777,1).sites)&&NLGen.make(777).ru===1,'a world with no rules written down is an old one');
+
+// 6. speed: a world builds quickly
 const t0=Date.now();NLGen.make(777);const ms=Date.now()-t0;ok(ms<1500,`a world builds in ${ms} ms`);
 console.log(fails?`\n${fails} check(s) failed`:'\nAll checks passed');process.exit(fails?1:0);

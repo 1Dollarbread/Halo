@@ -54,7 +54,7 @@ function farTree(J,t){const y=t.h,s=t.s,n=t.n,v=hash3(t.x|0,t.z|0,2,2);
   else if(n[0]==='h')farCone(J,t.x,y-.5,t.z,1.7*s,7*s,5,farC('#b8683f'),farC('#c98055'));
   else if(n[0]==='p'){farCone(J,t.x,y,t.z,.25,4*s,3,farC('#7a6a55'));farBall(J,t.x,y+3.4*s,t.z,1.9*s,1*s,farC('#6f8242'))}}
 const FAR_ROOF={orchard:['#d2c3a0','#8d6a45'],pine:['#6d5036','#5d4a3a'],marsh:['#7d7358','#8a7c50'],desert:['#c98d60','#dba878'],snow:['#54443a','#dde5ec']};
-function farSite(J,s,W){if(s.k==='village'){const plan=villagePlan(s,W),[w,r]=FAR_ROOF[plan.b],ash=Burn.state(s)==='ash';for(const h of plan.L){const m=h.n&&MDL.ready?MDL.parts[h.n].m:{w:h.o.w,d:h.o.d,eave:h.o.two?5.3:3,rise:2.6},y=W.h(h.x,h.z),W2=m.across?m.d:m.w,D2=m.across?m.w:m.d;
+function farSite(J,s,W){if(s.k==='village'||s.k==='town'){const plan=s.k==='town'?townPlan(s,W):villagePlan(s,W),[w,r]=FAR_ROOF[plan.b],ash=Burn.state(s)==='ash';for(const h of plan.L){const m=h.n&&MDL.ready?MDL.parts[h.n].m:{w:h.o.w,d:h.o.d,eave:h.o.two?5.3:3,rise:2.6},y=W.h(h.x,h.z),W2=m.across?m.d:m.w,D2=m.across?m.w:m.d;
       if(ash){farBox(J,h.x,y,h.z,W2,1.3,D2,h.ry,'#2f2825');continue}farBox(J,h.x,y,h.z,W2,m.eave,D2,h.ry,w);if(m.flat)farBox(J,h.x,y+m.eave,h.z,W2*.6,Math.max(.5,m.rise),D2*.6,h.ry,r);else farRoof(J,h.x,y+m.eave,h.z,W2+1,m.rise,D2+1,h.ry,r)}}
   else if(s.k==='waystone'){const y=W.h(s.x,s.z);farBox(J,s.x,y,s.z,1.7,8,1.7,.4,'#a2988a')}
   else if(s.k==='stronghold'){for(let i=0;i<22;i++){const a=i/22*TAU;if(Math.abs(angD(a,0))<.25)continue;const x=s.x+Math.sin(a)*s.r*.75,z=s.z+Math.cos(a)*s.r*.75;farCone(J,x,W.h(x,z),z,.7,4.6,3,farC('#5c4635'))}}

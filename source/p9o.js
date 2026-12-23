@@ -10,14 +10,14 @@ const WAY_NEAR=5.5,WAY_ARRIVE=9.5;
 const Ways={glow:new Map(),
   world(){return NL.W||NL.world()},
   lit(){const n=save.nl;if(!n.lit||typeof n.lit!=='object'||Array.isArray(n.lit))n.lit={};const k=String(this.world().seed);if(!Array.isArray(n.lit[k]))n.lit[k]=[];return n.lit[k]},
-  isLit(s){return s.k==='home'||(s.k==='waystone'&&this.lit().includes(s.id))},
+  isLit(s){return s.k==='home'||(s.k==='waystone'&&this.lit().includes(s.id))||(s.k==='town'&&this.world().terrAt(s.x,s.z).owner==='party')},
   stones(){return this.world().sites.filter(s=>s.k==='waystone')},
   home(){return this.world().sites.find(s=>s.k==='home')},
   // the places you can travel to: the Warden Camp and every lit waystone
-  points(){return[this.home(),...this.stones().filter(s=>this.isLit(s))].filter(Boolean)},
+  points(){return[this.home(),...this.stones().filter(s=>this.isLit(s)),...this.world().towns.filter(s=>this.isLit(s))].filter(Boolean)},
   name(s){return s.k==='home'?'the Warden Camp':s.name},
   // where you stand when you get there: south of the stone, outside its ring of standing stones, facing it (or by the camp fire)
-  spot(s){const W=this.world();return s.k==='home'?{x:W.spawn.x+2,z:W.spawn.z+5}:{x:s.x,z:s.z+WAY_ARRIVE}},
+  spot(s){const W=this.world();return s.k==='home'?{x:W.spawn.x+2,z:W.spawn.z+5}:{x:s.x,z:s.z+(s.k==='town'?6:WAY_ARRIVE)}},
   // an enemy fighting you (or about to) keeps you from resting or travelling
   fighting(){for(const f of FOES){if(f.dead)continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<40&&(f.state==='fight'||f.state==='alert'))return true;if(f.remote&&d<18)return true}return false},
   // why you can't travel right now (nothing = you can)
@@ -67,7 +67,7 @@ const Ways={glow:new Map(),
     const hm=this.home();if(hm)want.push({k:'home',x:hm.x,z:hm.z,cls:'cp-home'});
     for(const s of this.stones())if(this.isLit(s))want.push({k:'w'+s.id,x:s.x,z:s.z,cls:'cp-way'});
     if(W&&W.spire&&!Endgame.won())want.push({k:'spire',x:W.spire.x,z:W.spire.z,cls:'cp-spire'});
-    for(const s of Burn.burningNow())want.push({k:'f'+s.id,x:s.x,z:s.z,cls:'cp-fire',t:`${s.name} is under attack`});
+    for(const s of Raid.now()?[Raid.now().s]:Burn.burningNow())want.push({k:'f'+s.id,x:s.x,z:s.z,cls:'cp-fire',t:`${s.name} is under attack`});
     for(const[id,a]of remotes)if(NLNet.same(a))want.push({k:'p'+id,x:a.x,z:a.z,cls:'cp-ally',t:a.name||'Warden'});
     const seen=new Set();for(const m of want){seen.add(m.k);let e=C.marks.get(m.k);if(!e){e=document.createElement('b');C.el.appendChild(e);C.marks.set(m.k,e)}
       if(e.className!=='cp-m '+m.cls)e.className='cp-m '+m.cls;if(m.t&&e.title!==m.t)e.title=m.t;

@@ -11,6 +11,8 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   coop(){return Net.mode!=='solo'},
   // the world for this session: a guest uses the host's seed, a solo Warden or the host their own
   worldSeed(){if(this.coop()&&!Net.host)return this.seed;return Party.rec.seed},
+  // the rules that world was made under (1: the front and the clock, 2: land you claim)
+  worldRules(){return(this.coop()&&!Net.host?this.ru:Party.rec.ru)===2?2:1},
   // Wardens in the same area as this one (both north, or both in Kindlewick)
   same(a){return (a.w===1)===NLH.on},
   north(){const L=[];if(this.coop())for(const[id,a]of remotes)if(a.w===1)L.push([id,a]);return L},
@@ -30,7 +32,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   harm(T,d,f,A){if(T.comp){T.comp.hurt(d);return}if(T.local){takeDamage(d,f.x,f.z);if(A){if(A.burn)applyStatus('burn',A.burn);if(A.bleed)applyStatus('bleed',A.bleed);if(A.drowsy)applyStatus('drowsy',A.drowsy)}return}
     this.send(T.id,'dmg',{d:Math.round(d*10)/10,x:rnd1(f.x),z:rnd1(f.z),r:A&&A.r?rnd1(A.r+1.8):0,b:A&&A.burn||0,l:A&&A.bleed||0,w:A&&A.drowsy||0})},
   // what this Warden adds to their network state
-  out(s){s.w=NLH.on?1:0;Comp.out(s);Battle.out(s);if(Net.host&&this.coop())s.ns=this.worldSeed();
+  out(s){s.w=NLH.on?1:0;Comp.out(s);Battle.out(s);if(Net.host&&this.coop()){if(this.worldRules()===2)s.ns2=this.worldSeed();else s.ns=this.worldSeed()}
     const now=performance.now();this.evs=this.evs.filter(e=>now-e.at<1600);if(this.evs.length)s.ev=this.evs.slice(-40).map(({at,...e})=>e);
     if(!NLH.on||!this.coop())return;const others=this.north();if(!others.length)return;
     // squares, orders and Heralds this Warden has spawned, so nobody else spawns them too
@@ -43,7 +45,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   // read everyone else's state
   in(peers){if(!this.coop())return;const live=new Set();
     for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0}
-      if(s.h===1&&s.ns&&!Net.host)this.seed=s.ns;
+      if(s.h===1&&!Net.host){if(s.ns2){this.seed=s.ns2;this.ru=2}else if(s.ns){this.seed=s.ns;this.ru=1}}
       if(Array.isArray(s.ev)){const last=this.last.get(p.id)||0;let mx=last;for(const e of s.ev){if(!e||e.q<=last)continue;if(e.q>mx)mx=e.q;if(e.to===Net.me||e.to==='*')this.handle(e,p.id)}this.last.set(p.id,mx)}
       const north=s.w===1&&NLH.on;Comp.in(p.id,north?s.nc:null);
       this.taken.set(p.id,new Set(north&&Array.isArray(s.sc)?s.sc:[]));

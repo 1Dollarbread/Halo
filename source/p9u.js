@@ -35,7 +35,7 @@ function groundColor(W,x,z,h,ny,gpt,rd){const gi=Giant.on(W,x,z);const S=W.share
 const pickW=(L,r)=>{let s=0;for(const q of L)s+=q[1];r*=s;for(const q of L){r-=q[1];if(r<=0)return q[0]}return L[0][0]};
 const spotCache=new Map();
 // the trees of one 64 m square: [{x,z,h,n: model,s: size,ry,b: biome}]
-function treeSpots(W,i,j){const key=W.seed+':'+i+','+j,hit=spotCache.get(key);if(hit)return hit;const CH=NL.CH,x0=i*CH,z0=j*CH,R=W.chunkRng(i,j,1),out=[],b0=W.biome(x0+CH/2,z0+CH/2),q=BIO[b0],patch=W.noise((x0+CH/2)*.006,(z0+CH/2)*.006,41);
+function treeSpots(W,i,j){const key=W.ru+':'+W.seed+':'+i+','+j,hit=spotCache.get(key);if(hit)return hit;const CH=NL.CH,x0=i*CH,z0=j*CH,R=W.chunkRng(i,j,1),out=[],b0=W.biome(x0+CH/2,z0+CH/2),q=BIO[b0],patch=W.noise((x0+CH/2)*.006,(z0+CH/2)*.006,41);
   const target=Math.round(q.dens*clamp(q.open+.25+patch*2.4,.08,1.5));let tries=0;
   while(out.length<target&&tries<target*4){tries++;const x=x0+R()*CH,z=z0+R()*CH,a=R(),s=.85+R()*.45,ry=R()*TAU;if(x<W.X0+70||x>W.X1-70||z>-24)continue;if(W.roadDist(x,z)<5.5||W.siteAt(x,z,5))continue;const b=W.biome(x,z);if(b!==b0&&R()>BIO[b].dens/q.dens)continue;
     const h=W.h(x,z);if(h<W.WATER+(b==='marsh'?-.35:.3))continue;if(b==='snow'&&W.lake(x,z)>.8)continue;if(Giant.bare(W,x,z,h))continue;if(Math.abs(W.h(x+1.6,z)-h)+Math.abs(W.h(x,z+1.6)-h)>2.6)continue;
@@ -66,7 +66,7 @@ function nlFlora(c,W){const CH=NL.CH;
 
 // ---------- signposts: one on a road out of every village, naming where its roads lead ----------
 const COMPASS=['North','North-east','East','South-east','South','South-west','West','North-west'];
-function nlSigns(W){if(W._signs)return W._signs;const L=[];for(const s of W.sites){if(s.k!=='village'&&s.k!=='home')continue;const mine=W.roads.filter(r=>r.a===s.id||r.b===s.id);if(!mine.length)continue;const r=mine[0],pts=r.a===s.id?r.pts:r.pts.slice().reverse();
+function nlSigns(W){if(W._signs)return W._signs;const L=[];for(const s of W.sites){if(s.k!=='village'&&s.k!=='town'&&s.k!=='home')continue;const mine=W.roads.filter(r=>r.a===s.id||r.b===s.id);if(!mine.length)continue;const r=mine[0],pts=r.a===s.id?r.pts:r.pts.slice().reverse();
     // a point on the road just outside the village, then a step to the side
     const want=s.r+6,a=pts[0],b=pts[1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,d=Math.min(want,l*.8),x=a[0]+ux*d-uz*3.6,z=a[1]+uz*d+ux*3.6;if(W.h(x,z)<W.WATER+.2)continue;
     const to=mine.map(q=>W.sites[q.a===s.id?q.b:q.a]).filter(q=>q.name).map(q=>({q,d:Math.hypot(q.x-s.x,q.z-s.z)})).sort((p,q)=>p.d-q.d).slice(0,4).map(({q,d})=>`${COMPASS[(Math.round(Math.atan2(q.x-s.x,-(q.z-s.z))/(TAU/8))+8)%8]}: ${q.name}, ${Math.round(d/10)*10} m`);

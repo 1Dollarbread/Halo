@@ -46,6 +46,8 @@ source/
     p9w  each biome's light, haze, weather and sounds, and the wildlife
     p9x  the giant: colours, lamps, signpost, the lookout and its telescope, the silhouette, the climbing rule
     p9y  saves online: Google sign-in, keeping the save in Firebase, choosing between two copies
+    p9z  the big towns: walls, gates, streets, townsfolk, shops (new worlds only)
+    q1   G.P.T.'s attacks on places the party holds (new worlds only)
   models/biomes.bin.gz  the 160 biome models, made by scripts in Blender: see art/biomes/README.txt
   models/foes.glb  (no longer in the page: monsters.js replaced it) every enemy's first body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
@@ -120,6 +122,22 @@ Saves online
   2. Authentication > Settings > Authorized domains: add every address the game is served from
      (halo.stone-sparrow.win, and halo.digitalstronghold.com while old saves are still being moved).
   3. Firestore Database > Rules: paste in firestore.rules from this folder and Publish.
+
+Land you claim (0.12, worlds founded from now on)
+  A party's record carries its rules (rec.ru). Worlds founded before 0.12 are 1 and keep everything below exactly as it
+  was: the front line, burning villages, the 50-hour clock and the Last Stand. New worlds are 2:
+  - 7 big towns, 24 villages, 4 strongholds and the spire, each owning the patch of land around it (NLGen.make(seed, 2)).
+  - No clock to beat. Hours of play are still counted (Firebase field "time"; its "clock" stays 0, so the rules in
+    firestore.rules need no change).
+  - Villages: three waves, then the flag. Towns: the gate, the streets, the market, the square (5 waves, or 4 when
+    contested), then the flag. Any order. Freeing one claims only its own patch.
+  - A free town has a shop, townsfolk, and is a place to travel to. Spy ops weaken a place before you attack it.
+  - Big battles are sieges on the towns: a win frees the town, a loss costs nothing.
+  - G.P.T. hits back (0.13, source/q1.js): one attack at a time, about every 40 to 75 minutes of play, only on a place
+    held for 24 minutes or more and never while someone is freeing a place. 15 minutes of play to get there. Turning up
+    starts it: two waves at a village, three at a town, heading for the flag. The flag takes 95 seconds to pull down with
+    no Warden within 11 m. A place that falls can be freed again. Ash's fall makes attacks rarer, Certainty's makes them
+    weaker and leaves a fallen place contested. Kept in the party record's "ca". For testing: Raid.start(territory).
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.

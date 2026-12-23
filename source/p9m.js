@@ -34,7 +34,7 @@ const Endgame={spawned:new Map(),t:0,lsKey:'',lsT:0,
   won(){return Party.cur().won!=null},
   wonAt(){const w=Party.cur().won;return w==null?null:w/3600},
   heraldsAlive(){return HERALD_KEYS.filter(k=>!Heralds.dead(k)).length},
-  lastStand(){return!this.won()&&Party.cur().clock>=CLOCK_MAX},
+  lastStand(){return!rules2()&&!this.won()&&Party.cur().clock>=CLOCK_MAX},
   lsTry(){return(Party.cur().prog||{}).lsTry|0},
   lsWave(){return(Party.cur().prog||{})['ls'+this.lsTry()]|0},
   camp(){return NL.W&&NL.W.sites.find(s=>s.k==='home')},
@@ -87,6 +87,7 @@ function villageHouses(s,W){return 3+Math.floor(W.chunkRng(s.x,s.z,s.id+9)()*4)}
 // the card that sums up the war, shown once when it is won (and from the party screen afterwards)
 function endCard(){const c=Party.cur(),W=NL.W||NL.world(),v=W.sites.filter(s=>s.k==='village'),w=Endgame.wonAt()||Burn.hours(),burned=v.filter(s=>{const a=Burn.when(s);return a!=null&&!Burn.isSaved(s)&&a+BURN_LEN<=w}).length;
   const wins=c.log.filter(e=>/won the battle/.test(e.txt)).length;
-  $('endStats').innerHTML=[[fmtClock(w*3600),'of the clock used'],[c.saved.length,'villages saved from the flames'],[burned,'villages burned'],[HERALD_KEYS.filter(k=>Heralds.dead(k)).length+' of 4','Heralds slain'],[wins,'big battles won'],[Object.keys(c.members).length,'Wardens in the party']]
+  const free=k=>W.sites.filter(s=>s.k===k&&((c.ctrl||{})[W.terrAt(s.x,s.z).id]||[0])[0]>=100).length;
+  $('endStats').innerHTML=[...(W.ru===2?[[fmtClock(w*3600),'in the Northlands'],[free('town')+' of 7','big towns freed'],[free('village')+' of 24','villages freed']]:[[fmtClock(w*3600),'of the clock used'],[c.saved.length,'villages saved from the flames'],[burned,'villages burned']]),[HERALD_KEYS.filter(k=>Heralds.dead(k)).length+' of 4','Heralds slain'],[wins,'big battles won'],[Object.keys(c.members).length,'Wardens in the party']]
     .map(([a,b])=>`<div class="stat"><b class="disp">${a}</b><span>${b}</span></div>`).join('');show('endWrap',true);releasePointer()}
 $('endClose').onclick=()=>{show('endWrap',false);canvas.focus()};

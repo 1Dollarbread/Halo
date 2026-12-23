@@ -45,7 +45,7 @@ const HUD_HELP=[
   ['.tl .items>span:nth-child(2)','Level','Your level.'],
   ['#raceTag','Your people','Your people, and the gift they give you.'],
   ['#sts','Effects','What is affecting you: burning (roll to put it out), bleeding, or drowsy (it slows you).'],
-  ['#clock','War clock','The war clock: time left before the Last Stand. It only runs while a Warden is in the north.'],
+  ['#clock','Your land','How many towns and villages are free. In a world from before 0.12: the war clock, the time left before the Last Stand.'],
   ['#compass','Compass','Which way you face. Gold diamond: your order. Flame: a village under attack. House: the camp. Teal: a lit waystone. Red: the spire. Blue: a friend.','big'],
   ['#obj','Your order','The order you are following, and how far away it is. M opens the map to pick another.','big'],
   ['#party','Your party','The other Wardens with you, and their health.','big'],

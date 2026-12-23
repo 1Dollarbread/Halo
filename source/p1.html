@@ -604,10 +604,10 @@ claude-share,claude-people{display:inline-flex}
 
 <div class="wrap hidden" id="partyWrap"><div class="panel" role="dialog" aria-labelledby="pyH"><div class="pin">
   <h2 id="pyH">Your world</h2>
-  <p>One map and one 50-hour clock, shared by everyone in this world. The clock only runs while someone is in the Northlands.</p>
+  <p id="pyAbout">One map, shared by everyone in this world.</p>
   <div class="field"><label for="pyName">World name</label><input class="inp" id="pyName" maxlength="32" autocomplete="off" spellcheck="false"></div>
   <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div><div class="note">Code</div><div class="row"><div class="code" id="pyCode">------</div><button class="btn ghost" id="pyCopy">Copy</button></div></div>
-    <div style="text-align:right"><div class="note">Time left</div><div class="code" id="pyClock">50h 00m</div></div></div>
+    <div style="text-align:right"><div class="note" id="pyClockL">Time left</div><div class="code" id="pyClock">50h 00m</div></div></div>
   <p class="note" id="pyState"></p>
   <p class="note" id="pyMsg"></p>
   <div class="rule"></div>
@@ -623,7 +623,7 @@ claude-share,claude-people{display:inline-flex}
     <div class="tw-mapcol"><div class="tw-mapbox"><canvas id="towerMap" aria-label="War map"></canvas>
       <div class="tw-zoom"><button class="btn ghost" id="twIn" aria-label="Zoom in">+</button><button class="btn ghost" id="twOut" aria-label="Zoom out">&minus;</button><button class="btn ghost" id="twMe">Me</button></div>
       <div class="tw-tip hidden" id="twTip"></div></div>
-      <div class="tw-legend"><span><i style="background:#e4c886"></i>Orchards</span><span><i style="background:#a9c096"></i>Pine woods</span><span><i style="background:#bccbaa"></i>Marsh</span><span><i style="background:#e9b88a"></i>Desert</span><span><i style="background:#eceae0"></i>Snow</span><span><i class="lg-ours"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span><i class="lg-front"></i>Front line</span><span><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span><span class="hidden" id="lgHerd"><i class="lg-herd"></i>Wild herd</span><span class="hidden" id="lgFoe"><i class="lg-foe"></i>Enemy</span></div></div>
+      <div class="tw-legend"><span><i style="background:#e4c886"></i>Orchards</span><span><i style="background:#a9c096"></i>Pine woods</span><span><i style="background:#bccbaa"></i>Marsh</span><span><i style="background:#e9b88a"></i>Desert</span><span><i style="background:#eceae0"></i>Snow</span><span><i class="lg-ours" id="lgOurs"></i>Our land</span><span><i class="lg-cont"></i>Contested</span><span><i class="lg-gpt"></i>G.P.T.'s land</span><span id="lgFront"><i class="lg-front"></i>Front line</span><span id="lgBurn"><i class="lg-burn"></i>Under attack</span><span><i class="lg-way"></i>Lit waystone</span><span><i class="lg-order"></i>Order</span><span class="hidden" id="lgHerd"><i class="lg-herd"></i>Wild herd</span><span class="hidden" id="lgFoe"><i class="lg-foe"></i>Enemy</span></div></div>
     <div class="tw-side" id="towerSide"></div>
   </div>
 </div></div></div>
@@ -733,7 +733,7 @@ claude-share,claude-people{display:inline-flex}
 
 <div class="wrap hidden" id="campWrap"><div class="panel" role="dialog" aria-labelledby="cpH" style="width:min(720px,100%)"><div class="pin">
   <h2 id="cpH">The Warden Camp</h2>
-  <p class="note">The party's stores. Everything anyone in the party picks up goes here, and anyone can build with it. Wood, flesh, grass, coins and iron drop from enemies and come with every finished order.</p>
+  <p class="note" id="cpNote">The party's stores. Everything anyone in the party picks up goes here, and anyone can build with it. Wood, flesh, grass, coins and iron drop from enemies and come with every finished order.</p>
   <div class="cp-stock" id="cpStock"></div>
   <div class="cp-list" id="cpList"></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="cpClose">Done</button></div>

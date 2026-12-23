@@ -28,12 +28,12 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   hours(){return Party.cur().clock/3600},
   // the hour a village catches fire, or null for villages the party holds
   at(s){if(s._bat!==undefined)return s._bat;const W=NL.W,t=W.terrAt(s.x,s.z);if(s.k!=='village'||t.gen==='party')return s._bat=null;
-    const fd=Math.max(0,-430-s.z),j=NLGen.hash(s.x|0,s.z|0,W.seed|0,71);return s._bat=clamp(1.5+fd/3570*42+(j-.5)*5,1,47.5)},
+    if(W.ru===2)return s._bat=null;const fd=Math.max(0,-430-s.z),j=NLGen.hash(s.x|0,s.z|0,W.seed|0,71);return s._bat=clamp(1.5+fd/3570*42+(j-.5)*5,1,47.5)},
   // saved in the party's record, or saved here by a guest and still on its way to the host
   // when a village catches fire: its hour, or 6 hours later if the Herald of Ash fell before it started burning
   when(s){const a=this.at(s);if(a==null)return null;const d=Heralds.deadAt('ash');return d!=null&&d<a?a+6:a},
   isSaved(s){const v=Party.cur().saved;return !!(v&&v.includes(s.id))||Party.sv.has(s.id)},
-  state(s){const a=this.when(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
+  state(s){if(NL.W&&NL.W.ru===2)return NL.W.terrAt(s.x,s.z).owner==='party'?'saved':'untouched';const a=this.when(s);if(a==null)return'safe';if(this.isSaved(s))return'saved';const h=this.hours();
     // after the war: villages that burned before it ended are ash until every house is raised again
     const w=Endgame.wonAt();if(w!=null){if(a+BURN_LEN>w)return'safe';const n=villageHouses(s,NL.W);for(let i=0;i<n;i++)if(!Endgame.isReb(`${s.id}:${i}`))return'ash';return'rebuilt'}
     // land the party took back before the fire finished it stays standing (until G.P.T. takes it again)
@@ -43,7 +43,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
   // clock hours left before a burning village falls
   left(s){return Math.max(0,this.when(s)+BURN_LEN-this.hours())},
   // the Herald of Hunger fells the woods around his stronghold, wider every hour
-  felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,hh=Heralds.deadAt('hunger'),r=150+Math.min(this.hours(),hh==null?1e9:hh)*45;
+  felled(x,z){const W=NL.W;if(!W._hunger)W._hunger=W.sites.find(s=>s.k==='stronghold'&&/Hunger/.test(s.name))||{x:1e9,z:1e9};const g=W._hunger,hh=Heralds.deadAt('hunger'),r=W.ru===2?(hh==null?620:300):150+Math.min(this.hours(),hh==null?1e9:hh)*45;
     const dx=x-g.x,dz=z-g.z;if(dx*dx+dz*dz>r*r)return false;return W.terrAt(x,z).owner!=='party'},
   // ----- every few seconds: state changes, news and rebuilding what changed -----
   ver:0, // goes up whenever a village changes state, so the orders board notices
@@ -59,7 +59,7 @@ const Burn={prev:new Map(),tT:0,cols:[],lastSeed:0,
     if(NLH.on){for(const c of NL.ch.values()){if(!c.bst)continue;for(const[id,st]of c.bst){const s=W.sites[id];if(s&&this.sig(s)!==st){NL.rebuild(c);return}}}}
     this.columns()},
   // smoke columns over burning (and freshly burnt) villages, seen from far away
-  columns(){const W=NL.W,want=[];if(NLH.on&&!Endgame.won())for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s);if(st!=='burning'&&!(st==='ash'&&this.hours()-this.at(s)<BURN_LEN+2))continue;
+  columns(){const W=NL.W,want=[],rd=Raid.now();if(NLH.on&&rd)want.push({s:rd.s,d:Math.hypot(rd.s.x-P.x,rd.s.z-P.z),big:true});if(NLH.on&&!Endgame.won())for(const s of W.sites){if(s.k!=='village')continue;const st=this.state(s);if(st!=='burning'&&!(st==='ash'&&this.hours()-this.at(s)<BURN_LEN+2))continue;
       const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<2400)want.push({s,d,big:st==='burning'})}want.sort((a,b)=>a.d-b.d);want.length=Math.min(want.length,6);
     while(this.cols.length>want.length){const m=this.cols.pop();scene.remove(m)}
     want.forEach((w,i)=>{let m=this.cols[i];if(!m){m=smokeColumn();scene.add(m);this.cols.push(m)}m.position.set(w.s.x,W.h(w.s.x,w.s.z),w.s.z);m.scale.set(w.big?1:.6,w.big?1:.55,w.big?1:.6);m.userData.big=w.big;
