@@ -174,7 +174,7 @@ function updateNPCs(dt,time){
     if(play&&n.amb&&!Dlg.on&&!Dlg.bark&&dist<5.2&&time-n.ambT>50&&G.barkCD<=0){n.ambT=time;G.barkCD=14;Dlg.say(n.name,n.amb[Math.floor(Math.random()*n.amb.length)],3.6)}}
   if(G.barkCD>0)G.barkCD-=dt}
 function updateTags(){if(G.mode!=='play'){for(const n of NPCS)n.tag.style.display='none';return}
-  for(const n of NPCS){const d=Math.hypot(n.x-P.x,n.z-P.z),vis=!n.hide&&d<11&&!(Dlg.on&&Dlg.npc===n);if(!vis){if(n.tag.style.display!=='none')n.tag.style.display='none';continue}
+  for(const n of NPCS){const d=Math.hypot(n.x-P.x,n.z-P.z),vis=!n.hide&&!n.hush&&d<11&&!(Dlg.on&&Dlg.npc===n);if(!vis){if(n.tag.style.display!=='none')n.tag.style.display='none';continue}
     _v.set(n.x,H(n.x,n.z)+1.95*(n.r.root.scale.y||1)+(n.base==='sit'?.45:0),n.z).project(camera);if(_v.z>1){n.tag.style.display='none';continue}
     n.tag.style.display='block';n.tag.style.left=((_v.x*.5+.5)*innerWidth)+'px';n.tag.style.top=((-_v.y*.5+.5)*innerHeight)+'px';n.tag.style.opacity=String(clamp((11-d)/4,0,1))}}
 
@@ -209,7 +209,7 @@ const TUT_AFTER={
     setTimeout(()=>Dlg.open(npcById('constance'),["There. You saw it before it could fool you. That is the whole of the work.","Feel that? Every wound you close, every life you keep, makes you more than you were. When it gathers, choose what to grow.","Rest at the Triage Lantern in the square, then go to Captain Isolde at the north gate. She has waited for a Warden longer than she will admit."],null,true),900)},
   rest:()=>bark('constance','Captain Isolde is at the sealed north gate. Go on, Warden.',4.5),
   report:()=>{if(!save.spinGift){save.spinGift=true;save.spins=(save.spins|0)+3;persist();G.spinsEarned=true;setTimeout(()=>toast('Three race spins earned. Use them from Wardrobe and race on the title screen.'),5200)}}};
-function talkTo(n){const k=Tut.s.k;
+function talkTo(n){if(n.isOda&&Oda.talk(n))return;if((n.tale||n.trace)&&Story.talk(n))return;const k=Tut.s.k;
   if(n.id==='constance'){
     if(k==='meet')return Dlg.open(n,["Easy now. You came up the south road at dusk and fell asleep at the Lantern's foot. The light kept you. It does that for its own.","That lantern means you are a Warden, whether you remember the oath or not. The Tyrant's blight is spreading south, and we have need of you.","Before I let you near a fevered soul, show me you can hold a blade. The dummies are yours. Light strikes first."],()=>Tut.complete());
     const tips={light:'Light strikes on the straw dummy. Quick and clean.',heavy:'Heavy strikes. Hop, then slam it down.',lock:'Lock on first, then strike. Never lose sight of your patient.',roll:'Roll as the arm comes round. Through it, not away.',tonic:'Drink your tonic, Warden.',diag:'Diagnose the fevered dummy, then strike the knot it hides.',rest:'The Triage Lantern is in the square. Rest there.',report:'Captain Isolde is at the north gate.',done:'You did well. The Lantern burns a little brighter for it.'};
@@ -225,7 +225,7 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 /* ===================== combat, damage, death ===================== */
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
-function takeDamage(d,fx,fz){if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
+function takeDamage(d,fx,fz){if(Tale.on||Cut.on||Mill.in)return;if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
   if(Horse.riding)d=Horse.hit(d,fx,fz);// on horseback the horse takes some of it, and a hard blow throws you
   // potions and a raised shield first; a blow the shield stops whole does nothing more
   d=Gear.onHit(d,fx,fz);if(d<=.05)return;if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
@@ -235,7 +235,7 @@ function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();
   // in the north you wake at the nearest lit waystone, or the Warden Camp if that is nearer
   P.wakeAt=NLH.on?Ways.wake(P.x,P.z):null;const wn=P.wakeAt?Ways.name(P.wakeAt):'the Warden Camp';
   showBanner('You collapse',NLH.on?`You wake at ${wn}. Your weapons are still with you.`:'The Lantern calls you back. Nothing is lost in Kindlewick.',3000,'#d08a5a');setTimeout(()=>{if(G.mode==='play'&&P.act==='dead')respawnPlayer(true)},3300)}
-function respawnPlayer(msg){const S=stats(),wk=NLH.on&&P.wakeAt,sp=wk?Ways.spot(wk):NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.wakeAt=null;P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(NLH.on){NL.stream(true);P.y=H(P.x,P.z);if(wk&&wk.k==='waystone')showArea(wk.name,true)}if(msg&&!NLH.on)showArea('Lantern Square',true)}
+function respawnPlayer(msg){const S=stats(),wk=NLH.on&&P.wakeAt,sp=wk?Ways.spot(wk):NLH.on?{x:NL.W.spawn.x+2,z:NL.W.spawn.z+5}:SPAWN;P.wakeAt=null;if(Gran.in)Gran.out();P.x=sp.x;P.z=sp.z;P.r=NLH.on?Math.PI:face(SPAWN.x,SPAWN.z,12,16);clearStatus();P.hp=S.hp;P.st=S.st;P.fp=S.fp;P.tonic=maxTonic();P.sw=false;P.act='idle';P.actT=0;P.lock=null;P.chip=P.hp;P.vx=P.vz=0;camS.yaw=P.r+Math.PI;camS.pitch=.28;$('reticle').classList.add('hidden');if(NLH.on){NL.stream(true);P.y=H(P.x,P.z);if(wk&&wk.k==='waystone')showArea(wk.name,true)}if(msg&&!NLH.on)showArea('Lantern Square',true)}
 function revivePlayer(){P.act='idle';P.actT=0;P.hp=stats().hp*.45;Snd.heal();toast('Revived')}
 
 /* ===================== player ===================== */
@@ -262,7 +262,7 @@ function tryAct(a){
 function startAct(a){P.act=a;P.actT=0;P.hitDone=false;P.actDone=false}
 function moveVec(){let x=0,z=0;const k=input.keys;if(k.KeyW||k.ArrowUp)z+=1;if(k.KeyS||k.ArrowDown)z-=1;if(k.KeyA||k.ArrowLeft)x-=1;if(k.KeyD||k.ArrowRight)x+=1;x+=input.stick.x;z+=input.stick.y;const l=Math.min(1,Math.hypot(x,z));if(l<.08)return{x:0,z:0,l:0};
   const fx=-Math.sin(camS.yaw),fz=-Math.cos(camS.yaw),rx=Math.cos(camS.yaw),rz=-Math.sin(camS.yaw),n=Math.hypot(x,z);return{x:(fx*z+rx*x)/n*l,z:(fz*z+rz*x)/n*l,l}}
-function playerHits(heavy){const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
+function playerHits(heavy){if(P.weight){P.wsw=true;Weight.land();return}if(NLH.on)Quince.strike(P.x+Math.sin(P.r)*1.5,P.z+Math.cos(P.r)*1.5,heavy?2:1);const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
   for(const t of targets()){const dx=t.x-P.x,dz=t.z-P.z,d=Math.hypot(dx,dz)||1e-3;if(d-t.rad>range)continue;if(Math.abs(angD(P.r,Math.atan2(dx,dz)))>arc/2&&d>t.rad+.6)continue;n++;
     const m=raceMod();let dmg=(heavy?S.heavy:S.light)*WD.dmg*(heavy&&WD.heavy?WD.heavy:1)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1)*Gear.mul();const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
     D.hit(dmg,heavy,P.x,P.z,true);if(lk&&lk===D)lockHit=true}
@@ -318,7 +318,7 @@ function interact(dt){P.revT=0;let prompt='';const K=isTouch?'Use':'E';
   if(downAlly&&P.act!=='down'){prompt=`<kbd>${K}</kbd>Hold to revive ${esc(downAlly.a.name||'ally')}`;if(input.useHeld&&(P.act==='idle'||P.act==='rev')){P.act='rev';P.revTarget=downAlly.id;P.revHold=Math.min(2.4,(P.revHold||0)+dt);P.revT=P.revHold}else{P.revHold=0;if(P.act==='rev')P.act='idle'}}
   else{P.revHold=0;if(P.act==='rev')P.act='idle'}
   if(!downAlly&&P.act!=='down'){const gp=NLH.on?NL.prompt(K):nlGatePrompt(K);if(gp){if(input.use&&(P.act==='idle'||P.act==='hurt')){input.use=0;gp.fn()}input.use=0;setPrompt(gp.t);return}}
-  if(!downAlly&&P.act!=='down'){let best=null,bd=2.6;for(const n of NPCS){if(n.hide)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;best=n}}
+  if(!downAlly&&P.act!=='down'){let best=null,bd=2.6;for(const n of NPCS){if(n.hide||n.hush)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;best=n}}
     if(best){prompt=`<kbd>${K}</kbd>Talk to ${esc(best.name)}`;if(input.use&&(P.act==='idle'||P.act==='hurt')){P.vx=P.vz=0;talkTo(best)}}
     else if(!NLH.on&&Math.hypot(P.x-LANTERN.x,P.z-LANTERN.z)<3.4){prompt=`<kbd>${K}</kbd>Rest at the Triage Lantern`;if(input.use&&P.act==='idle')openLantern()}}
   input.use=0;setPrompt(P.act==='rest'?'':prompt)}

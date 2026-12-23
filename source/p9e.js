@@ -10,9 +10,9 @@ const NL_ANIM_HURT=8,NL_ANIM_SHOOT=9,FOE_TYPES=Object.keys(FOE_DEF),NL_NEAR=120;
 const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],taken:new Map(),pl:[],flip:0,auth:'',
   coop(){return Net.mode!=='solo'},
   // the world for this session: a guest uses the host's seed, a solo Warden or the host their own
-  worldSeed(){if(this.coop()&&!Net.host)return this.seed;return Party.rec.seed},
+  worldSeed(){if(this.coop()&&!Net.host&&this.seed)return this.seed;return Party.rec.seed},
   // the rules that world was made under (1: the front and the clock, 2: land you claim)
-  worldRules(){return(this.coop()&&!Net.host?this.ru:Party.rec.ru)===2?2:1},
+  worldRules(){return(this.coop()&&!Net.host&&this.seed?this.ru:Party.rec.ru)===2?2:1},
   // Wardens in the same area as this one (both north, or both in Kindlewick)
   same(a){return (a.w===1)===NLH.on},
   north(){const L=[];if(this.coop())for(const[id,a]of remotes)if(a.w===1)L.push([id,a]);return L},
@@ -66,6 +66,8 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
       if(rolled||away){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}
       takeDamage(+e.d||0,+e.x||P.x,+e.z||P.z);if(e.b)applyStatus('burn',e.b);if(e.l)applyStatus('bleed',e.l);if(e.w)applyStatus('drowsy',e.w)}
     else if(e.k==='vote'&&Net.host)Battle.takeVote(e,from);
+    else if(e.k==='ham'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead&&f.D.shield){f.D=Object.assign({},f.D,{shield:0});dropShield(f.rig)}}
+    else if(e.k==='gran')Gran.heard(e);
     else if(e.k==='news')News.take(e,from);
     else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','ord','herald','won','reb','res','camp'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,100);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);

@@ -219,6 +219,23 @@ const NLGen=(()=>{
     world.chunkRng=(cx,cz,salt)=>rng(Math.floor(hash(cx,cz,seed,salt|0)*4294967296));
     world.noise=(x,z,salt)=>noise(x,z,seed,salt);
     world.spawn={x:0,z:-60};world.gate=sites[0];world.spire=sites[2];
+    // ----- Oda's watermill (new worlds): added last of all, so nothing already standing in a world moves for it.
+    // Level ground near Quincemill, off the road, with a lane to it. Far outside the map lie two places of their own: the
+    // inside of the mill (x below -4500) and the old Ward on the Long Night (x above 4500), reached only through a door or a memory
+    if(ru===2){const Q=world.towns.find(t=>t.warden==='oda'),lvl=(x,z)=>{let a=1e9,b=-1e9;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const h=height(x+i*30,z+j*30);if(h<a)a=h;if(h>b)b=h}return[a,b]};let best=null,bs=1e9;
+      for(let pass=0;pass<3&&!best;pass++)for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++){const x=Q.x+i*24,z=Q.z+j*24,d=Math.sqrt((i*i+j*j)*576);if(d<134||d>340)continue;if(pass<2&&biome(x,z)!=='orchard')continue;if(Math.abs(x)>X1-150||z<Z0+150||z>-160)continue;
+        let ok=true;for(const o of sites){const e=Math.sqrt((o.x-x)*(o.x-x)+(o.z-z)*(o.z-z));if(e<o.r+(pass?40:52)){ok=false;break}}if(!ok||giantD(x,z)<(GT?GT.R:0)+44)continue;const rd=roadD(x,z);let r2=rd;for(const g of segs){const e=segD(x,z,g);if(e<r2)r2=e}if(r2<40||pathD(x,z)<44)continue;
+        const[a,b]=lvl(x,z);if(a<WATER+(pass?.2:.9))continue;const v=(b-a)*6+Math.max(0,r2-60)*.5+Math.abs(d-190)*.25+(terr[world.terrAt(x,z).id].site===Q.id?0:60);if(v<bs){bs=v;best={x,z}}}
+      if(!best)best={x:Q.x,z:Q.z+150};const o={id:sites.length,k:'oda',name:'The watermill',x:best.x,z:best.z,r:33,warden:'oda'};sites.push(o);world.oda=o;
+      {const r=o.r+40,i0=Math.floor((o.x-r)/CELL),i1=Math.floor((o.x+r)/CELL),j0=Math.floor((o.z-r)/CELL),j1=Math.floor((o.z+r)/CELL);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)put(i,j,{s:o})}
+      // the lane: from the front of the yard to the nearest road
+      let bx=Q.x,bz=Q.z,bd=1e18;for(const g of segs)for(let i=0;i<=10;i++){const px=lerp(g[0],g[2],i/10),pz=lerp(g[1],g[3],i/10),d=(px-o.x)*(px-o.x)+(pz-o.z)*(pz-o.z);if(d<bd){bd=d;bx=px;bz=pz}}
+      const ax=o.x-8,az=o.z+12,D=Math.sqrt((bx-ax)*(bx-ax)+(bz-az)*(bz-az))||1,n=Math.max(2,Math.round(D/12)),lane=[[ax,az]];for(let i=1;i<=n;i++){const t=i/n,w=noise(t*D/60,9.1,seed,93)*26*ss(0,.25,t)*ss(1,.75,t);lane.push([lerp(ax,bx,t)-(bz-az)/D*w,lerp(az,bz,t)+(bx-ax)/D*w])}world.lane=lane;
+      const lx0=Math.min(...lane.map(p=>p[0]))-20,lx1=Math.max(...lane.map(p=>p[0]))+20,lz0=Math.min(...lane.map(p=>p[1]))-20,lz1=Math.max(...lane.map(p=>p[1]))+20,laneD=(x,z)=>{if(x<lx0||x>lx1||z<lz0||z>lz1)return 1e9;let m=1e9;for(let i=0;i<lane.length-1;i++){const d=segD(x,z,[lane[i][0],lane[i][1],lane[i+1][0],lane[i+1][1]]);if(d<m)m=d}return m};
+      const rd0=world.roadDist,sa0=world.siteAt,h0=world.h,ta0=world.terrAt,sh0=world.shares,bi0=world.biome,wd={k:'far',r:420,x:0,z:0,name:''},far=[1,0,0,0,0],OUT=4500;
+      world.roadDist=(x,z)=>{if(x>OUT||x<-OUT)return 0;let d=Math.min(rd0(x,z),laneD(x,z)+1);const dx=x-o.x,dz=z-o.z,q=dx*dx+dz*dz;if(q<1600)d=Math.min(d,Math.max(0,Math.sqrt(dx*dx+(dz-3)*(dz-3))-13+noise(x/5,z/5,seed,12)*2.6));return d};
+      world.siteAt=(x,z,p)=>x>OUT||x<-OUT?wd:sa0(x,z,p);world.terrAt=(x,z)=>x>OUT||x<-OUT?terr[0]:ta0(x,z);world.shares=(x,z)=>x>OUT||x<-OUT?far:sh0(x,z);world.biome=(x,z)=>x>OUT||x<-OUT?'orchard':bi0(x,z);
+      world.h=(x,z)=>{if(x<-OUT)return 3;if(x>OUT){const dx=x-6200,dz=z+1700,d=Math.sqrt(dx*dx+dz*dz)-330,b=noise(x/14,z/14,seed,9)*.12;if(d<=0)return 3+b*.5;const e=7+noise(x/170,z/170,seed,5)*17+noise(x/60,z/60,seed,6)*5+noise(x/22,z/22,seed,7)*.8;return lerp(3+b,Math.max(1.2,e),ss(0,46,d))}return h0(x,z)}}
     return world}
   // a short digest of a world: used by tests and to check two computers built the same thing
   function digest(w){let h=2166136261;const mix=v=>{const s=String(v);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}};

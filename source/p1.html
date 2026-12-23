@@ -401,6 +401,17 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#e07a52}
 .pin>.row:last-child{position:sticky;bottom:calc(-1*var(--pv));z-index:2;margin:0 calc(-1*var(--ph)) calc(-1*var(--pv));padding:22px var(--ph) var(--pv);background:linear-gradient(180deg,rgba(12,10,8,0),rgba(12,10,8,.94) 42%,#0c0a08)}
 
 /* prologue, night cutscene and the shard vision share the letterbox */
+#tale{position:fixed;inset:0;z-index:44;cursor:pointer}
+#tale .lb{position:absolute;left:0;right:0;height:10vh;background:#000;transition:transform .7s}#tale .lb.top{top:0}#tale .lb.bot{bottom:0}#tale.off .lb.top{transform:translateY(-100%)}#tale.off .lb.bot{transform:translateY(100%)}
+#tale p{position:absolute;left:50%;bottom:calc(11.5vh + var(--sab));transform:translateX(-50%);width:min(820px,90vw);margin:0;text-align:center;font:500 clamp(20px,2.4vw,29px)/1.35 "Cormorant Garamond",serif;color:#fbf1da;text-shadow:0 2px 14px #000,0 0 4px #000,0 0 2px #000;opacity:0;transition:opacity .22s}#tale p.on{opacity:1}
+#tale small{position:absolute;left:50%;bottom:calc(3.4vh + var(--sab));transform:translateX(-50%);color:#b9a988;font-size:14px}#tale .skip{position:absolute;right:calc(18px + var(--sar));top:calc(10vh + 12px + var(--sat));min-height:40px;font-size:14px}
+#odaPanes{position:absolute;left:calc(18px + var(--sal));bottom:calc(112px + var(--sab));display:flex;gap:7px;align-items:flex-end;pointer-events:none}#odaPanes.hidden{display:none}#odaPanes i{width:17px;height:24px;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);background:rgba(20,15,10,.62);margin-bottom:5px}
+#odaPane{position:relative;width:38px;height:52px;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);background:linear-gradient(to top,#f0a93a var(--k,100%),#4a3417 var(--k,100%));display:grid;place-items:center;font:700 17px Cinzel,serif;color:#2b1a06}#odaPane.rdy{background:linear-gradient(#ffdc8a,#f0a02c)}
+#odaBlack{position:fixed;inset:0;z-index:43;background:#050406;opacity:0;pointer-events:none}#introKick:empty{display:none}#odaWhite{position:fixed;inset:0;z-index:43;background:#fff4dc;opacity:0;pointer-events:none;transition:opacity 1.3s}#odaWhite.on{opacity:.92;transition:opacity .16s}
+#tWeight{right:calc(272px + var(--sar));bottom:calc(112px + var(--sab));background:#c98a2a;color:#201404}.touchui #odaPanes{display:none}
+@media (max-height:500px){.touchui #tWeight{right:calc(30px + var(--sar));bottom:calc(174px + var(--sab))}}
+@media (orientation:portrait) and (max-width:640px){.touchui #tWeight{right:calc(196px + var(--sar));bottom:calc(206px + var(--sab))}}
+body.tale #tags,body.tale #plates,body.tale #hud,body.tale #touch,body.tale #dlg,body.tale #newsFeed{visibility:hidden!important}
 #intro{position:fixed;inset:0;z-index:45;pointer-events:none}
 #intro .lb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform 1.2s}
 #intro .lb.top{top:0}
@@ -774,6 +785,7 @@ claude-share,claude-people{display:inline-flex}
 </section>
 
 <div id="hud" class="hidden">
+  <div id="odaPanes" class="hidden" aria-label="Powers of the five Wardens"><i></i><i></i><div id="odaPane" class="rdy">Z</div><i></i><i></i></div>
   <div class="tl">
     <div class="vial"><div class="bar hp" id="hpBar"><b id="hpChip"></b><i id="hpFill"></i></div></div>
     <div class="vial"><div class="bar fp" id="fpBar"><i id="fpFill"></i></div></div>
@@ -823,12 +835,15 @@ claude-share,claude-people{display:inline-flex}
   <button class="tb" id="tUse" data-k="use">Use</button>
   <button class="tb" id="tSwap" data-k="swap">Swap</button>
   <button class="tb hidden" id="tBlock" data-k="block">Block</button>
+  <button class="tb hidden" id="tWeight">Weight</button>
   <button class="tb hidden" id="tPot" data-k="pot">Potion</button>
   <button class="tb" id="tBag" data-k="bag">Bag</button>
   <button class="tb" id="tMenu" data-k="menu" aria-label="Menu">II</button>
 </div>
 
 <div id="fade"></div>
+<div id="odaWhite"></div><div id="odaBlack"></div>
+<div id="tale" class="hidden off"><div class="lb top"></div><div class="lb bot"></div><p id="taleText"></p><small id="taleHint"></small><button class="btn ghost skip" id="taleSkip">Skip the story</button></div>
 <div id="intro" class="hidden off"><div class="lb top"></div><div class="lb bot"></div>
   <div class="card" id="introCard"><div class="ck" id="introKick"></div><p id="introText"></p></div>
   <button class="btn ghost skip" id="introSkip">Skip prologue</button>

@@ -54,7 +54,7 @@ class Foe{
     // the Herald of Certainty's ward: only a heavy blow gets through, and it shatters the ward
     if(this.ward){if(heavy){this.ward=false;this.wT=this.rage?4:6;this.poise=0;ringFx(this.x,this.z,3,[2.6,2.6,3]);Snd.clang(.9)}else{dmg*=.15;blocked=true}}
     if(this.diag>0)dmg*=1.35;if(this.state==='wander'||this.state==='idle'||this.state==='patrol')dmg*=1.25;
-    this.hp-=dmg;this.flash=.12;this.alert(true);
+    this.hp-=dmg;if(this.gran)Gran.floor(this);this.flash=.12;this.alert(true);
     if(local){Wpn.wear(1);if(w.bleed&&Math.random()<w.bleed)this.bleed=Math.max(this.bleed,4);if(w.burn&&Math.random()<w.burn)this.burn=Math.max(this.burn,3.5);
       popNum(this.x,this.y+2.1*(D.scale||1),this.z,Math.round(dmg),blocked?'':this.diag>0?'teal big':heavy?'big':'')}
     if(blocked){Snd.clang(local?.7:.3);emit(this.x-dx/d*.5,this.y+1.1,this.z-dz/d*.5,{n:10,c:[3,2.2,1.2],sp:3,up:1,life:.4,size:.08,grav:6})}
@@ -98,8 +98,8 @@ class Foe{
     this.stT+=dt;this.actT+=dt;if(this.cd>0)this.cd-=dt;if(this.rcd>0)this.rcd-=dt;if(this.flash>0)this.flash-=dt;if(this.diag>0)this.diag-=dt;this.poise=Math.min(D.poise,this.poise+dt*6);
     if(this.burn>0){this.burn-=dt;this.hp-=5*dt;if(Math.random()<dt*10)emit(this.x,this.y+.6+Math.random(),this.z,{n:1,c:[3.4,1.3,.35],sp:.3,up:1.5,grav:-1.5,life:.5,size:.15})}
     if(this.bleed>0){this.bleed-=dt;this.hp-=3*dt}
-    if(this.hp<=0){this.die();return true}
-    let tx=0,tz=0,face=null,spd=D.sp*(1+this.buff*.2);this.buff=Math.max(0,this.buff-dt);
+    if(this.gran)Gran.floor(this);if(this.hp<=0){this.die();return true}
+    const GM=this.gran&&this.act!=='hurt'&&!this.atk?Gran.mind(this,dt,T,dist):null;    let tx=0,tz=0,face=null,spd=D.sp*(1+this.buff*.2);this.buff=Math.max(0,this.buff-dt);
     // acting: wind-up, strike, recovery
     if(this.act==='hurt'){if(this.actT>.42){this.act='idle'}}
     else if(this.atk){const A=this.atk,{wind,dur}=foeTiming(A);
@@ -108,6 +108,7 @@ class Foe{
       else if(!A.charge&&!this.hitDone&&this.actT>=wind)this.strike(A,dist,toP,T);
       if(this.actT>=dur){this.atk=null;this.act='idle';this.cd=((D.captain?1.1:1.6)+Math.random()*1.2)*(this.cdK||1);if(this.state!=='flee'&&Math.random()<.55)this.dropToken()}}
     // thinking
+    else if(GM){tx=GM[0];tz=GM[1];face=GM[2]}
     else if(this.state==='wander'||this.state==='idle'||this.state==='patrol'||this.state==='return'){
       if(pOK&&dist<D.aggro*(T.sp>1.2?1.2:1))this.alert(false);
       else{const hx=this.home.x-this.x,hz=this.home.z-this.z,hd=Math.hypot(hx,hz);
@@ -138,7 +139,7 @@ class Foe{
     for(const f of FOES){if(f===this||f.dead)continue;const ox=this.x-f.x,oz=this.z-f.z,od=Math.hypot(ox,oz),m=this.rad+f.rad+.15;if(od<m&&od>1e-3){tx+=ox/od*3;tz+=oz/od*3}}
     const acc=this.act==='hurt'?5:this.atk&&this.atk.charge?8:9;this.vx=damp(this.vx,tx,acc,dt);this.vz=damp(this.vz,tz,acc,dt);
     if(face!=null&&!(this.atk&&this.atk.charge&&this.actT>=(this.atk.wind||.5)))this.r=dampAng(this.r,face,this.atk?14:8,dt);
-    this.x+=this.vx*dt;this.z+=this.vz*dt;NL.collide(this,this.rad);this.y=H(this.x,this.z);this.sp=Math.hypot(this.vx,this.vz)/4.3;
+    const gx0=this.x,gz0=this.z;this.x+=this.vx*dt;this.z+=this.vz*dt;NL.collide(this,this.rad);if(this.gran&&this.atk&&this.atk.charge&&this.actT>this.atk.wind+.2&&Math.hypot(this.x-gx0,this.z-gz0)<Math.hypot(this.vx,this.vz)*dt*.5)Gran.crash(this);this.y=H(this.x,this.z);this.sp=Math.hypot(this.vx,this.vz)/4.3;
     // keep the Warden out of the enemy's body
     if(meOK){const ox=P.x-this.x,oz=P.z-this.z,od=Math.hypot(ox,oz),m=this.rad+.36;if(od<m&&od>1e-3&&P.act!=='roll'){P.x=this.x+ox/od*m;P.z=this.z+oz/od*m}}
     const far=Math.hypot(this.x-camera.position.x,this.z-camera.position.z)>85;this.rig.root.visible=!far;if(!far)this.pose(dt,time);else if(this.bar.style.display!=='none')this.bar.style.display='none';return true}
@@ -152,7 +153,7 @@ class Foe{
     if(dist>A.r+.3)return;if(!A.charge&&Math.abs(angD(this.r,toP))>A.arc/2+.25)return;
     if(T.local){const inv=P.act==='roll'&&P.actT>PA.roll.inv[0]&&P.actT<PA.roll.inv[1];
       if(inv){G.stats.dodges++;emit(P.x,P.y+.8,P.z,{n:12,c:[2.4,1.8,1],sp:2.5,up:1,life:.5,size:.12,grav:2});return}}
-    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A);if(A.drain)this.hp=Math.min(this.max,this.hp+this.max*A.drain)}
+    NLNet.harm(T,A.dmg*this.dmgK*(1+this.buff*.25),this,A);if(this.gran&&!Gran.final()){this.full=6;this.rt=null}if(A.drain)this.hp=Math.min(this.max,this.hp+this.max*A.drain)}
   pose(dt,time){const g=this.rig;g.root.position.set(this.x,this.dead&&this.deadT>5?g.root.position.y:this.y,this.z);g.root.rotation.y=this.r;const fx=FOE_FX[this.type];if(fx)fx(this,dt,time);
     if(g.mon)monPose(this,dt,time);
     else if(g.beast){const run=Math.min(1.4,this.sp);g.phase+=dt*(4+run*9);const s=Math.sin(g.phase)*.7*Math.min(1,run*1.5);g.legs[0].rotation.x=s;g.legs[3].rotation.x=s;g.legs[1].rotation.x=-s;g.legs[2].rotation.x=-s;

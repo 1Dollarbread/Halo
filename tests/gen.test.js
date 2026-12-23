@@ -59,6 +59,8 @@ for(const s of[...seeds,2,3,5,7,8,10]){const w=NLGen.make(s,2),tag=`seed ${s}, n
   ok(w.towns.every((t,i)=>t.name===NLGen.TOWNS[i][0]&&(!NLGen.TOWNS[i][1]||w.biome(t.x,t.z)===NLGen.TOWNS[i][1])),`${tag} every town has its own name and biome`);
   ok(w.terr.length===37&&w.terr.every(t=>w.terrAt(w.sites[t.site].x,w.sites[t.site].z)===t),`${tag} every settlement stands on its own land`);
   ok(w.towns.every(t=>w.sites.every(q=>q===t||Math.hypot(q.x-t.x,q.z-t.z)>t.r+q.r)),`${tag} nothing else stands inside a town`)}
+for(let q=1;q<=40;q++){const w=NLGen.make(q*13+1,2),o=w.oda;let a=1e9,b=-1e9;for(let i=-28;i<=28;i+=7)for(let j=-28;j<=28;j+=7)if(i*i+j*j<900){const h=w.h(o.x+i,o.z+j);a=Math.min(a,h);b=Math.max(b,h)}
+  ok(w.biome(o.x,o.z)==='orchard'&&b-a<.6&&a>w.WATER+.3&&w.sites.every(s=>s===o||Math.hypot(s.x-o.x,s.z-o.z)>s.r+o.r),`seed ${q*13+1}: Oda's mill stands on level, dry orchard ground, clear of everything (${(b-a).toFixed(2)}, ${Math.round(Math.hypot(o.x-w.towns[2].x,o.z-w.towns[2].z))} m)`)}
 ok(JSON.stringify(NLGen.make(777).sites)===JSON.stringify(NLGen.make(777,1).sites)&&NLGen.make(777).ru===1,'a world with no rules written down is an old one');
 
 // 6. speed: a world builds quickly

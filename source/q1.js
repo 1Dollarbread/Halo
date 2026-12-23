@@ -30,8 +30,8 @@ const Raid={pull:0,pid:null,seen:new Set(),told5:new Set(),was:null,thanks:new S
   // the keeper of the party's clock starts attacks, and marks the ones nobody answered
   keep(){const W=NL.W,h=Burn.hours(),e=this.now();if(e){if(h<e.at+RAID_TIME)return;const ph=Missions.phase(e.id);if(ph>0&&(this.anyone(e.s,230)||h<e.at+RAID_TIME+RAID_GRACE))return;this.lose(e);return}
     if(!NLH.on&&![...NLNet.north()].length)return;const l=this.last(),i=l?l.i+1:0;if(l&&h<l.at+this.gap(i))return;
-    // not in the middle of something: freeing a place, or a siege
-    if(Battle.st||Missions.list().some(m=>m.k==='lib'&&Missions.phase(m.id)>0&&this.anyone(m,260)))return;
+    // not in the middle of something: freeing a place, a siege, a story, or a morning in Oda's mill
+    if(Tale.on||Cut.on||Mill.in||[...NLNet.north()].some(([,a])=>a.x<-4500)||Battle.st||Missions.list().some(m=>m.k==='lib'&&Missions.phase(m.id)>0&&this.anyone(m,260)))return;
     const L=this.picks();if(!L.length)return;const towns=L.filter(t=>W.sites[t.site].k==='town'),vil=L.filter(t=>W.sites[t.site].k!=='town'),q=NLGen.hash(i,7,W.seed,62),C=towns.length&&(!vil.length||q<.34)?towns:vil;this.start(C[Math.floor(NLGen.hash(i,9,W.seed,63)*C.length)],i)},
   start(t,i){if(i==null)i=this.key()+1;Party.act({k:'ca',i,tid:t.id+1000*Math.floor(Burn.hours()*60)});Missions.cacheKey=''},
   lose(e){const v=Ctrl.value(e.t),to=Heralds.dead('certainty')?50:0;Ctrl.push(e.t,to-v);Party.act({k:'done',id:e.id});Party.note(`took ${e.s.name} back`,{id:'raid-lost-'+e.i,who:'G.P.T.'});Missions.cacheKey=''},
@@ -65,7 +65,10 @@ const Raid={pull:0,pid:null,seen:new Set(),told5:new Set(),was:null,thanks:new S
     const o=Flags.props.get(s.id);if(o)o.cloth.position.y=lerp(FLAG_HIGH,FLAG_LOW,this.pull);
     if(this.pulling&&!this.warned){this.warned=true;callout('They have reached the flag! Get to it.')}else if(!foe)this.warned=false;
     const g=Missions.spawned.get(e.id+':wave'+Missions.phase(e.id));if(this.pull>=1&&g&&g.m.some(q=>!q.dead&&!q.remote)){this.lose(e);this.pull=0}},
-  update(){if(!NL.W||NL.W.ru!==2||!rules2())return;if((Net.mode==='solo'||Net.host)&&Party.on)this.keep();const e=this.now(),play=G.mode==='play';
+  update(){if(!NL.W||NL.W.ru!==2||!rules2())return;
+    // attacks are numbered per world: a different world starts with nothing heard yet
+    {const k=Party.cur().code+'/'+NL.W.seed;if(this.wk!==k){this.wk=k;this.seen.clear();this.told5.clear();this.thanks.clear();this.was=null;this.pull=0;this.pid=null}}
+    if((Net.mode==='solo'||Net.host)&&Party.on)this.keep();const e=this.now(),play=G.mode==='play';
     // everyone hears of it once, and once more if it is still unanswered with five minutes to go
     if(e&&play&&!this.seen.has(e.id)){this.seen.add(e.id);if(NLH.on){showBanner(`G.P.T. marches on ${e.s.name}`,`Get there within ${Math.max(1,Math.ceil(this.left(e)/60))} minutes to defend it. If nobody comes he takes it back.`,5200,'#ff8a5a');Snd.horn()}else callout(`G.P.T. is marching on ${e.s.name} in the north.`)}
     if(e&&play&&NLH.on&&!Missions.phase(e.id)&&this.left(e)<300&&!this.told5.has(e.id)){this.told5.add(e.id);callout(`${e.s.name} has five minutes left.`)}

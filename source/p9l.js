@@ -73,7 +73,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
       if(this.known.size===4&&G.mode==='play')setTimeout(()=>callout('All four Heralds have fallen. The spire stands alone.'),5600)}
     if(!NLH.on||Endgame.won())return;
     for(const k of HERALD_KEYS){if(dead.has(k))continue;const s=this.site(k);if(!s)continue;const key='herald-'+k;
-      const g=this.spawned.get(key);if(g&&g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(key);
+      if(k==='hunger'&&W.ru===2){Gran.bull(key);continue}const g=this.spawned.get(key);if(g&&g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(key);
       if(this.spawned.has(key)||NLNet.takenBy(key)||!Missions.near(s.x,s.z,120))continue;
       const n=Math.max(1,NLNet.pl.filter(T=>!T.comp&&Math.hypot(T.x-s.x,T.z-s.z)<130).length),sq={m:[]},lvl=W.north(s.z)+.2,h=new Foe('herald_'+k,s.x,s.z-4,sq,lvl);
       h.max=h.hp=Math.round(h.max*(1+.6*(n-1)));h.cdK=.7;h.home={x:s.x,z:s.z-4};sq.m.push(h);sq.lead=h;heraldCrown(h);
@@ -81,7 +81,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
   // a Herald falls on the screen of the Warden whose computer ran it
   slain(f){const k=f.D.herald,s=this.site(k);Party.act({k:'herald',key:k});Party.note(`slew ${HERALD[k].n}`);News.send(`slew ${HERALD[k].n}`,0);if(s){const t=NL.W.terrAt(s.x,s.z);Ctrl.push(t,NL.W.ru===2?100-Ctrl.value(t):50)}},
   // the big health bar for the nearest Herald (yours or a copy of a friend's)
-  bar(){let b=null,bd=48;if(NLH.on)for(const f of FOES){if(!f.D.boss||f.dead||f.gone)continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}
+  bar(){let b=null,bd=48;if(NLH.on)for(const f of FOES){if(!f.D.boss||f.dead||f.gone||Gran.hidden(f))continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}
     if(!b){if(this.barOn){this.barOn=false;show('boss',false)}return}if(!this.barOn){this.barOn=true;show('boss',true)}
     const n=b.D.n+(b.ward?' \u00b7 warded':b.rage?' \u00b7 enraged':'');if($('bossN').textContent!==n)$('bossN').textContent=n;$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`;
     if(b.crown)b.crown.visible=true;$('boss').classList.toggle('warded',!!b.ward)}};

@@ -48,6 +48,8 @@ source/
     p9y  saves online: Google sign-in, keeping the save in Firebase, choosing between two copies
     p9z  the big towns: walls, gates, streets, townsfolk, shops (new worlds only)
     q1   G.P.T.'s attacks on places the party holds (new worlds only)
+    q2   the shadow play: draws the paper figures for the two stories
+    q3   the story: the two first towns, the tellings, the quests Find the five and Break the four (new worlds only)
   models/biomes.bin.gz  the 160 biome models, made by scripts in Blender: see art/biomes/README.txt
   models/foes.glb  (no longer in the page: monsters.js replaced it) every enemy's first body, modelled in Blender (source: art/foes.blend, which holds every enemy and
          the Tyrant; art/previews/ holds test renders). build.py bakes it into HallowedWard.html. It is one mesh with three materials (cloth,
@@ -138,6 +140,22 @@ Land you claim (0.12, worlds founded from now on)
     starts it: two waves at a village, three at a town, heading for the flag. The flag takes 95 seconds to pull down with
     no Warden within 11 m. A place that falls can be freed again. Ash's fall makes attacks rarer, Certainty's makes them
     weaker and leaves a fallen place contested. Kept in the party record's "ca". For testing: Raid.start(territory).
+  - Dame Oda Quince (0.15, source/q4.js to q8.js): a watermill near Quincemill in every new world (site kind "oda").
+    q5 her yard, her story and her power; q4 the inside of the mill, one puzzle shared by everyone in it (Mill.pack and
+    Mill.take pass it round with the players' states); q6 to q8 the memory of the Long Night. What lasts is in the party
+    record's "prog": oda (1 fed, 2 told, 5 power won), oda-r0 to oda-r2 (the three rooms) and oda-s (lifts done).
+    The mill's inside is at x -6200 and the old Ward of the memory at x 6200, both far outside the map.
+  - Quincemill's fight (0.16, source/q9.js): barred gates, a barricade round the square held by three chains, and a
+    different kind of trouble at each chain. In "prog" under the liberation's id: -g<n> gates, -d<n> guards, -f<n> fires,
+    -c<n> chains. The captain and the flag are the same as any town's.
+  - The Long Granary (0.16, source/q10.js): the Herald of Hunger's stronghold in new worlds. The barn stands at the
+    stronghold; the labyrinth inside is made from the world's seed (Gran.make) and lies at x -6200, z -2600. "prog": gran
+    (1 lever, 2 plate, 3 timed door, 4 last lever, 5 bell) and gran-c0 to gran-c3 (stores opened). Older worlds keep the
+    old camp and the bull in the open.
+  - The two first towns (0.14, source/q2.js and q3.js): the first story heard is the five Wardens (Mother Sorrel), the
+    other the four Heralds (Wil Harrow). It plays for everyone near the cloth; the rest get the quest. In the party
+    record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Four of the five Wardens are not in the game
+    yet: for now, asking around in a freed Warden's town finds a trace of them. (Oda is in: see below.)
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.
