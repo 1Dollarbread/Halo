@@ -26,7 +26,7 @@ const CAMP_UP={
   tower:{n:'Lookout',lv:[[25,0,5,10,6],[45,0,10,30,15]],d:["The Watchtower's map shows wild herds near you","The map also shows enemies near every Warden"]},
   kitchen:{n:'Kitchen',lv:[[12,8,10,5,4],[25,20,20,20,8]],d:['Cook a stew (3 flesh, 2 grass): 15% more health for 20 minutes','Stews last 40 minutes and add 5% to your blows']},
   trader:{n:"Trader's stall",lv:[[15,0,10,20,0],[30,0,20,60,10]],d:['Sells potions and arrows for coins','Better prices, and a weapon for sale']}};
-const CAMP_KEYS=Object.keys(CAMP_UP),STEW=[0,3,2,0,0],MEAL_T=1200,TRADE_WPN=['spear','axe','mace','dagger','cleaver','bow','buckler','kite'];
+const CAMP_KEYS=Object.keys(CAMP_UP),STEW=[0,3,2,0,0],MEAL_T=1200,TRADE_WPN=['spear','axe','mace','dagger','cleaver','bow','buckler','kite','sabre','hammer','halberd','great'];
 // where things stand at the Warden Camp, from its centre (clear of the tents, the fire, the Watchtower and the hitching post)
 const CAMP_AT={board:[4.2,-7.6],forge:[-13,-6],healer:[13,8],stable:[-12,11],tower:[16,-12],kitchen:[-6,-12.5],trader:[5,14]};
 // the game's other systems ask these (safe before the camp is set up)
@@ -73,11 +73,11 @@ const Camp={chkT:0,builtSig:null,
     const lv=this.level('kitchen');save.nl.meal={t:MEAL_T*(lv>=2?2:1),lv};persist();Snd.heal?.();P.hp=Math.min(stats().hp,P.hp+stats().hp*.15);
     callout(`A hot stew: 15% more health${lv>=2?' and 5% harder blows':''} for ${lv>=2?40:20} minutes.`);this.draw()},
   price(k){const two=this.tl()>=2;return{pot:two?8:12,arrows:two?3:5,wpn:25}[k]},
-  wpnToday(){const c=this.rec();return TRADE_WPN[Math.floor(NLGen.hash(Math.floor((c&&c.clock||0)/3600)+(this.shop?this.shop.id*97:0),31,(c&&c.seed)||1,7)*TRADE_WPN.length)%TRADE_WPN.length]},
+  wpnToday(){const c=this.rec(),T=tierAt(save.level),t=TRADE_WPN[Math.floor(NLGen.hash(Math.floor((c&&c.clock||0)/3600)+(this.shop?this.shop.id*97:0),31,(c&&c.seed)||1,7)*TRADE_WPN.length)%TRADE_WPN.length];return T>1?t+'_'+T:t},
   buy(k,p){if(this.tl()<1)return;const coin=n=>[0,0,0,n,0];
-    if(k==='pot'){if(!POTS[p])return;const pots=Gear.pots();if(pots[p]>=POT_MAX){callout(`You carry all the ${POTS[p].n} you can.`);return}if(!this.spend(coin(this.price('pot')))){callout('Not enough coins in the stores.');return}
-      pots[p]++;persist();Gear.hud(true);Snd.glass?.(1.2);callout(`Bought ${POTS[p].n}.`)}
-    else if(k==='arrows'){if(Gear.arrows()>=ARROW_MAX){callout('Your quiver is full.');return}if(!this.spend(coin(this.price('arrows')))){callout('Not enough coins in the stores.');return}Gear.addArrows(10);Snd.pop?.();callout('Bought 10 arrows.')}
+    if(k==='pot'){if(!POTS[p])return;const pots=Gear.pots();if(pots[p]>=POT_MAX){Shop.say=`You carry all the ${POTS[p].n} you can.`;this.draw();return}if(!this.spend(coin(this.price('pot')))){callout('Not enough coins in the stores.');return}
+      pots[p]++;persist();Gear.hud(true);Snd.glass?.(1.2);Shop.say=`Bought: ${POTS[p].n}. Press T to drink.`}
+    else if(k==='arrows'){if(Gear.arrows()>=ARROW_MAX){callout('Your quiver is full.');return}if(!this.spend(coin(this.price('arrows')))){callout('Not enough coins in the stores.');return}Gear.addArrows(10);Snd.pop?.();Shop.say='Bought: 10 arrows.'}
     else if(k==='wpn'&&this.tl()>=2){const t=this.wpnToday();if(!this.spend(coin(this.price('wpn')))){callout('Not enough coins in the stores.');return}NL.dropItem(t,WPN[t].dur,P.x+Math.sin(P.r)*1.1,P.z+Math.cos(P.r)*1.1);Snd.chime?.();callout(`Bought a ${WPN[t].n}. It lies at your feet.`)}
     this.draw()},
   // ----- the camp itself -----
@@ -101,17 +101,16 @@ const Camp={chkT:0,builtSig:null,
   // ----- the camp board: the stores, the buildings, the kitchen and the trader -----
   open(sec){show('campWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.sec=sec||null;this.draw();
     if(sec){const el=$('cp-'+sec);if(el)el.scrollIntoView({block:'center'})}},
-  close(){this.shop=null;show('campWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
-  draw(){const el=$('cpList');if(!el||$('campWrap').classList.contains('hidden'))return;const s=this.stock();$('cpStock').innerHTML=this.chips(s);let h='';const sh=this.shop;$('cpH').textContent=sh?`The shop in ${sh.name}`:'The Warden Camp';$('cpNote').textContent=sh?"Paid from the camp's coins, like the stall at the Warden Camp.":"The party's stores. Everything anyone in the party picks up goes here, and anyone can build with it. Wood, flesh, grass, coins and iron drop from enemies and come with every finished order.";
+  close(){this.shop=null;Shop.say='';show('campWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
+  draw(){const el=$('cpList');if(!el||$('campWrap').classList.contains('hidden'))return;const s=this.stock();$('cpStock').innerHTML=this.shop?Shop.top():this.chips(s)+(Shop.say?`<span class="sh-say" role="status">${esc(Shop.say)}</span>`:'');let h='';const sh=this.shop;$('cpH').textContent=sh?`The shop in ${sh.name}`:'The Warden Camp';$('cpNote').textContent=sh?"Coins come from fallen enemies and finished orders, and the whole party shares them.":"The party's stores. Everything anyone in the party picks up goes here, and anyone can build with it. Wood, flesh, grass, coins and iron drop from enemies and come with every finished order.";
     for(const k of sh?[]:CAMP_KEYS){const U=CAMP_UP[k],L=this.level(k),max=L>=U.lv.length,next=max?null:U.lv[L];
       h+=`<div class="cp-row${L?' on':''}"><div><b>${U.n} <span class="cp-lv">${U.lv.map((_,i)=>i<L?'\u25c6':'\u25c7').join('')}</span></b>`+
         `<small>${L?esc(U.d[L-1]):'Not built yet'}</small>${max?'':`<small class="cp-next">${L?'Next':'Build'}: ${esc(U.d[L])}</small><span class="cp-cost">${this.cost(next,s)}</span>`}</div>`+
         `<span class="ba">${max?'<span class="cp-done">Finished</span>':`<button class="btn sm${this.can(next)?' pri':''}" data-up="${k}">${L?'Upgrade':'Build'}</button>`}</span></div>`}
     if(!sh&&this.level('kitchen')){const m=this.meal();h+=`<div class="cp-row on" id="cp-kitchen"><div><b>Kitchen</b><small>${m?`Well fed: ${Math.ceil(m.t/60)} minutes left`:'A stew gives 15% more health while it lasts.'}</small><span class="cp-cost">${this.cost(STEW,s)}</span></div><span class="ba"><button class="btn sm${this.can(STEW)?' pri':''}" data-cook="1">Cook a stew</button></span></div>`}
-    if(this.tl()){const pr=k=>`${this.price(k)} coins`;
-      h+=`<div class="cp-row on" id="cp-trader"><div><b>${sh?'For sale':"Trader's stall"}</b><small>Paid from the camp's coins. Potions ${pr('pot')} each, 10 arrows for ${pr('arrows')}${this.tl()>=2?`, and today a ${esc(WPN[this.wpnToday()].n)} for ${pr('wpn')}`:''}.</small></div>`+
-        `<span class="ba cp-buy">${POT_KEYS.map(p=>`<button class="btn sm" data-buy="pot" data-p="${p}">${esc(POTS[p].n)}</button>`).join('')}<button class="btn sm" data-buy="arrows">10 arrows</button>${this.tl()>=2?`<button class="btn sm" data-buy="wpn">${esc(WPN[this.wpnToday()].n)}</button>`:''}</span></div>`}
-    el.innerHTML=h;
+    if(this.tl())h+=Shop.html();
+    const top=el.scrollTop;el.innerHTML=h;el.scrollTop=top;
+    el.querySelectorAll('[data-arm]').forEach(b=>b.onclick=()=>{Snd.tick?.();Shop.buy(+b.dataset.arm)});
     el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{Snd.tick?.();this.build(b.dataset.up)});
     el.querySelectorAll('[data-cook]').forEach(b=>b.onclick=()=>{Snd.tick?.();this.cook()});
     el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{Snd.tick?.();this.buy(b.dataset.buy,b.dataset.p)})},

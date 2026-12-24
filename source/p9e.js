@@ -32,7 +32,7 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
   harm(T,d,f,A){if(T.comp){T.comp.hurt(d);return}if(T.local){takeDamage(d,f.x,f.z);if(A){if(A.burn)applyStatus('burn',A.burn);if(A.bleed)applyStatus('bleed',A.bleed);if(A.drowsy)applyStatus('drowsy',A.drowsy)}return}
     this.send(T.id,'dmg',{d:Math.round(d*10)/10,x:rnd1(f.x),z:rnd1(f.z),r:A&&A.r?rnd1(A.r+1.8):0,b:A&&A.burn||0,l:A&&A.bleed||0,w:A&&A.drowsy||0})},
   // what this Warden adds to their network state
-  out(s){s.w=NLH.on?1:0;Comp.out(s);Battle.out(s);if(Net.host&&this.coop()){if(this.worldRules()===2)s.ns2=this.worldSeed();else s.ns=this.worldSeed()}
+  out(s){s.w=NLH.on?1:0;s.lv=save.level;Comp.out(s);Battle.out(s);if(Net.host&&this.coop()){if(this.worldRules()===2)s.ns2=this.worldSeed();else s.ns=this.worldSeed()}
     const now=performance.now();this.evs=this.evs.filter(e=>now-e.at<1600);if(this.evs.length)s.ev=this.evs.slice(-40).map(({at,...e})=>e);
     if(!NLH.on||!this.coop())return;const others=this.north();if(!others.length)return;
     // squares, orders and Heralds this Warden has spawned, so nobody else spawns them too
@@ -40,11 +40,11 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     if((this.flip=(this.flip+1)%2))return; // enemies go out every other send, about ten times a second
     const near=f=>others.some(([,a])=>Math.hypot(a.x-f.x,a.z-f.z)<NL_NEAR);
     s.nf=FOES.filter(f=>!f.remote&&near(f)).slice(0,48).map(f=>[f.id,FOE_TYPES.indexOf(f.type),rnd1(f.x),rnd1(f.z),rnd1(f.r,2),Math.max(0,Math.round(f.hp/f.max*100)),
-      f.atk?(f.atk.shoot?NL_ANIM_SHOOT:f.D.atk.concat(f.D.rage||[]).indexOf(f.atk)):f.act==='hurt'?NL_ANIM_HURT:-1,rnd1(f.actT,2),(f.dead?1:0)|(f.state==='alert'?2:0)|(f.glow>.05?4:0)|(f.ward?8:0)|(f.rage?16:0),Math.round(f.lvl*100)]);
+      f.atk?(f.atk.shoot?NL_ANIM_SHOOT:f.D.atk.concat(f.D.rage||[]).indexOf(f.atk)):f.act==='hurt'?NL_ANIM_HURT:-1,rnd1(f.actT,2),(f.dead?1:0)|(f.state==='alert'?2:0)|(f.glow>.05?4:0)|(f.ward?8:0)|(f.rage?16:0)|(f.cloak?32:0)|(f.fake?64:0),Math.round(f.lvl*100),f.pl|0,KITK.indexOf(f.wt)+1,KITK.indexOf(f.sh)+1]);
     s.na=ARROWS.filter(a=>near(a)).concat(SHOTS.filter(a=>!a.stuck&&near(a))).slice(0,24).map(a=>[rnd1(a.x),rnd1(a.y),rnd1(a.z),rnd1(a.vx),rnd1(a.vy),rnd1(a.vz)])},
   // read everyone else's state
   in(peers){if(!this.coop())return;const live=new Set();
-    for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0}
+    for(const p of peers){const s=p.s;if(!s)continue;live.add(p.id);const a=remotes.get(p.id);if(a){a.w=s.w|0;a.lv=clamp(s.lv|0,0,60)}
       if(s.h===1&&!Net.host){if(s.ns2){this.seed=s.ns2;this.ru=2}else if(s.ns){this.seed=s.ns;this.ru=1}}
       if(Array.isArray(s.ev)){const last=this.last.get(p.id)||0;let mx=last;for(const e of s.ev){if(!e||e.q<=last)continue;if(e.q>mx)mx=e.q;if(e.to===Net.me||e.to==='*')this.handle(e,p.id)}this.last.set(p.id,mx)}
       const north=s.w===1&&NLH.on;Comp.in(p.id,north?s.nc:null);
@@ -68,15 +68,17 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     else if(e.k==='vote'&&Net.host)Battle.takeVote(e,from);
     else if(e.k==='ham'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead&&f.D.shield){f.D=Object.assign({},f.D,{shield:0});dropShield(f.rig)}}
     else if(e.k==='gran')Gran.heard(e);
+    else if(e.k==='ear')Ear.hear(+e.x||0,+e.z||0);
+    else if(e.k==='blow')Wood.heard(e);
     else if(e.k==='news')News.take(e,from);
     else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','ord','herald','won','reb','res','camp'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,100);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);
       f.hit(clamp(+e.d||0,0,400),!!e.h,+e.x||f.x,+e.z||f.z,false,!!e.s);if(e.b)f.burn=Math.max(f.burn,3.5);if(e.l)f.bleed=Math.max(f.bleed,4)}}},
   // copies of another Warden's enemies
   snapshot(owner,list){const now=performance.now();
-    for(const v of list){if(!Array.isArray(v))continue;const[fid,ti,x,z,r,hp,ai,at,fl,lv]=v,type=FOE_TYPES[ti];if(!type||!isFinite(x)||!isFinite(z))continue;const key=owner+':'+fid;let f=this.proxies.get(key);
-      if(!f){if(fl&1)continue;f=new Foe(type,x,z,null,clamp((lv|0)/100,0,3));f.remote=true;f.owner=owner;f.fid=fid;f.r=r||0;this.proxies.set(key,f)}
-      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);if(f.D.tyrant&&!f.crown)tyrantCrown(f);
+    for(const v of list){if(!Array.isArray(v))continue;const[fid,ti,x,z,r,hp,ai,at,fl,lv,pl,kw,ks]=v,type=FOE_TYPES[ti];if(!type||!isFinite(x)||!isFinite(z))continue;const key=owner+':'+fid;let f=this.proxies.get(key);
+      if(!f){if(fl&1)continue;f=new Foe(type,x,z,null,clamp((lv|0)/100,0,3),clamp(pl|0,0,60),[kw|0,ks|0]);f.remote=true;f.owner=owner;f.fid=fid;f.r=r||0;this.proxies.set(key,f)}
+      f.tx=x;f.tz=z;f.tr=r||0;f.hp=hp/100*f.max;f.seenAt=now;f.flags=fl|0;f.ward=!!(fl&8);f.cloak=!!(fl&32);f.fake=!!(fl&64);f.rage=!!(fl&16);if(f.D.herald&&!f.crown)heraldCrown(f);if(f.D.tyrant&&!f.crown)tyrantCrown(f);
       if(ai!==f.ai||Math.abs((f.actT||0)-at)>.3){f.actT=+at||0}f.ai=ai;
       if(fl&1&&!f.dead)f.netDie()}},
   arrowSnap(owner,list){let A=this.arrows.filter(a=>a.owner===owner);

@@ -71,7 +71,7 @@ function hostGone(){const theirs=NLH.on&&NL.W&&NL.W.seed!==Party.rec.seed;if(the
   netLeave();Net.lobby=false;for(const id of[...remotes.keys()])dropRemote(id);NLNet.reset();Party.in([]);Battle.in([]);
   if(theirs&&(P.act==='down'||P.act==='dead'))respawnPlayer(false);G.auth=true;
   toast(theirs?"The host has left. You're back in Kindlewick, on your own.":'The host has left. You carry on alone.')}
-function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt;
+function updateRemotes(rdt,dt,time){for(const[id,a]of remotes){a.x=damp(a.x,a.tx??a.x,10,rdt);a.z=damp(a.z,a.tz??a.z,10,rdt);a.r=dampAng(a.r,a.tr??a.r,12,rdt);a.t+=dt*(NLH.on?aspd(a.wt||'warden',a.act):1);
   // a Warden in the other area (the Northlands or Kindlewick) is not drawn here
   const here=NLNet.same(a);a.rig.root.visible=here;if(a.light)a.light.visible=here;if(!here)continue;
   const D=PA[a.act];if(D&&D.win!=null&&!a.swung&&a.t>=D.win){a.swung=true;remoteSwing(a)}
@@ -133,7 +133,7 @@ addEventListener('resize',()=>{clearTimeout(resize._t);resize._t=setTimeout(resi
 /* ===================== input ===================== */
 let locked=false;
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
-const anyPanel=()=>Tale.on||Cut.on||['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap','campWrap'].some(id=>!$(id).classList.contains('hidden'));
+const anyPanel=()=>Tale.on||Cut.on||Wood.panel||['coopWrap','setWrap','lanternWrap','pauseWrap','doneWrap','towerWrap','awayWrap','lvlWrap','endWrap','bagWrap','bookWrap','hudLabels','stableWrap','horseNameWrap','campWrap'].some(id=>!$(id).classList.contains('hidden'));
 function requestLock(){if(G.mode!=='play'||anyPanel()||isTouch)return;try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function releasePointer(){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas});
@@ -154,13 +154,14 @@ addEventListener('wheel',e=>{if(G.mode==='play')camS.dist=clamp(camS.dist+e.delt
 addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;input.keys[e.code]=true;
   if(G.mode==='intro'){if(e.code==='Escape'||e.code==='Enter')Intro.skip();return}
   if(G.mode!=='play')return;Snd.init();
+  if(Wood.panel){if(e.code==='Escape'||e.code==='KeyE')Wood.close();else if(/^Digit[1-5]$/.test(e.code))Wood.cut(+e.code[5]-1);else if(e.code==='Space'){e.preventDefault();Wood.hearMine()}return}
   if(Cut.on){if(e.code==='Escape'||e.code==='Enter')Cut.end();return}
   if(Tale.on){if(e.code==='Escape')Tale.skip();else if(!e.repeat&&['KeyE','Space','Enter'].includes(e.code)){e.preventDefault();Tale.tap()}return}
   switch(e.code){case'Space':e.preventDefault();if(Dlg.on)input.use=1;else input.roll=1;break;case'KeyJ':input.atk=1;break;case'KeyK':input.hvy=1;break;case'KeyQ':case'Tab':e.preventDefault();input.lock=1;break;case'KeyF':input.diag=1;break;case'KeyR':input.tonic=1;break;case'KeyE':input.use=1;input.useHeld=true;break;case'ShiftLeft':case'ShiftRight':input.sprint=true;break;
     case'KeyX':input.swap=1;break;case'KeyV':if(NLH.on&&!anyPanel())Battle.vote();break;case'KeyM':if(!anyPanel()||Tower.on){Tower.toggle();if(Net.mode==='solo')G.paused=Tower.on}break;case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':input['slot'+e.code.slice(5)]=1;break;
     case'KeyH':{const h=$('hints');h.style.opacity=h.style.opacity==='0'?'1':'0';break}
     case'KeyI':if(G.mode==='play'&&(Bag.on||!anyPanel()))Bag.toggle();break;
-    case'KeyT':input.pot=1;break;case'KeyZ':if(!e.repeat)Weight.use();break;
+    case'KeyT':input.pot=1;break;case'KeyZ':if(!e.repeat)Pane.use();break;case'KeyN':if(!e.repeat)Pane.next();break;
     case'KeyG':if(Ins())callout('No horses in here');else if(G.mode==='play'&&!anyPanel())Horse.call();break;
     case'KeyB':if(G.mode==='play'&&(Book.on||!anyPanel()))Book.toggle();break;
     case'Slash':if(G.mode==='play'&&(HudHelp.labels()||!anyPanel()))HudHelp.overlay();break;
@@ -428,7 +429,7 @@ function gameFrame(draw,step){
   const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(NLH.on?.35:1);rays.enabled=QS().rays>0&&rays.uniforms.uStr.value>.002;
   grade.uniforms.uT.value=time%100;grade.uniforms.uLow.value=damp(grade.uniforms.uLow.value,G.mode==='play'&&P.hp/stats().hp<.3?1:0,3,rdt);
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
-  Snd.music(G.mode==='intro'||Cut.on?'intro':G.mode==='play'||G.mode==='create'?'village':null);
+  Snd.music(Wood.in?null:G.mode==='intro'||Cut.on?'intro':G.mode==='play'||G.mode==='create'?'village':null);
   if(G.mode==='create')Thumb.pump(2);
   if(draw)composer.render(rdt)}
 

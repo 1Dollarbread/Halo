@@ -362,7 +362,7 @@ const PACT=['idle','l1','l2','l3','hv','roll','drink','diag','hurt','down','rest
    _sq squashes it (negative stretches) and _sy/_dz move it up and forward onto a seat. bodyApply turns these into a
    transform that keeps the base on the ground, so every pose below only has to say how the pill leans. */
 function bodyApply(r){const R=PILL.R,h=r.by-R,rx=r._rx,rz=r._rz,sq=r._sq,sy=1-sq,sxz=1+sq*.55;
-  r.body.rotation.set(rx,r._ry,rz);r.body.scale.set(sxz,sy,sxz);
+  r.body.rotation.set(rx,r._ry+(r._spin||0),rz);r.body.scale.set(sxz,sy,sxz);
   r.body.position.set(-R*rz-h*Math.sin(rz),R+h*Math.cos(rx)*Math.cos(rz)-r.by*sq+r._lift+r._sy,R*rx+h*Math.sin(rx)+r._dz)}
 // the toddle: each step rocks the pill onto one side of its base and gives a small hop, landing with a squash.
 // Standing still it breathes, sways a little and its mitts bob.
@@ -379,7 +379,7 @@ function poseBase(r,sp,dt,time,ampK=1){const tgt=Math.min(1.25,sp)*ampK;r.amp=da
 function sitPose(r,seat,k=1,time=0){r._sy=lerp(r._sy,seat-.05,k);r._rx=lerp(r._rx,-.12,k);r._rz=lerp(r._rz,0,k);r._lift*=1-k;r._dz=lerp(r._dz,-.06,k);r._ry*=1-k;r._sq=lerp(r._sq,.02+Math.sin(time*1.9+r.seed)*.01,k)}
 function posePlayer(r,s,dt,time){
   poseBase(r,s.ride?0:(s.sp||0),dt,time);sr(r.L.el,-.4,0,0);sr(r.R.el,-.55,0,0);r.L.sh.rotation.z=.24;r.R.sh.rotation.x-=.05;r.R.sh.rotation.z=-.24;
-  const a=s.a,T=s.t||0,R=PILL.R,h=r.by-R;
+  const a=s.a,T=s.t||0,R=PILL.R,h=r.by-R;r._spin=0;r._aim=null;if(r.weapon&&r.weapon.userData.rx0!=null)r.weapon.rotation.set(r.weapon.userData.rx0,0,0);
   // the shield raised: the off arm comes across the chest, the body hunches behind it
   const bw=r.weapon&&r.weapon.userData.bow;if(bw)r.weapon.rotation.x=0;
   if(s.blk&&(a==='idle'||a==='hurt'||!a)){sr(r.L.sh,-1.05,-.2,-.5);sr(r.L.el,-1.45,0,0);sr(r.R.sh,-.5,0,-.35);sr(r.R.el,-.9,0,0);r._rx+=.1;r._sq+=.05;sr(r.neck,-.08,0,0)}
@@ -387,6 +387,7 @@ function posePlayer(r,s,dt,time){
   else if(a==='draw'||a==='drawH'||a==='loose'){const k=a==='loose'?Math.max(0,1-T/.12):clamp(T/(a==='drawH'?1.1:.6),0,1),e=easeIO(k);
     sr(r.L.sh,-1.5,.12,-.12);sr(r.L.el,-.08,0,0);sr(r.R.sh,-1.45+.1*e,-.35*e,.25+.55*e);sr(r.R.el,-.4-1.55*e,0,0);sr(r.chest,0,-.25*e,0);r._ry=-.15*e;r._rx=.04;r._sq=.03*e;if(bw)r.weapon.rotation.x=Math.PI/2*e;// the bow turns upright as it comes up
     if(a==='loose'){const j=1-clamp(T/.32,0,1);sr(r.R.sh,-1.3,-.2,1.05*j+.2);sr(r.R.el,-.7*j-.3,0,0);r._rx=-.05*j}}
+  else if(r.wst&&r.wst[a])armPose(r,a,T,r.wst[a]);
   else if(a==='l1'||a==='l2'||a==='l3'||a==='hv'){
     // arms and chest carry the cut; the whole capsule leans, twists, hops and squashes into it. bd = [lean, lift, squash, twist]
     let ch,sh,el,bd;
@@ -433,7 +434,7 @@ function posePlayer(r,s,dt,time){
     r._lift=.34*j;r._sq=.12*sq-.08*j;r._rx=0;r._rz=0;r._ry=easeIO(u)*TAU;sr(r.L.sh,-.3,0,.3+2.2*j);sr(r.R.sh,-.3,0,-.3-2.2*j);sr(r.L.el,-.2,0,0);sr(r.R.el,-.2,0,0)}
   // in the saddle: the pill sits up on the horse's back and rides its gait
   if(s.ride){r._sy=s.ride;r._lift*=.25;r._dz=-.05;r._rz*=.5;r._lift+=Math.abs(Math.sin(time*(s.sp>1.7?11:6)))*.03*Math.min(1,s.sp)}
-  if(!r._free)bodyApply(r);
+  if(!r._free)bodyApply(r);if(!r.hum)aimWeapon(r);
   if(r.flame){const f=1+Math.sin(time*23)*.08+Math.sin(time*37)*.05;r.flame.scale.setScalar(f)}
   if(r.lantern&&r.lantern.parent===r.hips){r.lantern.rotation.x=-(r._free?0:r._rx)*.85+Math.sin(time*4.3)*.06;r.lantern.rotation.z=Math.sin(time*3)*.05-(r._free?0:r._rz)*.8}
   else if(r.lantern){r.lantern.rotation.x=-(r.L.sh.rotation.x+r.L.el.rotation.x+r.spine.rotation.x+r.chest.rotation.x+(r._free?0:r._rx))*.85;r.lantern.rotation.z=Math.sin(time*3)*.05-(r.L.sh.rotation.z+(r._free?0:r._rz))*.8}

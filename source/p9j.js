@@ -13,7 +13,7 @@ function compLook(k,seed){const K=COMP_KIND[k],hair=['#3a2a1e','#8a5a32','#cfc8b
 function bowMesh(){return propMesh([part(box(.04,.5,.04),'#6b4b33',{p:[0,.24,.08],r:[.35,0,0]}),part(box(.04,.5,.04),'#6b4b33',{p:[0,-.24,.08],r:[-.35,0,0]}),part(box(.01,.94,.01),'#e8e0cc',{p:[0,0,-.02]})])}
 class Mate{
   constructor(rec,x,z,remote){this.rec=rec;this.K=COMP_KIND[rec.kind];this.x=x;this.z=z;this.r=0;this.y=H(x,z);this.vx=this.vz=0;this.sp=0;this.act='idle';this.actT=0;this.cd=0;this.healCd=4;this.down=0;this.flash=0;this.remote=!!remote;
-    const lvl=rec.lvl|0;this.max=Math.round(this.K.hp*(1+lvl*.08));this.hp=this.max;
+    const lvl=rec.lvl|0;this.max=Math.round(this.K.hp*(1+lvl*.08)*foeDmg(save.level)/foeDmg(1));this.hp=this.max;
     this.rig=buildPill(compLook(rec.kind,rec.seed|0));const w=this.K.wpn==='bow'?bowMesh():wpnMesh(this.K.wpn);this.rig.R.hand.add(w);this.rig.weapon=w;this.rig.root.position.set(x,this.y,z);scene.add(this.rig.root)}
   get id(){return'c'+this.rec.id}
   dispose(){if(this.gone)return;this.gone=true;disposePill(this.rig)}
@@ -21,10 +21,10 @@ class Mate{
     if(this.hp<=0){this.down=60;this.rig.root.visible=false;callout(`${this.rec.name} is carried back to the camp. Back in a minute.`)}}
   // the enemy nearest to you (or to this companion) that is worth fighting
   foe(){let b=null,bd=1e9;for(const f of FOES){if(f.dead||f.gone)continue;const dp=Math.hypot(f.x-P.x,f.z-P.z),dm=Math.hypot(f.x-this.x,f.z-this.z);if(dp>16&&dm>9)continue;const d=dm+dp*.5;if(d<bd){bd=d;b=f}}return b}
-  strike(f){const k=1+(this.rec.lvl|0)*.08,dmg=this.K.dmg*k*(1+Math.max(0,NL.W?NL.W.north(this.z):0)*.6)*(.9+Math.random()*.2);
+  strike(f){const k=1+(this.rec.lvl|0)*.08,dmg=this.K.dmg*k*foeHp(save.level)/foeHp(1)*(.9+Math.random()*.2);
     if(f.remote)NLNet.send(f.owner,'hit',{f:f.fid,d:Math.round(dmg*10)/10,h:0,x:rnd1(this.x),z:rnd1(this.z),s:0,g:0,b:0,l:0});else f.hit(dmg,false,this.x,this.z,false);
     popNum(f.x,f.y+1.9*(f.D.scale||1),f.z,Math.round(dmg),'');if(f.dead&&!f.remote)this.kill()}
-  kill(){const r=this.rec;r.kills=(r.kills|0)+1;if(r.kills%5===0&&(r.lvl|0)<10){r.lvl=(r.lvl|0)+1;this.max=Math.round(this.K.hp*(1+r.lvl*.08));this.hp=this.max;toast(`${r.name} grows stronger (level ${r.lvl+1}).`)}persist()}
+  kill(){const r=this.rec;r.kills=(r.kills|0)+1;if(r.kills%5===0&&(r.lvl|0)<10){r.lvl=(r.lvl|0)+1;this.max=Math.round(this.K.hp*(1+r.lvl*.08)*foeDmg(save.level)/foeDmg(1));this.hp=this.max;toast(`${r.name} grows stronger (level ${r.lvl+1}).`)}persist()}
   update(dt,time,i){if(this.down>0){this.down-=dt;if(this.down<=0){this.hp=this.max;const a=P.r+Math.PI+(i-1)*.6;this.x=P.x+Math.sin(a)*3;this.z=P.z+Math.cos(a)*3;this.rig.root.visible=true;toast(`${this.rec.name} is back.`)}return}
     this.actT+=dt;if(this.cd>0)this.cd-=dt;if(this.flash>0)this.flash-=dt;if(this.healCd>0)this.healCd-=dt;let tx=0,tz=0,face=null;const spd=4.4;
     // the nurse keeps you on your feet

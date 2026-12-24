@@ -1,7 +1,7 @@
 
 /* ===================== gear: shields, bows, potions, the bag, anvils and the weapon rack =====================
    Shields ride on the off arm: hold C to raise one and hits from the front are stopped for stamina. With no stamina
-   left a blow breaks your guard. A shield can't be used with the pike or a bow, and it wears down as it blocks.
+   left a blow breaks your guard. A shield can't be used with a weapon that needs both hands, or with a bow, and it wears down as it blocks.
    Bows: hold attack to draw and let go to shoot (a fuller draw flies faster and hits harder); heavy attack is a slow,
    strong shot. The arrow flies at your lock-on target, or where the camera points. Each shot uses an arrow.
    Potions (swiftness, fury, ironbark, fortune) are rare drops from enemies, never from the Lantern. T drinks the one
@@ -17,22 +17,22 @@ const POTS={
   luck:{n:"Fortune's draught",d:'Enemies drop loot twice as often',c:'#9ee37a',k:[1.3,3,1]}};
 const POT_KEYS=Object.keys(POTS);
 // what a defeated enemy might leave behind besides its own weapon
-const LOOT={yes_shield:{gear:[['kite',.3]]},yes_archer:{arrows:[.7,2,5],gear:[['longbow',.07]]},bandit:{arrows:[.25,1,3],gear:[['buckler',.12],['bow',.05]]},
+const LOOT={yes_shield:{gear:[['kite',.3]]},yes_archer:{arrows:[.7,2,5]},bandit:{arrows:[.25,1,3],gear:[['buckler',.14]]},
   yes_captain:{arrows:[.4,3,6],pot:.25},yes_blade:{arrows:[.08,1,2]},yes_spear:{arrows:[.08,1,2]}};
 const POT_DROP=.035;
 
 /* ----- models ----- */
 function gearMesh(t){const g=new THREE.Group();
-  if(t==='kite'){// a Yesman kite shield: white face, a gilt rim and the sun
+  const fam=wFam(t),TP=wTier(t)>1?ARM_PAL[wTier(t)]:null;t=fam;if(t==='kite'){// a Yesman kite shield: white face, a gilt rim and the sun
     const s=new THREE.Shape();s.moveTo(0,.34);s.quadraticCurveTo(.31,.33,.3,.08);s.quadraticCurveTo(.22,-.24,0,-.5);s.quadraticCurveTo(-.22,-.24,-.3,.08);s.quadraticCurveTo(-.31,.33,0,.34);
     const face=new THREE.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,bevelThickness:.012,bevelSize:.014,bevelSegments:1,curveSegments:6});face.translate(0,0,-.02);
     const rim=new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelThickness:.004,bevelSize:.03,bevelSegments:1,curveSegments:6});rim.translate(0,0,-.045);
-    g.add(propMesh([part(face,'#e4dfd2',{v:.03}),part(rim,'#b08d48',{v:.03}),part(cyl(.075,.075,.025,10),'#c9a45c',{p:[0,.04,.035],r:[Math.PI/2,0,0]}),
+    g.add(propMesh([part(face,TP?TP.m:'#e4dfd2',{v:.03}),part(rim,TP?TP.g:'#b08d48',{v:.03}),part(cyl(.075,.075,.025,10),'#c9a45c',{p:[0,.04,.035],r:[Math.PI/2,0,0]}),
       ...[0,1,2,3,4,5,6,7].map(i=>{const a=i/8*TAU;return part(box(.02,.06,.012),'#c9a45c',{p:[Math.sin(a)*.12,.04+Math.cos(a)*.12,.035],r:[0,0,-a]})})]))}
   else if(t==='buckler'){// a small round wooden shield with an iron boss
-    g.add(propMesh([part(cyl(.25,.25,.035,14),'#7a5a3a',{r:[Math.PI/2,0,0],v:.08}),part(new THREE.TorusGeometry(.25,.016,4,16),'#5d5f63',{}),part(ico(.07,0),'#8d9094',{p:[0,0,.03],s:[1,1,.6]})]))}
+    g.add(propMesh([part(cyl(.25,.25,.035,14),TP?TP.h:'#7a5a3a',{r:[Math.PI/2,0,0],v:.08}),part(new THREE.TorusGeometry(.25,TP?.024:.016,4,16),TP?TP.m:'#5d5f63',{}),part(ico(.07,0),'#8d9094',{p:[0,0,.03],s:[1,1,.6]})]))}
   else if(t==='bow'||t==='longbow'){// limbs curve away from the string; the string meets at a nock that the draw pulls back
-    const L=t==='longbow'?.78:.6,wood=t==='longbow'?'#3e2f24':'#7a5634',curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,-L,.03),new THREE.Vector3(0,0,.27),new THREE.Vector3(0,L,.03));
+    const L=t==='longbow'?.78:.6,wood=TP?TP.e?'#3a3358':TP.g:t==='longbow'?'#3e2f24':'#7a5634',curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,-L,.03),new THREE.Vector3(0,0,.27),new THREE.Vector3(0,L,.03));
     const parts=[part(new THREE.TubeGeometry(curve,10,t==='longbow'?.017:.015,5,false),wood,{v:.05}),part(cyl(.026,.026,.16,6),t==='longbow'?'#e4dfd2':'#3a2a1c',{p:[0,0,.135]})];
     for(const y of[-L,L])parts.push(part(ico(.018,0),'#c9a45c',{p:[0,y,.03]}));g.add(propMesh(parts));
     const str=new THREE.MeshBasicMaterial({color:0xe8e0cc}),mk=()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,1,3),str);g.add(m);return m};
@@ -81,10 +81,10 @@ const Gear={fx:{},brk:0,
   stash(){const n=save.nl;if(!Array.isArray(n.stash))n.stash=[];return n.stash},
   on(k){return(this.fx[k]||0)>0},
   // damage and speed from upgrades and potions
-  mul(){const c=Wpn.cur();return(1+UPG_STEP*((c&&c.u)|0))*(this.on('fury')?1.25:1)},
+  mul(){const c=Wpn.cur();return wGrow(c?c.t:'')*(1+UPG_STEP*((c&&c.u)|0))*(this.on('fury')?1.25:1)},
   speed(){return(this.on('swift')?1.25:1)*(P.blk?.45:1)},
   /* ----- blocking ----- */
-  canBlock(){const t=this.armT();if(!t)return false;const c=Wpn.cur();return!(c&&(c.t==='spear'||WPN[c.t].bow))},
+  canBlock(){const t=this.armT();if(!t)return false;const c=Wpn.cur();return!(c&&(WPN[c.t].twoH||WPN[c.t].bow))},
   // before movement each frame: is the shield up?
   tick(dt){this.brk=Math.max(0,this.brk-dt);const held=!!(input.keys.KeyC||input.blockHeld);
     P.blk=held&&this.canBlock()&&this.brk<=0&&(P.act==='idle'||(P.act==='hurt'&&P.actT>.3))&&!Dlg.on;
@@ -126,7 +126,7 @@ const Gear={fx:{},brk:0,
   // a defeated enemy may leave arrows, a shield or bow, (rarely) a potion, and materials for the camp
   loot(f){const L=LOOT[f.type]||{},luck=this.on('luck')?2:1,x=f.x,z=f.z,r=()=>(Math.random()-.5)*1.4;
     if(L.arrows&&Math.random()<L.arrows[0]*luck)this.dropArrows(L.arrows[1]+Math.floor(Math.random()*(L.arrows[2]-L.arrows[1]+1)),x+r(),z+r());
-    for(const[t,ch]of L.gear||[])if(Math.random()<ch*luck)NL.dropItem(t,WPN[t].dur*(.45+Math.random()*.5),x+r(),z+r());
+    if(f.sh)NL.dropItem(f.sh,WPN[f.sh].dur*(.45+Math.random()*.5),x+r(),z+r());
     const pc=(f.D.herald?.6:L.pot||POT_DROP)*luck;if(Math.random()<pc)this.dropPot(POT_KEYS[Math.floor(Math.random()*POT_KEYS.length)],x+r(),z+r());
     Camp.drops(f,x,z)},
   dropArrows(n,x,z){const g=arrowBundle(),h=new THREE.Group();h.add(g);h.position.set(x,H(x,z)+.18,z);scene.add(h);NL.items.push({k:'arrows',n,x,z,g:h,born:performance.now()})},
@@ -154,11 +154,11 @@ const Gear={fx:{},brk:0,
   /* ----- looks: the shield on the arm, the lantern on the belt when the left hand is busy ----- */
   dress(r,t,sh){const key=t+':'+(sh||'');if(r.gearK===key)return;r.gearK=key;
     if(r.shield){r.shield.parent&&r.shield.parent.remove(r.shield);r.shield=null}
-    const bow=WPN[t]&&WPN[t].bow;if(sh&&!bow){const m=gearMesh(sh);m.position.set(.06,-.17,.02);m.rotation.set(0,Math.PI/2,0);m.scale.setScalar(sh==='kite'?.95:1);r.L.el.add(m);r.shield=m}
+    const bow=WPN[t]&&WPN[t].bow;if(sh&&!bow){const m=gearMesh(sh);m.position.set(.06,-.17,.02);m.rotation.set(0,Math.PI/2,0);m.scale.setScalar(wFam(sh)==='kite'?.95:1);r.L.el.add(m);r.shield=m}
     if(r.lantern){const busy=bow||!!r.shield,want=busy?r.hips:r.L.hand;if(r.lantern.parent!==want){want.add(r.lantern);if(busy){r.lantern.position.set(.36,-.04,.08);r.lantern.scale.setScalar(.85)}else{r.lantern.position.set(0,-.07,0);r.lantern.scale.setScalar(1)}}}},
   // a co-op ally's held weapon, shield and lantern, from what they send
   dressRemote(a,g){if(!a.rig||!Array.isArray(g))return;const t=WPN[g[0]]?g[0]:'warden',sh=WPN[g[1]]&&WPN[g[1]].shield?g[1]:null;const key=t+':'+(sh||'');if(a.gearK===key)return;a.gearK=key;
-    if(a.rig.weapon&&a.rig.weapon.parent)a.rig.weapon.parent.remove(a.rig.weapon);a.rig.weapon=t==='warden'?makeBlade():wpnMesh(t);(WPN[t].bow?a.rig.L:a.rig.R).hand.add(a.rig.weapon);a.rig.gearK=null;this.dress(a.rig,t,sh)},
+    if(a.rig.weapon&&a.rig.weapon.parent)a.rig.weapon.parent.remove(a.rig.weapon);a.rig.weapon=t==='warden'?makeBlade():wpnMesh(t);(WPN[t].bow?a.rig.L:a.rig.R).hand.add(a.rig.weapon);armed(a.rig,t);a.wt=t;a.rig.gearK=null;this.dress(a.rig,t,sh)},
   out(s){if(!NLH.on)return;const c=Wpn.cur();s.g=[c?c.t:'fists',this.armT()||'',P.blk?1:0]},
   /* ----- HUD: the shield, potions running and the one T drinks ----- */
   hudKey(){const a=this.arm(),k=this.sel();return(a?a.t+a.d:'-')+':'+(k?k+this.pots()[k]:'-')+':'+this.arrows()},
@@ -197,22 +197,22 @@ const Bag={on:false,mode:'bag',sel:null,pick:null,
   open(mode){this.mode=mode||'bag';this.sel=null;this.pick=null;this.on=true;show('bagWrap',true);if(Net.mode==='solo')G.paused=true;if(document.pointerLockElement)document.exitPointerLock();this.draw()},
   close(){if(!this.on)return;this.on=false;show('bagWrap',false);if(Net.mode==='solo'&&!anyPanel())G.paused=false},
   toggle(){if(this.on)this.close();else if(G.mode==='play'&&!anyPanel())this.open('bag')},
-  dmg(w){return Math.round(WPN[w.t].dmg*(1+UPG_STEP*(w.u|0))*100)},
+  dmg(w){return Math.round(wPow(w)*100)},
   // what a weapon or shield does, as label and value rows (damage is compared with what is in hand)
-  facts(w){const W=WPN[w.t],R=[];
+  facts(w){const W=WPN[w.t],R=[];if(wTier(w.t))R.push(['Grade',`<span style="color:${wCol(w.t)}">${TIER_N[wTier(w.t)]}</span>`]);
     if(W.shield){R.push(['Blocks',`${Math.round(W.guard*100)}% of a blow`],['Stamina',`${W.cost} a block`]);const a=Gear.arm();if(a&&a!==w){const g=Math.round((W.guard-WPN[a.t].guard)*100);if(g)R[0][1]+=` <em class="${g>0?'up':'dn'}">${g>0?'+':''}${g}</em>`}}
     else{const c=Wpn.cur(),d=this.dmg(w),cd=c&&c!==w?this.dmg(c):null;
       R.push(['Damage',`${d}${cd!=null&&cd!==d?` <em class="${d>cd?'up':'dn'}">${d>cd?'+':''}${d-cd}</em>`:''}`]);
       if(W.bow)R.push(['Draw',`${W.draw} s to full`],['Uses','arrows']);
       else R.push(['Reach',W.reach>0?`+${W.reach} m`:W.reach<0?`${W.reach} m`:'normal'],['Stamina',W.st<.8?'light':W.st>1.15?'heavy':'normal']);
-      const sp=[W.bleed&&'bleeds',W.burn&&'burns',W.shieldBreak&&'breaks shields',W.heavy&&!W.shieldBreak&&'strong heavy blows',W.unique&&'one of a kind'].filter(Boolean);if(sp.length)R.push(['Special',sp.join(', ')])}
+      const sp=[W.bleed&&'bleeds',W.burn&&'burns',W.shieldBreak&&'breaks shields',W.heavy&&!W.shieldBreak&&'strong heavy blows',W.unique&&'one of a kind, grows with you',w.t==='warden'&&'grows with you',W.twoH&&'needs both hands'].filter(Boolean);if(sp.length)R.push(['Special',sp.join(', ')])}
     return R},
   wearBar(w){const W=WPN[w.t];if(w.t==='warden')return'<p class="bf-w">Never breaks</p>';const f=w.d/W.dur;return`<p class="bf-w"><span class="bw"><i style="width:${Math.round(f*100)}%;background:${this.wc(f)}"></i></span>${w.d} / ${W.dur} wear left</p>`},
   wc(f){return f<.25?'#d0563a':f<.5?'#d8a43a':'#c9a45c'},
   draw(){const el=$('bagBody');if(!el)return;const m=this.mode,v=Wpn.inv(),S=Gear.sh(),st=Gear.stash(),cur=Wpn.cur(),arm=Gear.arm(),p=Gear.pots(),act=[],items=[];
     const A=(fn,txt,cls='')=>{act.push(fn);return`<button class="btn sm ${cls}" data-b="${act.length-1}">${txt}</button>`};
     // one picture; it: {ref, kind, L, name, img, on, u, n, wear, tag, dim}
-    const T=it=>{items.push(it);const i=items.length-1,s=this.sel===it.ref;return`<button class="bt${it.on?' on':''}${s?' sel':''}${it.dim?' dim':''}" data-s="${i}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-pressed="${s}"><img alt="" src="${it.img}" draggable="false">${it.u?`<em>+${it.u}</em>`:''}${it.n!=null?`<small>${it.n}</small>`:''}${it.wear!=null?`<i style="width:${Math.round(it.wear*100)}%;background:${this.wc(it.wear)}"></i>`:''}${it.tag?`<b class="tg">${it.tag}</b>`:''}</button>`};
+    const T=it=>{items.push(it);const i=items.length-1,s=this.sel===it.ref;return`<button style="${it.ref&&WPN[it.ref.t]&&(wTier(it.ref.t)>1||WPN[it.ref.t].unique)?`border-color:${wCol(it.ref.t)}`:''}" class="bt${it.on?' on':''}${s?' sel':''}${it.dim?' dim':''}" data-s="${i}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-pressed="${s}"><img alt="" src="${it.img}" draggable="false">${it.u?`<em>+${it.u}</em>`:''}${it.n!=null?`<small>${it.n}</small>`:''}${it.wear!=null?`<i style="width:${Math.round(it.wear*100)}%;background:${this.wc(it.wear)}"></i>`:''}${it.tag?`<b class="tg">${it.tag}</b>`:''}</button>`};
     const E=n=>'<span class="bt empty" aria-hidden="true"></span>'.repeat(Math.max(0,n));
     const G2=(w,L,kind)=>{const W=WPN[w.t];return T({ref:w,kind,L,name:(W.n+(w.u?' +'+w.u:'')),img:Pics.item(w.t),on:w===cur||w===arm,u:w.u,wear:w.t==='warden'?null:w.d/W.dur,
       tag:m==='anvil'?(w===this.pick?'Keep':this.pick&&w===this.sel?'Give up':''):''})};

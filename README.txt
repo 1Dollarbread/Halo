@@ -152,10 +152,28 @@ Land you claim (0.12, worlds founded from now on)
     stronghold; the labyrinth inside is made from the world's seed (Gran.make) and lies at x -6200, z -2600. "prog": gran
     (1 lever, 2 plate, 3 timed door, 4 last lever, 5 bell) and gran-c0 to gran-c3 (stores opened). Older worlds keep the
     old camp and the bull in the open.
+  - Tam Larkspur (0.17, source/q11.js to q14.js): a grove near Larkwood in every new world (site kind "tam", put last).
+    q11 him, his power (Ear), the sound that has a direction (Ear3) and which power is lit (Pane: Z uses, N changes);
+    q12 the Whistling Wood, made from the world's seed (Wood.make), at x -6200, z -4300; q13 his memory (Night.TAM);
+    q14 Larkwood's fight: three fog kettles, archers hidden in the fog (f.cloak) and a captain with copies (f.fake).
+    "prog": tam (1 met, 2 told, 5 power won, 6 promise), tam-r0 to tam-r2 (parts of the wood), tam-b0 and tam-b1 (boxes),
+    and under the liberation's id -d<n> guards and -c<n> kettles. With the volume at 0 the notes show as sparks.
+  - Enemies and weapons that grow with you (0.17, source/q15.js): an enemy takes its level from the Wardens near it when it
+    appears (foeLevel; the number beside its health bar), and its health and blows from that (foeHp, foeDmg). Weapons and
+    shields come in five grades, found from levels 1, 6, 12, 20 and 30 (TIER_LV, TIER_K; keys "axe" to "axe_5"), and drops
+    are graded by the enemy's level (wpnRoll). The Warden's blade and the Heralds' weapons grow with their owner (wGrow).
+    In the hollow of the Whistling Wood the sleepwalkers (Drift, q12.js) walk to a whistle; a fall or a hand on the sleeve
+    puts you back at the last of Tam's posts.
+  - Also in 0.17 (source/q16.js): every kind of weapon has its own swings (STYLES, a wind-up and a blow for each move; ASPD is
+    how fast), for Wardens and enemies. An enemy's weapon is chosen when he appears and is what he holds and what he drops
+    (foeKit). Archers shoot one at a time at each Warden (Volley), a blow gives half a second's grace (Grace), and squads are
+    smaller when there is one Warden (crewN). Fourteen camps (Posts, site kind "outpost", "prog" op-<site id>) are held by five
+    of G.P.T.'s soldiers each; beaten, they are places to rest and travel to. Eight more waystones stand by the roads. The
+    shop (Shop) shows a card for each thing with its price. All of it is in old worlds too.
   - The two first towns (0.14, source/q2.js and q3.js): the first story heard is the five Wardens (Mother Sorrel), the
     other the four Heralds (Wil Harrow). It plays for everyone near the cloth; the rest get the quest. In the party
-    record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Four of the five Wardens are not in the game
-    yet: for now, asking around in a freed Warden's town finds a trace of them. (Oda is in: see below.)
+    record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Three of the five Wardens are not in the game
+    yet: for now, asking around in a freed Warden's town finds a trace of them. (Oda and Tam are in: see above.)
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.

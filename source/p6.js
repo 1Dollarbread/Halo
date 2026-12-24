@@ -209,7 +209,7 @@ const TUT_AFTER={
     setTimeout(()=>Dlg.open(npcById('constance'),["There. You saw it before it could fool you. That is the whole of the work.","Feel that? Every wound you close, every life you keep, makes you more than you were. When it gathers, choose what to grow.","Rest at the Triage Lantern in the square, then go to Captain Isolde at the north gate. She has waited for a Warden longer than she will admit."],null,true),900)},
   rest:()=>bark('constance','Captain Isolde is at the sealed north gate. Go on, Warden.',4.5),
   report:()=>{if(!save.spinGift){save.spinGift=true;save.spins=(save.spins|0)+3;persist();G.spinsEarned=true;setTimeout(()=>toast('Three race spins earned. Use them from Wardrobe and race on the title screen.'),5200)}}};
-function talkTo(n){if(n.isOda&&Oda.talk(n))return;if((n.tale||n.trace)&&Story.talk(n))return;const k=Tut.s.k;
+function talkTo(n){if(n.isOda&&Oda.talk(n))return;if(n.isTam&&Tam.talk(n))return;if((n.tale||n.trace)&&Story.talk(n))return;const k=Tut.s.k;
   if(n.id==='constance'){
     if(k==='meet')return Dlg.open(n,["Easy now. You came up the south road at dusk and fell asleep at the Lantern's foot. The light kept you. It does that for its own.","That lantern means you are a Warden, whether you remember the oath or not. The Tyrant's blight is spreading south, and we have need of you.","Before I let you near a fevered soul, show me you can hold a blade. The dummies are yours. Light strikes first."],()=>Tut.complete());
     const tips={light:'Light strikes on the straw dummy. Quick and clean.',heavy:'Heavy strikes. Hop, then slam it down.',lock:'Lock on first, then strike. Never lose sight of your patient.',roll:'Roll as the arm comes round. Through it, not away.',tonic:'Drink your tonic, Warden.',diag:'Diagnose the fevered dummy, then strike the knot it hides.',rest:'The Triage Lantern is in the square. Rest there.',report:'Captain Isolde is at the north gate.',done:'You did well. The Lantern burns a little brighter for it.'};
@@ -225,12 +225,12 @@ function showDone(){if(G.mode!=='play')return;const secs=Math.round((performance
 /* ===================== combat, damage, death ===================== */
 function targets(){const L=[];for(const d of DUM)if(d.root.visible)L.push({t:'d',o:d,x:d.x,z:d.z,rad:d.rad,y:d.kind==='spar'?1.2:1.35});if(NLH.on)NL.targets(L);return L}
 function checkThreats(){for(const[k,v]of P.hitIds)if(performance.now()-v>8000)P.hitIds.delete(k)}
-function takeDamage(d,fx,fz){if(Tale.on||Cut.on||Mill.in)return;if(P.act==='rest')closeLantern();const m=raceMod();d*=1-(m.dr||0);
+function takeDamage(d,fx,fz){if(Tale.on||Cut.on||Mill.in||Wood.in)return;if(P.act==='rest')closeLantern();if(NLH.on)d=Grace.take(d);const m=raceMod();d*=1-(m.dr||0);
   if(Horse.riding)d=Horse.hit(d,fx,fz);// on horseback the horse takes some of it, and a hard blow throws you
   // potions and a raised shield first; a blow the shield stops whole does nothing more
   d=Gear.onHit(d,fx,fz);if(d<=.05)return;if(m.secondWind&&!P.sw&&P.hp-d<=0&&P.hp>1){P.sw=true;d=P.hp-1;callout("Second Dawn: you stand");emit(P.x,P.y+1.2,P.z,{n:40,c:[2.4,1.2,2.2],sp:4,up:2,life:1,size:.2,grav:1})}P.hp-=d;Snd.hurt();G.trauma=Math.min(1,G.trauma+.4);flashVig(.7);emit(P.x,P.y+1.2,P.z,{n:12,c:[2.2,.5,.3],sp:3,life:.5,size:.18});
   if(P.hp<=0){P.hp=0;if(Net.mode!=='solo'&&NLNet.ally()){P.act='down';P.actT=0;P.bleed=25;toast('Downed. An ally can revive you.')}else die()}
-  else if(P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
+  else if((P.act!=='hv'||P.actT>PA.hv.win+PA.hv.act)&&(!NLH.on||Grace.flinch())){P.act='hurt';P.actT=0;const dx=P.x-fx,dz=P.z-fz,dd=Math.hypot(dx,dz)||1;P.vx=dx/dd*6;P.vz=dz/dd*6}}
 function die(){P.act='dead';P.actT=0;G.stats.deaths++;Snd.death();
   // in the north you wake at the nearest lit waystone, or the Warden Camp if that is nearer
   P.wakeAt=NLH.on?Ways.wake(P.x,P.z):null;const wn=P.wakeAt?Ways.name(P.wakeAt):'the Warden Camp';
@@ -262,7 +262,7 @@ function tryAct(a){
 function startAct(a){P.act=a;P.actT=0;P.hitDone=false;P.actDone=false}
 function moveVec(){let x=0,z=0;const k=input.keys;if(k.KeyW||k.ArrowUp)z+=1;if(k.KeyS||k.ArrowDown)z-=1;if(k.KeyA||k.ArrowLeft)x-=1;if(k.KeyD||k.ArrowRight)x+=1;x+=input.stick.x;z+=input.stick.y;const l=Math.min(1,Math.hypot(x,z));if(l<.08)return{x:0,z:0,l:0};
   const fx=-Math.sin(camS.yaw),fz=-Math.cos(camS.yaw),rx=Math.cos(camS.yaw),rz=-Math.sin(camS.yaw),n=Math.hypot(x,z);return{x:(fx*z+rx*x)/n*l,z:(fz*z+rz*x)/n*l,l}}
-function playerHits(heavy){if(P.weight){P.wsw=true;Weight.land();return}if(NLH.on)Quince.strike(P.x+Math.sin(P.r)*1.5,P.z+Math.cos(P.r)*1.5,heavy?2:1);const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
+function playerHits(heavy){if(P.weight){P.wsw=true;Weight.land();return}if(NLH.on){const x=P.x+Math.sin(P.r)*1.5,z=P.z+Math.cos(P.r)*1.5,k=heavy?2:1;Quince.strike(x,z,k);Lark.strike(x,z,k);Wood.strike(x,z,k)}const S=stats(),WD=Wpn.def(),range=(heavy?3.2:2.6)+WD.reach,arc=spins(Wpn.cur()?Wpn.cur().t:'fists',P.act)?7:(heavy?1.9:2.3)*WD.arc,lk=P.lock&&validLock();let n=0,lockHit=false,weak=false;
   for(const t of targets()){const dx=t.x-P.x,dz=t.z-P.z,d=Math.hypot(dx,dz)||1e-3;if(d-t.rad>range)continue;if(Math.abs(angD(P.r,Math.atan2(dx,dz)))>arc/2&&d>t.rad+.6)continue;n++;
     const m=raceMod();let dmg=(heavy?S.heavy:S.light)*WD.dmg*(heavy&&WD.heavy?WD.heavy:1)*(P.act==='l3'?1.25:1)*(.92+Math.random()*.16)*(m.conviction&&P.hp/S.hp>.7?m.conviction:1)*Gear.mul();const D=t.o;if(D.kind==='fever'&&D.diag>0){dmg*=1.35*(m.weak||1);weak=true}
     D.hit(dmg,heavy,P.x,P.z,true);if(lk&&lk===D)lockHit=true}
@@ -272,7 +272,7 @@ function playerHits(heavy){if(P.weight){P.wsw=true;Weight.land();return}if(NLH.o
 function remoteSwing(a){// a remote Warden's swing reaches its strike frame: wobble the dummies near them on this screen
   const heavy=a.act==='hv',range=heavy?3.2:2.6,arc=heavy?1.9:2.3;for(const D of DUM){const dx=D.x-a.x,dz=D.z-a.z,d=Math.hypot(dx,dz)||1e-3;if(d-D.rad>range)continue;if(Math.abs(angD(a.r,Math.atan2(dx,dz)))>arc/2&&d>D.rad+.6)continue;D.hit(0,heavy,a.x,a.z,false)}}
 function updatePlayer(dt){
-  const S=stats();P.actT+=dt;if(P.bufT>0)P.bufT-=dt;else P.buf=null;if(P.comboT>0)P.comboT-=dt;else P.combo=0;
+  const S=stats();P.actT+=dt*(SWINGS[P.act]?aspd(Wpn.cur()?Wpn.cur().t:'fists',P.act):1);if(P.bufT>0)P.bufT-=dt;else P.buf=null;if(P.comboT>0)P.comboT-=dt;else P.combo=0;
   const D=PA[P.act];
   if(P.act==='down'){P.bleed-=dt;if(P.bleed<=0){P.act='idle';respawnPlayer(true)}P.sp=0;interact(dt);return}
   if(P.act==='dead'){P.sp=0;setPrompt('');return}

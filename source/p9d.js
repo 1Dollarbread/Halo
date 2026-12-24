@@ -23,7 +23,7 @@ const WPN={
 const WPN_MAX=5,WEAR_WARN=.1;
 // a weapon's name inside a sentence: lower case, except the names that are names (Yesman, Warden)
 const wname=n=>/^(Yesman|Warden)/.test(n)?n:n[0].toLowerCase()+n.slice(1);
-function wpnMesh(t){const g=new THREE.Group();g.rotation.x=Math.PI/2;g.position.y=-.03;{const u=uniqueMesh(t,g);if(u)return u}
+function wpnMesh(t){const g=new THREE.Group();g.rotation.x=Math.PI/2;g.position.y=-.03;{const u=uniqueMesh(t,g)||armsMesh(t,g);if(u)return u}
   if(t==='warden'){const b=makeBlade();b.rotation.x=0;b.position.y=0;g.add(b);return g}
   if(t==='fists')return g;
   if(WPN[t]&&(WPN[t].bow||WPN[t].shield))return gearMesh(t);
@@ -47,9 +47,9 @@ const Wpn={
   wear(n){const c=this.cur();if(!c||c.t==='warden')return;n=campWear(n);if(!n)return;const f0=c.d/WPN[c.t].dur;c.d-=n;if(c.d>0&&f0>=WEAR_WARN&&c.d/WPN[c.t].dur<WEAR_WARN){Snd.crack();callout(`Your ${wname(WPN[c.t].n)} is about to break`)}if(c.d<=0){const name=WPN[c.t].n,v=this.inv();v.splice(v.indexOf(c),1);let b=0;for(let i=1;i<v.length;i++)if(v[i].d>v[b].d)b=i;save.nl.cur=v.length?b:0;
       callout(`Your ${wname(name)} shattered`);Snd.clang(.9);const w=pr.weapon;if(w){w.updateWorldMatrix(true,false);_v.set(0,.6,0).applyMatrix4(w.matrixWorld);emit(_v.x,_v.y,_v.z,{n:26,c:[2.6,2.2,1.8],sp:4,up:1.5,life:.6,size:.08,grav:9})}
       this.dress();G.trauma=Math.min(1,G.trauma+.25)}persist();this.hud(true)},
-  dress(){if(!pr)return;const c=this.cur(),t=c?c.t:'fists';if(pr.wpnT!==t){pr.wpnT=t;if(pr.weapon&&pr.weapon.parent)pr.weapon.parent.remove(pr.weapon);pr.weapon=wpnMesh(t);(WPN[t].bow?pr.L:pr.R).hand.add(pr.weapon)}Gear.dress(pr,t,Gear.armT())},
+  dress(){if(!pr)return;const c=this.cur(),t=c?c.t:'fists';if(pr.wpnT!==t){pr.wpnT=t;if(pr.weapon&&pr.weapon.parent)pr.weapon.parent.remove(pr.weapon);pr.weapon=wpnMesh(t);(WPN[t].bow?pr.L:pr.R).hand.add(pr.weapon)}if(pr.wstT!==t+(pr.uid||'')){pr.wstT=t;armed(pr,t)}Gear.dress(pr,t,Gear.armT())},
   hud(force){const el=$('wpn');if(!el)return;const c=this.cur(),d=this.def(),k=(c?`${c.t}:${c.d}:${c.u|0}:${save.nl.cur}:${this.inv().length}`:'fists')+':'+Gear.hudKey();if(!force&&k===this._k)return;this._k=k;
-    $('wpnN').textContent=d.n+(c&&c.u?` +${c.u}`:'');const f=c?c.d/WPN[c.t].dur:1;$('wpnFill').style.transform=`scaleX(${clamp(f,0,1)})`;$('wpnFill').style.background=f<.25?'#d0563a':f<.5?'#d8a43a':'';const own=c&&c.t==='warden';if(own){$('wpnFill').style.transform='scaleX(1)';$('wpnFill').style.background=''}$('wpnD').textContent=own?'never breaks':d.bow?`${Gear.arrows()} arrows`:c?(f<.25?'about to break':''):'';
+    $('wpnN').textContent=d.n+(c&&c.u?` +${c.u}`:'');$('wpnN').style.color=c&&wTier(c.t)>1?wCol(c.t):'';const f=c?c.d/WPN[c.t].dur:1;$('wpnFill').style.transform=`scaleX(${clamp(f,0,1)})`;$('wpnFill').style.background=f<.25?'#d0563a':f<.5?'#d8a43a':'';const own=c&&c.t==='warden';if(own){$('wpnFill').style.transform='scaleX(1)';$('wpnFill').style.background=''}$('wpnD').textContent=own?'never breaks':d.bow?`${Gear.arrows()} arrows`:c?(f<.25?'about to break':''):'';
     $('wpnSlots').innerHTML=this.inv().map((w,i)=>`<i class="${i===(save.nl.cur|0)?'on':''}" title="${esc(WPN[w.t].n)}">${i+1}</i>`).join('');Gear.hud()},
   update(){const f=pr&&pr.weapon&&pr.weapon.userData.flame;if(f){const s=1+Math.sin(performance.now()*.03)*.12;f.scale.setScalar(s);if(Math.random()<.3){f.getWorldPosition(_v);emit(_v.x,_v.y+.05,_v.z,{n:1,c:[3.2,1.3,.4],sp:.2,up:1,grav:-1,life:.5,size:.09,spread:.05})}}
     if(input.swap){input.swap=0;this.cycle()}for(let i=1;i<=5;i++)if(input['slot'+i]){input['slot'+i]=0;if(i<=this.inv().length){this.equip(i-1);callout(this.def().n)}}

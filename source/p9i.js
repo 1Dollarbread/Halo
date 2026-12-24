@@ -114,7 +114,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     if((Net.mode==='solo'||Net.host)&&Party.on&&!Endgame.won())this.arrive(W);
     this.news(W);this.libWatch(W,this.list());
     if(NLH.on)this.near3=new Set(this.list().filter(q=>q.k==='lib').sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,3).map(q=>q.id));
-    if(NLH.on)for(const m of this.list())this.need(m,W);
+    if(NLH.on){Posts.need(W);for(const m of this.list())this.need(m,W)}
     // an order's enemies that wandered off or were left behind are taken away; when you come back the survivors
     // return (the ones you killed stay dead), so a half-finished fight can always be finished
     for(const[k,g]of this.spawned)if(g.m.every(f=>f.dead||f.gone)&&g.m.some(f=>!f.dead)){const alive=g.m.filter(f=>!f.dead);if(alive.length<g.m.length)this.left.set(k,alive.map(f=>({t:f.type,lv:f.lvl,mx:f.max,o:!!f.officer,l:g.lead===f})));this.spawned.delete(k)}
@@ -133,7 +133,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       if(ph===0&&NLH.on&&!this.libGo.has(m.id)){const inside=Math.hypot(P.x-m.x,P.z-m.z)<m.r,now=performance.now();let st=this.libIn.get(m.id);if(!st||now-st.seen>2500)this.libIn.set(m.id,st={out:!inside,t:0});st.seen=now;
         const go=()=>{this.libGo.add(m.id);Party.act({k:'prog',id:m.id,ph:1});this.cacheKey='';News.send(`is liberating ${W.sites.find(q=>q.id===m.site).name}. Come and help!`,0,true)};
         if(!inside){st.out=true;st.t=0}else if(st.out)go();else if(!st.t){st.t=now;callout(W.ru===2?`Stay in ${W.sites[m.site].name} and the fight to free it starts in 15 seconds.`:`G.P.T. is sending a horde to take ${W.sites.find(q=>q.id===m.site).name}. It comes in 15 seconds.`)}else if(now-st.t>15000)go()}
-      else if(Quince.is(m)){if(ph&&ph<=m.waves)Quince.need(m,W,grp,ph)}
+      else if(townFight(m)){if(ph&&ph<=m.waves)townFight(m).need(m,W,grp,ph)}
       else if(m.big&&ph<=m.waves&&this.near(m.x,m.z,190)){const p=townWave(W,m,ph),Rw=W.chunkRng((m.x|0)+ph*13,m.z|0,57+ph);grp('wave'+ph,()=>this.siege(m,ph,p,Rw),p.x,p.z)}
       else if(!m.big&&ph<=LIB_WAVES&&this.near(m.x,m.z,170)){const a=ph===2?(R()<.5?1:-1)*Math.PI/2:Math.PI,p=this.spot(W,m.x+Math.sin(a)*26,m.z+Math.cos(a)*26,R,8);
         const Rw=W.chunkRng((m.x|0)+ph*13,m.z|0,57+ph);grp('wave'+ph,()=>this.horde(m,ph,p.x,p.z,Rw),p.x,p.z)}}
@@ -142,24 +142,24 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
       else if(this.near(m.sx,m.sz,160))grp('officer',()=>{const sq={m:[]},o=new Foe('yes_captain',m.sx,m.sz,sq,m.lvl+.35);o.max=o.hp=Math.round(o.max*1.6);o.officer=true;sq.m.push(o);sq.lead=o;for(let i=0;i<4;i++){const a=i/4*TAU;sq.m.push(new Foe(i%2?'yes_shield':'yes_spear',m.sx+Math.sin(a)*3,m.sz+Math.cos(a)*3,sq,m.lvl))}return sq},m.sx,m.sz)}},
   left:new Map(),libGo:new Set(),libIn:new Map(),libPh:new Map(),told:new Set(),near3:new Set(),
   // a town's defenders, by where they stand: the gate, then the streets, then the square with a captain and his cyclopes
-  siege(m,n,p,R){const lv=m.lvl,x=p.x,z=p.z,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l,dx=0,dz=0)=>{const sq={m:[]};sq.m.push(new Foe(t,x+dx,z+dz,sq,l));return sq};
-    if(n===1)return join(spawnSquad(x,z,lv,R,5),one('yes_shield',lv,2,2),one('yes_shield',lv,-2,2));
-    if(n<m.waves-1)return n%2?join(spawnSquad(x,z,lv,R,4),spawnPack('wolf',x+3,z+3,lv,2,R)):join(spawnSquad(x,z,lv,R,4),one('yes_archer',lv,4,0),one('yes_archer',lv,-4,0),one('sleeper',lv,0,4));
+  siege(m,n,p,R){const solo=crewN(m.x,m.z)<2;const lv=m.lvl,x=p.x,z=p.z,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l,dx=0,dz=0)=>{const sq={m:[]};sq.m.push(new Foe(t,x+dx,z+dz,sq,l));return sq};
+    if(n===1)return join(spawnSquad(x,z,lv,R,5),one('yes_shield',lv,2,2),...solo?[]:[one('yes_shield',lv,-2,2)]);
+    if(n<m.waves-1)return n%2?join(spawnSquad(x,z,lv,R,4),spawnPack('wolf',x+3,z+3,lv,2,R)):join(spawnSquad(x,z,lv,R,4),...solo?[one('sleeper',lv,0,4)]:[one('yes_archer',lv,4,0),one('sleeper',lv,0,4)]);
     if(n===m.waves-1)return join(spawnSquad(x,z,lv+.05,R,5),one('yes_brute',lv,4,2),one('yes_drum',lv,-3,-3));
     const sq=spawnSquad(x,z,lv+.15,R,6);if(sq.lead.type!=='yes_captain'){const c=new Foe('yes_captain',x,z,sq,lv+.15);sq.m.unshift(c);sq.lead=c}sq.lead.max=sq.lead.hp=Math.round(sq.lead.max*2);
-    const L=[sq,one('yes_brute',lv+.1,5,0),one('yes_brute',lv+.1,-5,0)];if(lv>.3)L.push(one('pale_knight',lv,0,5));return join(...L)},
+    const L=[sq,one('yes_brute',lv+.1,5,0)];if(!solo)L.push(one('yes_brute',lv+.1,-5,0));if(lv>.3&&!solo)L.push(one('pale_knight',lv,0,5));return join(...L)},
   // G.P.T.'s horde at a village: soldiers first, then beasts with a sleepwalker, then a captain's squad with a cyclops
-  horde(m,n,x,z,R){const lv=m.lvl,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l)=>{const sq={m:[]},a=R()*TAU,r=2+R()*4;sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,l));return sq};
+  horde(m,n,x,z,R){const solo=crewN(m.x,m.z)<2;const lv=m.lvl,join=(...L)=>({m:L.flatMap(q=>q.m),lead:L[0].lead||null}),one=(t,l)=>{const sq={m:[]},a=R()*TAU,r=2+R()*4;sq.m.push(new Foe(t,x+Math.sin(a)*r,z+Math.cos(a)*r,sq,l));return sq};
     if(n===1)return spawnSquad(x,z,lv,R,5);
-    if(n===2)return join(spawnPack('wolf',x,z,lv,3,R),one('sleeper',lv),spawnSquad(x+4,z+3,lv,R,2));
+    if(n===2)return join(spawnPack('wolf',x,z,lv,solo?2:3,R),one('sleeper',lv),spawnSquad(x+4,z+3,lv,R,2));
     const sq=spawnSquad(x,z,lv+.15,R,5);if(sq.lead.type!=='yes_captain'){const c=new Foe('yes_captain',x,z,sq,lv+.15);sq.m.unshift(c);sq.lead=c}
-    const b=one('yes_brute',lv+.1);b.m[0].max=b.m[0].hp=Math.round(b.m[0].max*1.25);const L=[sq,b];if(lv>.45)L.push(one('pale_knight',lv));return join(...L)},
+    const b=one('yes_brute',lv+.1);b.m[0].max=b.m[0].hp=Math.round(b.m[0].max*1.25);const L=[sq,b];if(lv>.45&&!solo)L.push(one('pale_knight',lv));return join(...L)},
   // banners for everyone near a village being liberated, as its waves go by
   libWatch(W,L){const seen=new Set();for(const m of L){if(m.k!=='lib')continue;seen.add(m.id);const ph=this.phase(m.id),was=this.libPh.get(m.id);this.libPh.set(m.id,{ph,site:m.site,x:m.x,z:m.z,big:m.big});
       if(was==null||ph<=was.ph||!NLH.on||G.mode!=='play'||Math.hypot(P.x-m.x,P.z-m.z)>240)continue;const name=W.sites.find(q=>q.id===m.site).name;
-      if(ph===1){showBanner(`Liberate ${name}`,Quince.is(m)?'The gates are barred, and three chains hold the square shut. Break all three.':m.big?`Fight your way in: the gate, the streets, then the square. ${m.waves} waves.`:"G.P.T.'s horde is coming. Beat three waves to free the village.",4200,'#ffd27a');Snd.horn()}
+      if(ph===1){showBanner(`Liberate ${name}`,Lark.is(m)?'Three kettles are pouring out the fog, and there are archers standing in it. Break all three.':Quince.is(m)?'The gates are barred, and three chains hold the square shut. Break all three.':m.big?`Fight your way in: the gate, the streets, then the square. ${m.waves} waves.`:"G.P.T.'s horde is coming. Beat three waves to free the village.",4200,'#ffd27a');Snd.horn()}
       else if(ph>m.waves){showBanner(name,`${m.big?'Their captain has fallen and the rest are running':'The horde is beaten'}. Raise the flag by the well to free the ${m.big?'town':'village'}.`,4600,'#ffd27a');Snd.horn()}
-      else if(Quince.is(m)){}
+      else if(townFight(m)){}
       else if(m.big)callout(`${['','The gate is ours','The street is ours','The streets are ours','The market is ours'][ph-1]||`Wave ${ph-1} beaten`}. ${ph===m.waves?'Their captain is waiting in the square.':'On to the next.'}`);
       else callout(ph===LIB_WAVES?`Wave ${ph-1} beaten. The last wave is coming, led by a captain and a cyclops.`:`Wave ${ph-1} beaten. The next wave is coming.`)}
     for(const[id,v]of this.libPh)if(!seen.has(id)){this.libPh.delete(id);const s=W.sites.find(q=>q.id===v.site);
@@ -171,8 +171,8 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     const nw=L.filter(m=>!this.seen.has(m.id));for(const m of nw)this.seen.add(m.id);if(nw.length&&NLH.on&&G.mode==='play')toast(nw.length===1?`New order: ${nw[0].title}`:`${nw.length} new orders on the Watchtower board`)},
   clearedSet:new Set(),cleared(k){return this.clearedSet.has(k)},
   // a group belonging to an order was wiped out (on the screen of the Warden who ran it)
-  groupCleared(g){this.clearedSet.add(g.id);const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);
-    if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);Camp.bundle({flesh:[3,6],grass:[1,3],coins:[2,4]},P.x-1.2,P.z-.8);if(Math.random()<.8){const L=['spear','axe','mace','dagger','cleaver','bow','buckler'],t=L[Math.floor(Math.random()*L.length)];NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}if(Math.random()<.6)Gear.dropArrows(4+Math.floor(Math.random()*5),P.x-1,P.z+1)}
+  groupCleared(g){this.clearedSet.add(g.id);if(g.post!=null){Posts.taken(g);return}const m=this.list().find(q=>q.id===g.mission);if(!m)return;const W=NL.W,lv=1+W.north(m.z);
+    if(m.k==='hunt'){this.finish(m,120*lv,`finished the hunt: ${m.title}`);Camp.bundle({flesh:[3,6],grass:[1,3],coins:[2,4]},P.x-1.2,P.z-.8);if(Math.random()<.8){const t=wpnFind();NL.dropItem(t,WPN[t].dur*(.7+Math.random()*.3),P.x+1,P.z+1)}if(Math.random()<.6)Gear.dropArrows(4+Math.floor(Math.random()*5),P.x-1,P.z+1)}
     else if(m.k==='aid'){this.finish(m,200*lv,`answered the ${m.title.toLowerCase()}`);Camp.bundle({wood:[3,5],grass:[2,4],coins:[3,6]},P.x-1.2,P.z-.8)}
     else if(m.k==='spy'&&g.role==='officer'){const t=W.terr[m.t],ours=W.ru!==2&&Ctrl.value(t)+SPY_PUSH>=100;Ctrl.push(t,W.ru===2?Math.max(0,SPY_PUSH-Ctrl.value(t)):SPY_PUSH);Camp.bundle({coins:[8,12],iron:[3,5]},P.x-1.2,P.z-.8);this.finish(m,400*lv,ours?`ran a spy op and took ${t.name}`:`ran a spy op and broke G.P.T.'s hold on ${t.name}`);
       showBanner(t.name,ours?'The officer is down. The land is ours: the front moves north.':W.ru===2?`The officer is down. Whoever goes to free ${t.name} will find fewer of them, and weaker.`:`The officer is down. G.P.T.'s hold is broken: the land is contested now.${t.site>=0&&W.sites[t.site]&&W.sites[t.site].k==='village'?' Liberate the village to take it.':''}`,4200,'#ffd27a')}
@@ -185,8 +185,8 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   // the flag is raised: the village is free, its land the party's, and G.P.T.'s land around it contested
   libFree(m){if(this.done(m.id))return;const W=NL.W,t=W.terrAt(m.x,m.z),s=W.sites.find(q=>q.id===m.site),lv=1+W.north(m.z);
     Ctrl.push(t,100-Ctrl.value(t));for(const n of W.ru===2?[]:W.nb[t.id]||[]){const u=W.terr[n],v=Ctrl.value(u);if(v<50)Ctrl.push(u,50-v)}
-    this.finish(m,(m.big?1300:450)*lv,`liberated ${s.name}`);if(m.big){Camp.bundle({wood:[8,14],grass:[6,10],coins:[20,30],iron:[6,10],flesh:[2,4]},P.x+2.4,P.z-.4);const T=['spear','axe','mace','cleaver','bow','kite'],q=T[Math.floor(Math.random()*T.length)];NL.dropItem(q,WPN[q].dur,P.x+1.8,P.z+1.4)}
-    const L=['spear','axe','mace','dagger','cleaver','bow','buckler','kite'],wt=L[Math.floor(Math.random()*L.length)];NL.dropItem(wt,WPN[wt].dur*(.75+Math.random()*.25),P.x+1,P.z+1);
+    this.finish(m,(m.big?1300:450)*lv,`liberated ${s.name}`);if(m.big){Camp.bundle({wood:[8,14],grass:[6,10],coins:[20,30],iron:[6,10],flesh:[2,4]},P.x+2.4,P.z-.4);const q=wpnFind(true);NL.dropItem(q,WPN[q].dur,P.x+1.8,P.z+1.4)}
+    const wt=wpnFind(true);NL.dropItem(wt,WPN[wt].dur*(.75+Math.random()*.25),P.x+1,P.z+1);
     Gear.dropArrows(5+Math.floor(Math.random()*6),P.x-1,P.z+1);if(Math.random()<.6)Gear.dropPot(POT_KEYS[Math.floor(Math.random()*POT_KEYS.length)],P.x,P.z-1.2);
     Camp.bundle({wood:[6,10],grass:[6,10],coins:[6,12],iron:[2,4],flesh:[1,3]},P.x+1.2,P.z-1)},
   // which liberations show on the board and the map: any under way, the contested ones, and the three nearest others
@@ -197,12 +197,12 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
     for(const o of this.props.values())if(Math.hypot(o.x-P.x,o.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Take the dispatches`,fn:()=>{Party.act({k:'prog',id:o.mid,ph:1});scene.remove(o.m);this.props.delete(o.mid);
       const m=this.list().find(q=>q.id===o.mid);callout(m?`Orders taken. Their officer rides through ${NL.W.terr[m.t].name}: strike him there.`:'Orders taken.');if(m)News.send(`took the dispatches: ${m.title}`,0,true);gainXP(60,P.x,P.y+2.4,P.z);this.cacheKey=''}};return null},
   // where the tracked order wants you to go next
-  target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='raid')return Raid.target(m);if(m.oda)return Oda.target();if(m.gran)return Gran.ph()>=4?{x:GRAN0.x,z:GRAN0.z,y:3}:null;if(Quince.is(m)&&this.phase(m.id)<m.waves)return Quince.target(m);if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};if(m.k==='lib'&&this.phase(m.id)>m.waves&&NL.W){const s=NL.W.sites.find(q=>q.id===m.site);if(s){const f=Flags.at(s);return{x:f.x,z:f.z,y:2.4}}}return{x:m.x,z:m.z,y:2.4}},
+  target(){const m=this.track&&this.list().find(q=>q.id===this.track);if(!m)return null;if(m.k==='battle'){const v=Battle.view||Battle.st;return v&&v.ph==='on'?Object.assign(Battle.at(m,v.f,0),{y:2.4}):{x:m.x,z:m.z,y:2.4}}if(m.k==='raid')return Raid.target(m);if(m.oda)return Oda.target();if(m.gran)return Gran.ph()>=4?{x:GRAN0.x,z:GRAN0.z,y:3}:null;if(m.tam)return Tam.target();if(townFight(m)&&this.phase(m.id)<m.waves)return townFight(m).target(m);if(m.k==='spy'&&this.phase(m.id)>0)return{x:m.sx,z:m.sz,y:2.4};if(m.k==='lib'&&this.phase(m.id)>m.waves&&NL.W){const s=NL.W.sites.find(q=>q.id===m.site);if(s){const f=Flags.at(s);return{x:f.x,z:f.z,y:2.4}}}return{x:m.x,z:m.z,y:2.4}},
   // where a liberation stands, in a few words
-  libKey(m){const ph=this.phase(m.id);if(Quince.is(m)&&ph<m.waves)return Quince.key(m);if(!ph)return m.big?`Go in through a gate to start (${m.waves} waves)`:'Walk into the village to start (three waves)';if(ph>m.waves)return'Raise the flag by the well';const g=this.spawned.get(m.id+':wave'+ph),n=g?g.m.filter(f=>!f.dead).length:0;
+  libKey(m){const ph=this.phase(m.id);{const T=townFight(m);if(T&&(ph<m.waves&&(ph||T===Quince)||T===Lark&&ph===m.waves))return T.key(m)}if(!ph)return m.big?`Go in through a gate to start${townFight(m)?'':` (${m.waves} waves)`}`:'Walk into the village to start (three waves)';if(ph>m.waves)return'Raise the flag by the well';const g=this.spawned.get(m.id+':wave'+ph),n=g?g.m.filter(f=>!f.dead).length:0;
     return(m.big?`${ph===1?'The gate':ph===m.waves?'The square':ph===m.waves-1?'The market':'The streets'} \u00b7 `:'')+`Wave ${Math.min(ph,m.waves)} of ${m.waves}`+(n?` \u00b7 ${n} left`:' \u00b7 beat the horde')},
   // with nothing chosen (or the chosen order gone), track the nearest sensible order automatically
-  auto(){if(!NLH.on)return;if(Gran.in){this.track=Gran.won()?null:'gran';return}if(Mill.in){this.track=Oda.won()?null:'oda';return}const L=this.list(),fires=L.filter(q=>q.k==='fire'||q.k==='raid'),cur=this.track&&L.find(q=>q.id===this.track);
+  auto(){if(!NLH.on)return;if(Gran.in){this.track=Gran.won()?null:'gran';return}if(Wood.in){this.track='tam';return}if(Mill.in){this.track=Oda.won()?null:'oda';return}const L=this.list(),fires=L.filter(q=>q.k==='fire'||q.k==='raid'),cur=this.track&&L.find(q=>q.id===this.track);
     // a village under attack takes over from anything picked for you (never from an order you picked yourself)
     if(fires.length&&!this.manual&&!this.off&&!(cur&&(cur.k==='fire'||cur.k==='raid'))){let b=fires[0],bd=1e9;for(const m of fires){const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd){bd=d;b=m}}this.track=b.id;return}
     const lib=!fires.length&&L.find(q=>q.k==='lib'&&this.phase(q.id)>0&&Math.hypot(q.x-P.x,q.z-P.z)<200);if(lib&&!this.manual&&!this.off&&(!cur||cur.id!==lib.id)){this.track=lib.id;return}
@@ -211,7 +211,7 @@ const Missions={track:null,spawned:new Map(),props:new Map(),cache:null,cacheKey
   hud(){if(!NLH.on)return;this.auto();const m=this.track&&this.list().find(q=>q.id===this.track);if(!m){if(this._shown){this._shown=false;NL.objective()}return}this._shown=true;
     $('objHead').textContent=m.k==='rebuild'?'After the war':m.k==='stand'?'The Last Stand':m.k==='tyrant'?'The spire':m.k==='battle'?'Big battle':m.k==='spy'?'Spy op':m.k==='defend'?'Counterattack':m.k==='fire'?'Village under attack':m.k==='raid'?'Under attack':m.k==='story'||m.k==='five'||m.k==='four'?'The story':m.k==='lib'?(m.big?'Free the town':'Liberate the village'):m.k==='aid'?'Distress call':'Hunt';$('objText').textContent=m.title;
     $('objKey').textContent=m.k==='rebuild'?'Raise the burned houses':m.k==='stand'?'Hold the Warden Camp':m.k==='tyrant'?'Bring down the Grand Plague Tyrant':m.k==='battle'?((Battle.view||Battle.st||{}).ph==='on'?'Push the front north':'Muster at the gold banner'):m.k==='spy'?(this.phase(m.id)?'Strike the officer':'Take their dispatches'):m.k==='defend'?(m.warn?'The attack is coming':'Beat both waves'):m.k==='fire'?`Beat the torch crew \u00b7 ${Burn.timeLeft(NL.W.sites.find(q=>q.id===m.site))} left`:m.k==='raid'?Raid.line(m):m.key?(isTouch?m.key.replace('E to','Use to'):m.key):m.k==='lib'?this.libKey(m):m.k==='aid'?'Drive off the raiders':'Bring it down';
-    const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=m.oda&&Oda.dots()?Oda.dots():T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
+    const T=this.target(),dd=T?Math.round(Math.hypot(T.x-P.x,T.z-P.z)):0;$('objProg').textContent=m.oda&&Oda.dots()?Oda.dots():m.tam&&Tam.dots()?Tam.dots():T?(dd>999?(dd/1000).toFixed(1)+' km':dd+' m')+(this.manual?'':' \u00b7 nearest order'):''}};
 function satchel(x,z){const m=propMesh([part(box(.5,.32,.18),'#6b4a30',{p:[0,.2,0]}),part(box(.52,.12,.2),'#8a6240',{p:[0,.38,0]}),part(box(.1,.1,.02),'#c9a45c',{p:[0,.3,.1]}),part(cyl(.03,.03,1.6,5),PAL.timber,{p:[.5,.8,0]}),part(box(.5,.4,.03),'#d9d2c2',{p:[.78,1.35,0]})]);m.position.set(x,H(x,z),z);return m}
 
 // the Wardens' flag in a freed village: by the well, waiting once the horde is beaten, then raised (it stays up while

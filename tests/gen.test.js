@@ -11,18 +11,21 @@ const digests=seeds.map(s=>NLGen.digest(NLGen.make(s)));
 ok(seeds.every((s,i)=>NLGen.digest(NLGen.make(s))===digests[i]),'same seed, same world (5 seeds, built twice each)');
 ok(new Set(digests).size===seeds.length,'different seeds, different worlds');
 // a fixed fingerprint: if this changes, existing parties' worlds would change. Only update it on purpose.
-ok(digests[3]==='bd4bd16a',`world for seed 3156791485 unchanged (got ${digests[3]}, expected bd4bd16a)`);
+// (0.17 added eight waystones and fourteen camps after everything else, and changed it on purpose)
+ok(digests[3]==='24247897',`world for seed 3156791485 unchanged (got ${digests[3]}, expected 24247897)`);
 
 // where the villages, roads and territories stand has its own fingerprint: 0.10.0 changed the land's biomes but not these
 const hash=s=>{let x=2166136261;for(let i=0;i<s.length;i++)x=Math.imul(x^s.charCodeAt(i),16777619);return(x>>>0).toString(16)};
-const lay=w=>hash(JSON.stringify([w.sites.filter(s=>s.k!=='landmark').map(s=>[s.id,s.k,s.x,s.z,s.r,s.name]),w.roads,w.terr.map(t=>[t.id,t.x,t.z,t.name])]));
+// the 22 places added in 0.17 always come last
+const before17=w=>{const n=w.sites.findIndex(s=>s.k==='outpost');return w.sites.slice(0,n<0?w.sites.length:n-8)};
+const lay=w=>hash(JSON.stringify([before17(w).filter(s=>s.k!=='landmark').map(s=>[s.id,s.k,s.x,s.z,s.r,s.name]),w.roads,w.terr.map(t=>[t.id,t.x,t.z,t.name])]));
 ok(lay(NLGen.make(3156791485))==='257e306','villages, roads and territories are where they were before the biomes');
 
 // 2. every world is complete and playable
 for(const s of seeds){const w=NLGen.make(s),c={};for(const x of w.sites)c[x.k]=(c[x.k]||0)+1;
   const tag=`seed ${s}:`;
   ok(c.spire===1&&w.spire.z<-3500,`${tag} one spire, in the far north`);
-  ok(c.village===24&&c.waystone===4&&c.stronghold===4&&c.home===1&&c.gate===1,`${tag} 24 villages, 4 Waystones, 4 strongholds, camp and gate`);
+  ok(c.village===24&&c.waystone===12&&c.outpost===14&&c.stronghold===4&&c.home===1&&c.gate===1,`${tag} 24 villages, 12 Waystones, 14 camps, 4 strongholds, camp and gate`);
   ok(w.sites.every(x=>x.x>w.X0+100&&x.x<w.X1-100&&x.z>w.Z0+100&&x.z<=w.Z1),`${tag} every site inside the map`);
   ok(new Set(w.sites.filter(x=>x.name).map(x=>x.name)).size===w.sites.filter(x=>x.name).length,`${tag} every named place has its own name`);
   ok(w.terr.length>=60&&w.terr.length<=80,`${tag} ${w.terr.length} territories`);
@@ -30,7 +33,7 @@ for(const s of seeds){const w=NLGen.make(s),c={};for(const x of w.sites)c[x.k]=(
   // roads join the camp to every village, Waystone, stronghold and the spire
   const adj=new Map();for(const r of w.roads){(adj.get(r.a)||adj.set(r.a,[]).get(r.a)).push(r.b);(adj.get(r.b)||adj.set(r.b,[]).get(r.b)).push(r.a)}
   const home=w.sites.find(x=>x.k==='home').id,seen=new Set([home]),q=[home];while(q.length){const n=q.shift();for(const m of adj.get(n)||[])if(!seen.has(m)){seen.add(m);q.push(m)}}
-  ok(w.sites.filter(x=>['village','waystone','stronghold','spire'].includes(x.k)).every(x=>seen.has(x.id)),`${tag} roads reach every village, Waystone, stronghold and the spire`);
+  ok(before17(w).filter(x=>['village','waystone','stronghold','spire'].includes(x.k)).every(x=>seen.has(x.id)),`${tag} roads reach every village, Waystone, stronghold and the spire`);
   let bad=0;for(let i=0;i<2000;i++){const h=w.h(-1900+(i*37)%3800,-((i*53)%3990));if(!Number.isFinite(h))bad++}
   ok(bad===0,`${tag} ground height is a real number everywhere`);
   ok(w.h(w.spawn.x,w.spawn.z)>w.WATER+.3,`${tag} the camp is on dry land`)}

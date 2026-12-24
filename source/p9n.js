@@ -281,11 +281,11 @@ function poseHum(r,s,dt,time){posePlayer(r,s,dt,time);const A=r.amp||0,ph=r.phas
     if(r.crouch){lT-=r.crouch*.55;rT-=r.crouch*.55;lK+=r.crouch;rK+=r.crouch;y-=r.crouch*.16}
     // the monsters keep their feet on the ground: the hips sink as far as the bent legs let them
     if(r.skel){const q=(h,k)=>r.legs[h][0].userData.l*Math.cos(k?lT:rT)+r.legs[h][1].userData.l*Math.cos(k?lT+lK:rT+rK);y=Math.max(q('L',1),q('R',0))-r.by+Math.abs(Math.sin(ph))*.02*A}
-    r.body.position.set(0,y+r._lift*.55,r._dz);
+    r.body.position.set(0,y+r._lift*.55,r._dz);r.body.rotation.y=r._spin||0;
     r.spine.rotation.x+=r._rx*.75+(r.hunch||0);r.spine.rotation.y+=r._ry;r.spine.rotation.z+=r._rz*.55;if(r.hunch)r.neck.rotation.x-=r.hunch*.8}
   const[tl,kl]=r.legs.L,[tr,kr]=r.legs.R;tl.rotation.set(lT,0,.03);kl.rotation.set(lK,0,0);tr.rotation.set(rT,0,-.03);kr.rotation.set(rK,0,0);
   if(r.cape)r.cape.rotation.x=.08+A*.4+Math.sin(time*2.2+r.seed)*.05+(atk?.15:0);
-  if(r.ownCrown&&HUM_CROWN_SPIN[r.type])r.ownCrown.rotation.z+=dt*.25}
+  if(r.ownCrown&&HUM_CROWN_SPIN[r.type])r.ownCrown.rotation.z+=dt*.25;aimWeapon(r)}
 const HUM_CROWN_SPIN={herald_praise:1};
 // small signs of life, run every frame on every screen (proxies included): sleep-dust drifts round the sleepwalker
 // (thicker while he swings), the brute's heavy blow throws up dust where it lands (and, in the older bodies only,

@@ -9,7 +9,7 @@
    Kept for the whole party in "prog": gran 0-5, gran-c<n> the four stores already opened. */
 const GRAN0={x:-6200,z:-2600},GC=8,GN=13,GHT=5.6,GZN=['The Threshing Rows','The Bone Silos','The Trough','The Long Dark','The Last Field'],GDOOR={x:0,z:0},
  GNOTE=[['Cut over the first door','THE LONG GRANARY. Eleven villages built it, and one ox filled it. He never once needed the stick.'],['Scratched low on the wall','In the hungry year he pushed his own feed back through the bars. Nobody asked him to.'],['A page nailed to a post','He asked G.P.T. a single question. How much is enough? The answer came back in one word. MORE.'],['Chalk, in a hurry','He has had the seed corn. He has had the doors. Leave the supper bell where it is! He always came for the bell.']];
-const inGran=(x,z)=>x<-4500&&z<-1500;
+const inGran=(x,z)=>x<-4500&&z<-1500&&z>-3900;
 const GCH={a:'hv',r:4.6,dmg:30,arc:.8,wind:1.1,dur:2.9,charge:true,bleed:3};
 const Gran={in:false,g:null,seed:null,ph0:-1,timed:0,call:null,hint:0,step:0,br:0,
   p(k){return Story.p(k)|0},ph(){return this.p('gran')},won(){return Heralds.dead('hunger')},final(){return this.ph()>=5&&!this.won()},
@@ -161,14 +161,14 @@ const Gran={in:false,g:null,seed:null,ph0:-1,timed:0,call:null,hint:0,step:0,br:
     for(const l of this.lv)if(near(l,2.5)){if(l.k===0&&k<1)return{t:`<kbd>${K}</kbd>Pull the lever`,fn:()=>this.pull(l,()=>this.act('gran',1))};if(l.k===2&&k<3&&now>this.timed)return{t:`<kbd>${K}</kbd>Pull the lever, then run`,fn:()=>this.pull(l,()=>{this.raise();for(const[id,a]of NLNet.north())if(inGran(a.x,a.z))NLNet.send(id,'gran',{x:rnd1(l.x),z:rnd1(l.z)})})};if(l.k===3&&k<4)return{t:`<kbd>${K}</kbd>Pull the last lever`,fn:()=>this.pull(l,()=>this.act('gran',4))}}
     if(k===4&&!dead&&near(GRAN0,2.6))return{t:`<kbd>${K}</kbd>Ring the supper bell`,fn:()=>{this.sw=.7;this.act('gran',5)}};
     if(dead&&near(GRAN0,2.6))return{t:`<kbd>${K}</kbd>Walk out into the air`,fn:()=>this.leave()};
-    for(let i=0;i<4;i++)if(!this.p('gran-c'+i)&&near(this.box[i],2.2))return{t:`<kbd>${K}</kbd>Open the store`,fn:()=>{const b=this.box[i];this.act('gran-c'+i,1);Snd.creak();Snd.chime();const L=['spear','axe','mace','cleaver','kite','bow'],q=L[Math.random()*L.length|0],u=Math.atan2(this.cx(this.store[i]%13)-b.x,this.cz(this.store[i]/13|0)-b.z);NL.dropItem(q,WPN[q].dur,b.x+Math.sin(u)*1.6,b.z+Math.cos(u)*1.6);Camp.bundle({grass:[8,14],flesh:[4,7],coins:[14,24],iron:[4,8]},b.x+Math.sin(u+.6)*1.9,b.z+Math.cos(u+.6)*1.9);gainXP(180,P.x,P.y+2.4,P.z)}};
+    for(let i=0;i<4;i++)if(!this.p('gran-c'+i)&&near(this.box[i],2.2))return{t:`<kbd>${K}</kbd>Open the store`,fn:()=>{const b=this.box[i];this.act('gran-c'+i,1);Snd.creak();Snd.chime();const q=wpnFind(true),u=Math.atan2(this.cx(this.store[i]%13)-b.x,this.cz(this.store[i]/13|0)-b.z);NL.dropItem(q,WPN[q].dur,b.x+Math.sin(u)*1.6,b.z+Math.cos(u)*1.6);Camp.bundle({grass:[8,14],flesh:[4,7],coins:[14,24],iron:[4,8]},b.x+Math.sin(u+.6)*1.9,b.z+Math.cos(u+.6)*1.9);gainXP(180,P.x,P.y+2.4,P.z)}};
     for(let i=0;i<4;i++)if(near(this.nt[i],2.3))return{t:`<kbd>${K}</kbd>Read`,fn:()=>showBanner(GNOTE[i][0],GNOTE[i][1],7500,'#e9dcc0')};return null},
   pull(l,fn){Snd.clang(.8);Snd.creak();this.call={x:l.x,z:l.z,t:performance.now()};fn();if(!this.won())setTimeout(()=>{if(this.in&&this.ph()<5)callout('He heard that.')},1200)},
   raise(){this.timed=performance.now()+this.t3*1000;const n=Math.round(this.t3);callout(`The door to the Long Dark is up. ${n} seconds!`)},
   heard(e){if(!this.in)return;this.call={x:+e.x||0,z:+e.z||0,t:performance.now()};this.raise()},
   // ----- the quest card -----
   card(){const k=this.ph(),s=Heralds.site('hunger');return{id:'gran',k:'four',site:s.id,x:GRAN0.x,z:GRAN0.z,gran:1,title:'The Long Granary',who:'Anyone',key:['Find the lever that moves the walls','Get something very heavy onto the brass plate','Raise the far door, and be through it in time','Find the last lever in the Long Dark','Ring the supper bell in the Last Field','Bring down the Herald of Hunger'][k],help:'The bull hears running. He cannot fit through a crack in a wall, and he cannot stop once he charges.'}}};
-const _gm=new THREE.Matrix4(),Ins=()=>Mill.in||Gran.in;
+const _gm=new THREE.Matrix4(),Ins=()=>Mill.in||Gran.in||Wood.in;
 // the barn itself, as it stands in the world
 function granOutside(s,c){const x=s.x,z=s.z,inC=(a,b)=>a>=c.x0&&a<c.x0+NL.CH&&b>=c.z0&&b<c.z0+NL.CH,K0=(a,b,r=0)=>inC(a,b)?kit(BW,a,b,r):null,st=['#8c8068','#7b705b','#9a8e74','#6d6350'];let K;const y0=H(x,z-14);
   if(K=K0(x,z-15)){K.add(box(34,13,16),'#6d6350',{p:[0,4.5,0]});for(let r=0;r<7;r++)for(let i=0;i<13;i++){const u=-15.6+i*2.6+(r%2?.6:-.6);if(Math.abs(u)<3.4&&r<4)continue;for(const f of[-1,1])K.add(box(2.4,1.4,.3),st[(r*3+i+(f>0?1:0))%4],{p:[clamp(u,-15.6,15.6),.7+r*1.55,f*8.05],j:.06,v:.09,seed:r*20+i})}

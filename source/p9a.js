@@ -235,7 +235,22 @@ const NLGen=(()=>{
       const rd0=world.roadDist,sa0=world.siteAt,h0=world.h,ta0=world.terrAt,sh0=world.shares,bi0=world.biome,wd={k:'far',r:420,x:0,z:0,name:''},far=[1,0,0,0,0],OUT=4500;
       world.roadDist=(x,z)=>{if(x>OUT||x<-OUT)return 0;let d=Math.min(rd0(x,z),laneD(x,z)+1);const dx=x-o.x,dz=z-o.z,q=dx*dx+dz*dz;if(q<1600)d=Math.min(d,Math.max(0,Math.sqrt(dx*dx+(dz-3)*(dz-3))-13+noise(x/5,z/5,seed,12)*2.6));return d};
       world.siteAt=(x,z,p)=>x>OUT||x<-OUT?wd:sa0(x,z,p);world.terrAt=(x,z)=>x>OUT||x<-OUT?terr[0]:ta0(x,z);world.shares=(x,z)=>x>OUT||x<-OUT?far:sh0(x,z);world.biome=(x,z)=>x>OUT||x<-OUT?'orchard':bi0(x,z);
-      world.h=(x,z)=>{if(x<-OUT)return 3;if(x>OUT){const dx=x-6200,dz=z+1700,d=Math.sqrt(dx*dx+dz*dz)-330,b=noise(x/14,z/14,seed,9)*.12;if(d<=0)return 3+b*.5;const e=7+noise(x/170,z/170,seed,5)*17+noise(x/60,z/60,seed,6)*5+noise(x/22,z/22,seed,7)*.8;return lerp(3+b,Math.max(1.2,e),ss(0,46,d))}return h0(x,z)}}
+      world.h=(x,z)=>{if(x<-OUT)return 3;if(x>OUT){const dx=x-6200,dz=z+1700,d=Math.sqrt(dx*dx+dz*dz)-330,b=noise(x/14,z/14,seed,9)*.12;if(d<=0)return 3+b*.5;const e=7+noise(x/170,z/170,seed,5)*17+noise(x/60,z/60,seed,6)*5+noise(x/22,z/22,seed,7)*.8;return lerp(3+b,Math.max(1.2,e),ss(0,46,d))}return h0(x,z)}
+      // Tam's grove, at the edge of the Whistling Wood: later still, so once more nothing moves for it
+      {const Q=world.towns.find(t=>t.warden==='tam');if(Q){let best=null,bs=1e9;for(let pass=0;pass<3&&!best;pass++)for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){const x=Q.x+i*24+8,z=Q.z+j*24+5,d=Math.sqrt((x-Q.x)*(x-Q.x)+(z-Q.z)*(z-Q.z));if(d<130||d>(pass?380:320))continue;if(pass<2&&biome(x,z)!=='pine')continue;if(Math.abs(x)>X1-150||z<Z0+150||z>-160)continue;
+          let ok=true;for(const p of sites){const e=Math.sqrt((p.x-x)*(p.x-x)+(p.z-z)*(p.z-z));if(e<p.r+(pass?38:48)){ok=false;break}}if(!ok||giantD(x,z)<(GT?GT.R:0)+44)continue;const r2=world.roadDist(x,z);if(r2<38||pathD(x,z)<44)continue;
+          const[a,b]=lvl(x,z);if(a<WATER+(pass?.2:.9))continue;const v=(b-a)*6+Math.max(0,Math.min(r2,200)-70)*.4+Math.abs(d-180)*.25+(terr[ta0(x,z).id].site===Q.id?0:60);if(v<bs){bs=v;best={x,z}}}
+        if(!best)best={x:Q.x,z:Q.z-150};const t={id:sites.length,k:'tam',name:'The Whistling Wood',x:best.x,z:best.z,r:28,warden:'tam'};sites.push(t);world.tam=t;
+        const r=t.r+40,i0=Math.floor((t.x-r)/CELL),i1=Math.floor((t.x+r)/CELL),j0=Math.floor((t.z-r)/CELL),j1=Math.floor((t.z+r)/CELL);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)put(i,j,{s:t})}}}
+    // ----- eight more waystones and fourteen of G.P.T.'s camps (0.17), by the roads. Put in after everything else, in old
+    // worlds too, so nothing already standing moves and every site keeps its number
+    {const RP=rng(seed^0x3c0a57e1),flat=(x,z)=>{let a=1e9,b=-1e9;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const h=height(x+i*11,z+j*11);if(h<a)a=h;if(h>b)b=h}return[a,b]},
+      nm=()=>{for(let k=0;k<60;k++){const n=SYL1[(RP()*SYL1.length)|0]+SYL2[(RP()*SYL2.length)|0];if(!used.has(n)){used.add(n);return n}}return'Nameless'+sites.length},
+      put2=(k,r,want,gap,d0,d1,z0,z1)=>{let n=0;for(let t=0;n<want&&t<9000;t++){const ease=t/9000,x=Math.round(lerp(X0+230,X1-230,RP())),z=Math.round(lerp(z0,z1,RP())),g=gap*(1-ease*.55);let ok=true;
+          for(const o of sites){const e=Math.sqrt((o.x-x)*(o.x-x)+(o.z-z)*(o.z-z)),same=o.k==='waystone'||o.k==='outpost'||o.k==='home';if(e<o.r+r+22||(same&&e<g)){ok=false;break}}if(!ok)continue;const rd=roadD(x,z);if(rd<d0||rd>d1+ease*160||giantD(x,z)<(GT?GT.R:0)+40||pathD(x,z)<34)continue;
+          const[a,b]=flat(x,z);if(a<WATER+.8||b-a>2.6+ease*4)continue;const s={id:sites.length,k,name:(k==='waystone'?'Waystone of ':'')+nm()+(k==='outpost'?' Camp':''),x,z,r};sites.push(s);n++;
+          const q=r+40,i0=Math.floor((x-q)/CELL),i1=Math.floor((x+q)/CELL),j0=Math.floor((z-q)/CELL),j1=Math.floor((z+q)/CELL);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)put(i,j,{s})}};
+      put2('waystone',22,8,700,14,46,-3500,-330);put2('outpost',19,14,430,20,64,-3450,-230)}
     return world}
   // a short digest of a world: used by tests and to check two computers built the same thing
   function digest(w){let h=2166136261;const mix=v=>{const s=String(v);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}};

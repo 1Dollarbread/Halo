@@ -11,7 +11,7 @@ Usage:  python3 build.py           rebuild HallowedWard.html and site/
 import base64, hashlib, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
-ORDER = "p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js p9y.js p9z.js q1.js q2.js q3.js q4.js q5.js q6.js q7.js q8.js q9.js q10.js p7.js".split()
+ORDER = "p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js p9y.js p9z.js q1.js q2.js q3.js q4.js q5.js q6.js q7.js q8.js q9.js q10.js q11.js q12.js q13.js q14.js q15.js q16.js p7.js".split()
 ART = [("artModels", "foes.glb")]
 SLOT = '<script type="application/octet-stream" id="pillModelData" data-yaw="0"></script>'
 

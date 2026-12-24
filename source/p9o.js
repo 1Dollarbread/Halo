@@ -10,14 +10,14 @@ const WAY_NEAR=5.5,WAY_ARRIVE=9.5;
 const Ways={glow:new Map(),
   world(){return NL.W||NL.world()},
   lit(){const n=save.nl;if(!n.lit||typeof n.lit!=='object'||Array.isArray(n.lit))n.lit={};const k=String(this.world().seed);if(!Array.isArray(n.lit[k]))n.lit[k]=[];return n.lit[k]},
-  isLit(s){return s.k==='home'||(s.k==='waystone'&&this.lit().includes(s.id))||(s.k==='town'&&this.world().terrAt(s.x,s.z).owner==='party')},
+  isLit(s){return s.k==='home'||(s.k==='waystone'&&this.lit().includes(s.id))||(s.k==='outpost'&&Posts.mine(s))||(s.k==='town'&&this.world().terrAt(s.x,s.z).owner==='party')},
   stones(){return this.world().sites.filter(s=>s.k==='waystone')},
   home(){return this.world().sites.find(s=>s.k==='home')},
   // the places you can travel to: the Warden Camp and every lit waystone
-  points(){return[this.home(),...this.stones().filter(s=>this.isLit(s)),...this.world().towns.filter(s=>this.isLit(s))].filter(Boolean)},
+  points(){return[this.home(),...this.stones().filter(s=>this.isLit(s)),...Posts.all().filter(s=>Posts.mine(s)),...this.world().towns.filter(s=>this.isLit(s))].filter(Boolean)},
   name(s){return s.k==='home'?'the Warden Camp':s.name},
   // where you stand when you get there: south of the stone, outside its ring of standing stones, facing it (or by the camp fire)
-  spot(s){const W=this.world();return s.k==='home'?{x:W.spawn.x+2,z:W.spawn.z+5}:{x:s.x,z:s.z+(s.k==='town'?6:WAY_ARRIVE)}},
+  spot(s){const W=this.world();return s.k==='home'?{x:W.spawn.x+2,z:W.spawn.z+5}:{x:s.x,z:s.z+(s.k==='town'?6:s.k==='outpost'?4.5:WAY_ARRIVE)}},
   // an enemy fighting you (or about to) keeps you from resting or travelling
   fighting(){for(const f of FOES){if(f.dead)continue;const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<40&&(f.state==='fight'||f.state==='alert'))return true;if(f.remote&&d<18)return true}return false},
   // why you can't travel right now (nothing = you can)
@@ -33,9 +33,9 @@ const Ways={glow:new Map(),
       f.classList.remove('on');NL.busy=false},850);return true},
   // the nearest place to wake after falling at (x,z)
   wake(x,z){let b=null,bd=1e9;for(const s of this.points()){const p=this.spot(s),d=Math.hypot(p.x-x,p.z-z);if(d<bd){bd=d;b=s}}return b},
-  near(){let b=null,bd=WAY_NEAR;for(const s of this.stones()){const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<bd){bd=d;b=s}}return b},
+  near(){let b=null,bd=WAY_NEAR;for(const s of[...this.stones(),...Posts.all().filter(s=>Posts.mine(s))]){const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<bd){bd=d;b=s}}return b},
   prompt(K){const s=this.near();if(!s)return null;
-    return this.isLit(s)?{t:`<kbd>${K}</kbd>Rest at the waystone`,fn:()=>this.rest(s)}:{t:`<kbd>${K}</kbd>Light the waystone`,fn:()=>this.light(s)}},
+    return this.isLit(s)?{t:`<kbd>${K}</kbd>Rest ${s.k==='outpost'?'by the fire':'at the waystone'}`,fn:()=>this.rest(s)}:{t:`<kbd>${K}</kbd>Light the waystone`,fn:()=>this.light(s)}},
   light(s){if(this.isLit(s))return;this.lit().push(s.id);persist();this.burst(s,[1.2,3,2.8]);Snd.chime();
     callout(`${s.name} is lit. You can travel here from the map.`);this.sync(true)},
   rest(s){if(this.fighting()){toast("You can't rest while enemies are fighting you.");return}
@@ -65,7 +65,7 @@ const Ways={glow:new Map(),
     const want=[],T=Missions.target(),W=NL.W;
     if(T)want.push({k:'order',x:T.x,z:T.z,cls:'cp-order',dist:true});
     const hm=this.home();if(hm)want.push({k:'home',x:hm.x,z:hm.z,cls:'cp-home'});
-    for(const s of this.stones())if(this.isLit(s))want.push({k:'w'+s.id,x:s.x,z:s.z,cls:'cp-way'});
+    for(const s of this.stones())if(this.isLit(s))want.push({k:'w'+s.id,x:s.x,z:s.z,cls:'cp-way'});{const o=Posts.near(420);if(o)want.push({k:'op'+o.id,x:o.x,z:o.z,cls:Posts.mine(o)?'cp-way':'cp-foe',t:o.name})}
     if(W&&W.spire&&!Endgame.won())want.push({k:'spire',x:W.spire.x,z:W.spire.z,cls:'cp-spire'});
     for(const s of Raid.now()?[Raid.now().s]:Burn.burningNow())want.push({k:'f'+s.id,x:s.x,z:s.z,cls:'cp-fire',t:`${s.name} is under attack`});
     for(const[id,a]of remotes)if(NLNet.same(a))want.push({k:'p'+id,x:a.x,z:a.z,cls:'cp-ally',t:a.name||'Warden'});

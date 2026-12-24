@@ -136,6 +136,7 @@
 .cp-list{display:flex;flex-direction:column;gap:8px;max-height:min(56vh,520px);overflow:auto;padding-right:4px}
 .cp-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 11px;border:1px solid rgba(201,164,92,.25);border-radius:5px;background:rgba(10,8,5,.3);font:500 15px "Cormorant Garamond",serif;color:#d9cba8}
 .cp-row.on{border-color:rgba(201,164,92,.5)}.cp-row b{display:block;font:700 14px Cinzel,serif;color:#f1e3c3}.cp-row small{display:block;color:#9a8b6c;font-size:14px}.cp-row small.cp-next{color:#cdbb92}
+.sh-wal{display:flex;justify-content:space-between;align-items:center;font:700 15px Cinzel,serif;color:#f1e3c3}.sh-h{margin:8px 0 2px;font:700 14px Cinzel,serif;color:#c9a45c}.sh-say{padding:5px 11px;flex:1 1 200px;border-radius:5px;background:rgba(63,181,165,.16);color:#bfeee4;font:600 16px "Cormorant Garamond",serif}.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:9px}.sh-card{display:flex;flex-direction:column;padding:9px;border:1px solid rgba(201,164,92,.4);border-radius:6px;background:rgba(10,8,5,.4)}.sh-pic{position:relative;display:block;height:92px;border-radius:4px;background:#17120d;overflow:hidden}.sh-pic img{width:100%;height:100%;object-fit:contain;display:block}.sh-pic em{position:absolute;right:6px;bottom:3px;font:700 14px Cinzel,serif;color:#f1e3c3;text-shadow:0 1px 3px #000}.sh-card>b{margin-top:7px;font:700 14px/1.2 Cinzel,serif;color:#f1e3c3}.sh-card small{flex:1;margin:3px 0 8px;font:500 15px/1.2 "Cormorant Garamond",serif;color:#cdbb92}.sh-card small i{font-style:normal;color:#9a8b6c}.sh-card small i.up{color:#9ee37a}.sh-card small i.dn{color:#e8907e}.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}.sh-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;border-radius:4px 12px 12px 4px;background:#e9cf8c;color:#3a2606;font:700 15px Cinzel,serif}.sh-tag i{width:14px;height:14px;border-radius:50%;background:#d79a1e;box-shadow:inset 0 0 0 2px #8a5a08}.sh-tag.short{background:#6b5f49;color:#e0d3b4}.sh-tag.big{font-size:17px}.sh-foot .btn{padding:7px 10px;font-size:12px;min-width:0}.sh-foot .btn[disabled]{opacity:.6;cursor:default}.cp-foe{background:#c9302a;width:8px;height:8px;top:5px!important}
 .cp-lv{color:#c9a45c;letter-spacing:2px;font-size:12px}.cp-cost{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.cp-done{font:600 12px Cinzel,serif;color:#c9a45c}.cp-buy{flex-wrap:wrap;justify-content:flex-end;max-width:300px}
 @media (max-width:640px){.cp-row{grid-template-columns:1fr}.cp-buy{justify-content:flex-start;max-width:none}.newsfeed{top:calc(150px + var(--sat))}}
 .st-row.on{border-color:#c9a45c;background:rgba(201,164,92,.08)}.st-row i{width:18px;height:18px;border-radius:50%;border:3px solid}.st-row b{display:block;font:700 14px Cinzel,serif;color:#f1e3c3}.st-row small{color:#9a8b6c;font-size:13px}.st-row .ba{margin:0}
@@ -408,6 +409,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#e07a52}
 #odaPanes{position:absolute;left:calc(18px + var(--sal));bottom:calc(112px + var(--sab));display:flex;gap:7px;align-items:flex-end;pointer-events:none}#odaPanes.hidden{display:none}#odaPanes i{width:17px;height:24px;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);background:rgba(20,15,10,.62);margin-bottom:5px}
 #odaPane{position:relative;width:38px;height:52px;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);background:linear-gradient(to top,#f0a93a var(--k,100%),#4a3417 var(--k,100%));display:grid;place-items:center;font:700 17px Cinzel,serif;color:#2b1a06}#odaPane.rdy{background:linear-gradient(#ffdc8a,#f0a02c)}
 #odaBlack{position:fixed;inset:0;z-index:43;background:#050406;opacity:0;pointer-events:none}#introKick:empty{display:none}#odaWhite{position:fixed;inset:0;z-index:43;background:#fff4dc;opacity:0;pointer-events:none;transition:opacity 1.3s}#odaWhite.on{opacity:.92;transition:opacity .16s}
+#tamPane{position:relative;width:38px;height:52px;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);background:linear-gradient(to top,#5fbf82 var(--k,100%),#1f3a2a var(--k,100%));display:grid;place-items:center;font:700 17px Cinzel,serif;color:#062012}#tamPane.rdy{background:linear-gradient(#b8f0c8,#4faf74)}
+#odaPanes .pane:not(.sel){width:26px;height:36px;margin-bottom:3px;font-size:12px;opacity:.8}#odaPanes .pane.dark{width:17px;height:24px;margin-bottom:5px;background:rgba(20,15,10,.62);opacity:1}
+#whistle{position:fixed;inset:0;z-index:46;display:grid;place-items:center;background:rgba(6,10,8,.55)}#whistle.hidden{display:none}.wh-card{width:min(620px,94vw);background:linear-gradient(#241d14,#17120c);border:1px solid #6b5433;padding:20px 22px 18px;color:#efe3c8;font-family:"Cormorant Garamond",serif}.wh-card h3{font:600 24px Cinzel,serif;margin:0 0 4px;color:#e9d9a8}.wh-card p{margin:0 0 14px;font-size:18px;line-height:1.35;color:#cdbf9f}
+.wh-body{display:flex;gap:10px;align-items:flex-end;justify-content:center;background:linear-gradient(#c9a566,#8d6c48);border-radius:60px 24px 24px 60px;padding:16px 34px 12px 64px;min-height:128px}.wh-h{appearance:none;border:0;background:rgba(60,38,20,.35);width:58px;height:104px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;cursor:pointer;padding:0 0 6px;color:#2b1a0a}.wh-h:hover,.wh-h:focus-visible{background:rgba(60,38,20,.55);outline:2px solid #fff1c8}.wh-h i{display:block;width:26px;background:#2a1a0e;border-radius:13px;box-shadow:inset 0 3px 5px #000a}.wh-h b{font:700 13px Cinzel,serif}
+.wh-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.wh-row button{appearance:none;border:1px solid #7a6240;background:#2e2417;color:#efe3c8;font:600 15px Cinzel,serif;padding:10px 14px;cursor:pointer;min-height:44px}.wh-row button:hover,.wh-row button:focus-visible{background:#46371f;outline:none;border-color:#e9d9a8}.wh-row .go{background:#4f7f52;border-color:#8fc79a;color:#f3fff4}#whSee{display:flex;gap:5px;align-items:flex-end;margin-top:10px;font-size:16px;color:#a9d8b6}#whSee:empty{display:none}#whSee i{width:12px;background:#8fe0a8;display:inline-block}
+#tPane{right:calc(272px + var(--sar));bottom:calc(176px + var(--sab));background:#4f7f52;color:#f3fff4}@media (max-height:500px){.touchui #tPane{right:calc(94px + var(--sar));bottom:calc(174px + var(--sab))}}@media (orientation:portrait) and (max-width:640px){.touchui #tPane{right:calc(196px + var(--sar));bottom:calc(270px + var(--sab))}}
 #tWeight{right:calc(272px + var(--sar));bottom:calc(112px + var(--sab));background:#c98a2a;color:#201404}.touchui #odaPanes{display:none}
 @media (max-height:500px){.touchui #tWeight{right:calc(30px + var(--sar));bottom:calc(174px + var(--sab))}}
 @media (orientation:portrait) and (max-width:640px){.touchui #tWeight{right:calc(196px + var(--sar));bottom:calc(206px + var(--sab))}}
@@ -548,7 +555,7 @@ claude-share,claude-people{display:inline-flex}
 .wpn .slots i{display:inline-block;width:16px;height:16px;margin-left:3px;border:1px solid rgba(201,164,92,.5);font:600 10px/15px Cinzel,serif;text-align:center;color:#cdbf9f}.wpn .slots i.on{background:rgba(201,164,92,.38);color:#fff}
 .sts{display:flex;gap:6px;margin-top:6px;min-height:0}.sts .s{position:relative;overflow:hidden;font:600 11px Cinzel,serif;letter-spacing:.06em;padding:2px 8px 3px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.14)}
 .sts .burn{color:#ffb070}.sts .bleed{color:#ff8a80}.sts .drowsy{color:#cfc8ff}.sts .drowsy b{position:absolute;left:0;bottom:0;height:2px;background:#cfc8ff}
-.fbar{position:absolute;width:56px;height:5px;margin:-2px 0 0 -28px;background:rgba(0,0,0,.65);border:1px solid rgba(0,0,0,.85);pointer-events:none}.fbar i{display:block;height:100%;background:#c8443a;transform-origin:left}
+.fbar{position:absolute;width:56px;height:5px;margin:-2px 0 0 -28px;background:rgba(0,0,0,.65);border:1px solid rgba(0,0,0,.85);pointer-events:none}.fbar b{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);font-size:11px;line-height:1;color:#f0e6cf;text-shadow:0 1px 2px #000,0 0 2px #000}.fbar i{display:block;height:100%;background:#c8443a;transform-origin:left}
 #tSwap{right:calc(196px + var(--sar));bottom:calc(110px + var(--sab))}
 .touchui .wpn{left:50%;transform:translateX(-50%);bottom:calc(6px + var(--sab));width:190px}
 .touchui .sts{margin-left:62px}
@@ -785,7 +792,7 @@ claude-share,claude-people{display:inline-flex}
 </section>
 
 <div id="hud" class="hidden">
-  <div id="odaPanes" class="hidden" aria-label="Powers of the five Wardens"><i></i><i></i><div id="odaPane" class="rdy">Z</div><i></i><i></i></div>
+  <div id="odaPanes" class="hidden" aria-label="Powers of the five Wardens"><div id="tamPane" class="pane rdy"></div><i></i><i></i><div id="odaPane" class="pane rdy">Z</div><i></i></div>
   <div class="tl">
     <div class="vial"><div class="bar hp" id="hpBar"><b id="hpChip"></b><i id="hpFill"></i></div></div>
     <div class="vial"><div class="bar fp" id="fpBar"><i id="fpFill"></i></div></div>
@@ -836,12 +843,14 @@ claude-share,claude-people{display:inline-flex}
   <button class="tb" id="tSwap" data-k="swap">Swap</button>
   <button class="tb hidden" id="tBlock" data-k="block">Block</button>
   <button class="tb hidden" id="tWeight">Weight</button>
+  <button class="tb hidden" id="tPane">Pane</button>
   <button class="tb hidden" id="tPot" data-k="pot">Potion</button>
   <button class="tb" id="tBag" data-k="bag">Bag</button>
   <button class="tb" id="tMenu" data-k="menu" aria-label="Menu">II</button>
 </div>
 
 <div id="fade"></div>
+<div id="whistle" class="hidden" role="dialog" aria-label="Carve a whistle"><div class="wh-card"><h3>Carve a whistle</h3><p>Five holes, five notes. Cut a hole deeper and its note goes up; a fifth cut starts it over. Match the one in the old tree.</p><div class="wh-body" id="whHoles"></div><div id="whSee"></div><div class="wh-row"><button id="whTrue">Hear the old tree</button><button id="whMine">Hear mine</button><button id="whGive" class="go">Play it to the tree</button><button id="whClose">Put it down</button></div></div></div>
 <div id="odaWhite"></div><div id="odaBlack"></div>
 <div id="tale" class="hidden off"><div class="lb top"></div><div class="lb bot"></div><p id="taleText"></p><small id="taleHint"></small><button class="btn ghost skip" id="taleSkip">Skip the story</button></div>
 <div id="intro" class="hidden off"><div class="lb top"></div><div class="lb bot"></div>

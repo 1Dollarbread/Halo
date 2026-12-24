@@ -44,7 +44,7 @@ function walkNPC(n,dt){if(!n.way||!n.way.length){n.v=damp(n.v,0,8,dt);n.sp=n.v/3
 const YV=(x,y,z)=>new THREE.Vector3(x+YO.x,y+YO.y,z+YO.z);
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const Cut={on:false,shots:null,i:0,t:0,a:{},done:null,ending:false,seen:false,
-  play(done){if(this.on||Tale.on||G.mode!=='play')return;if(Horse.riding)Horse.dismount();if(Tower.on)Tower.close();this.on=true;this.i=-1;this.shots=null;this.ending=false;this.done=done;const f=$('fade');f.classList.remove('quick');f.classList.add('on');releasePointer();Dlg.reset();Snd.creak();
+  play(done,who='oda'){if(this.on||Tale.on||G.mode!=='play')return;if(Horse.riding)Horse.dismount();if(Tower.on)Tower.close();this.on=true;this.who=who;this.i=-1;this.shots=null;this.ending=false;this.done=done;const f=$('fade');f.classList.remove('quick');f.classList.add('on');releasePointer();Dlg.reset();Snd.creak();
     setTimeout(()=>{if(!this.on)return;try{this.begin()}catch(e){console.error(e);this.on=false;f.classList.remove('on');document.body.classList.remove('tale');done&&done()}},850)},
   begin(){this.back={x:P.x,z:P.z,r:P.r,yaw:camS.yaw,pitch:camS.pitch};document.body.classList.add('tale');pr.root.visible=false;P.x=WARD.x;P.z=WARD.z+16;NL.stream(true);this.night(true);this.cast();
     this.i=-1;this.t=0;this.next();const el=$('intro');$('introSkip').textContent='Skip';el.classList.remove('hidden');requestAnimationFrame(()=>el.classList.remove('off'));$('fade').classList.remove('on')},
@@ -61,7 +61,7 @@ const Cut={on:false,shots:null,i:0,t:0,a:{},done:null,ending:false,seen:false,
     for(const o of[a.oda,a.doc,a.gpt.rig,...a.yes.map(f=>f.rig)])o.root.visible=true;a.oda.R.sh.visible=true;a.ham.visible=true;a.drop.visible=false;a.doc.root.visible=false;
     Object.assign(a,{ox:wx,oz:wz+7,or:0,oa:'idle',ot:0,osp:0,gx:wx,gz:wz+22,gr:Math.PI,hits:0,dx:wx-2,dz:wz+2,dr:0,dsp:0,smoke:0});a.gpt.act='idle';a.gpt.atk=null;Fight.build();Fight.show(true);Fight.ham.visible=false;Fight.tr.visible=false;Night.build()},
   // each shot: how long, camera from/to, look from/to (from the Ward's gate), words, and what happens
-  list(){const w=(x,y,z)=>V3(WARD.x+x,3+y,WARD.z+z),a=this.a;return[
+  list(){const w=(x,y,z)=>V3(WARD.x+x,3+y,WARD.z+z),a=this.a;if(this.who==='tam'){const g=(x,y,z)=>V3(TGR.x+x,NL.W.h(TGR.x,TGR.z)+y,TGR.z+z),bx=TBENCH[0]-.5,bz=TBENCH[1]-1.1;return[{fight:true,d:999,go:()=>Night.start(Night.TAM)},Object.assign({},Night.TAMEND,{c:[g(bx+2.6,1.9,bz+3.4),g(bx+1.3,1.6,bz+2.2)],l:[g(bx,1.2,bz),g(bx+.05,1.3,bz)],go:()=>{Night.close();Fight.close();this.night(false);for(const o of this.all())o.root.visible=false;a.drop.visible=false;P.x=TGR.x;P.z=TGR.z+6;NL.stream(true);for(let i=0;i<30;i++)NL.stream(false);Tam.home();$('odaBlack').style.opacity=0}})]}return[
     {fight:true,d:999,go:()=>Night.start(Night.ODA)},
     {d:4.2,yard:true,k:'',t:'“And that’s how I died. Mind the oven.”',c:[YV(6.2,1.7,-397.4),YV(3.9,1.45,-395.5)],l:[YV(.3,1.1,-391.2),YV(.4,1.35,-391.3)],
       go:()=>{Night.close();Fight.close();this.far();this.night(false);for(const o of this.all())o.root.visible=false;a.drop.visible=false;P.x=YO.x;P.z=YO.z-392;NL.stream(true);for(let i=0;i<30;i++)NL.stream(false);Oda.home(true)}}]},
@@ -98,11 +98,11 @@ const Weight={has:false,cd:0,CD:6,on:false,ghost:null,cracks:[],
   use(){if(!this.has||G.mode!=='play'||!NLH.on||Dlg.on||G.paused||anyPanel()||Mill.in)return;if(this.cd>0){callout('Still too heavy. A moment.');return}if(Horse.riding||['down','dead','rest','sit','wake','roll'].includes(P.act))return;
     if(!this.ghost){this.ghost=hammerIn(1);const m=new THREE.MeshBasicMaterial({color:new THREE.Color(.62,.3,.07),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});this.ghost.traverse(o=>{if(o.isMesh){o.material=m;o.castShadow=false}});this.gm=m}
     P.buf=null;startAct('hv');this.on=true;P.weight=true;this.cd=this.CD;pr.R.hand.add(this.ghost);this.ghost.visible=true;Snd.chargeUp();setTimeout(()=>Snd.swing(true),420)},
-  land(){this.on=false;P.weight=false;const fx=Math.sin(P.r),fz=Math.cos(P.r),x=P.x+fx*2.4,z=P.z+fz*2.4,y=H(x,z);let n=0;G.hitstop=.14;G.trauma=1;Snd.slam();Snd.boom();Quince.strike(x,z,9);if(Gran.in&&Gran.ph()===1&&Math.hypot(x-Gran.pl.x,z-Gran.pl.z)<3.4)Gran.act('gran',2);
+  land(){this.on=false;P.weight=false;const fx=Math.sin(P.r),fz=Math.cos(P.r),x=P.x+fx*2.4,z=P.z+fz*2.4,y=H(x,z);let n=0;G.hitstop=.14;G.trauma=1;Snd.slam();Snd.boom();Quince.strike(x,z,9);Lark.strike(x,z,9);if(Gran.in&&Gran.ph()===1&&Math.hypot(x-Gran.pl.x,z-Gran.pl.z)<3.4)Gran.act('gran',2);
     for(const f of FOES.slice()){if(f.dead)continue;const dx=f.x-P.x,dz=f.z-P.z,d=Math.hypot(dx,dz);if(d>8.5||(Math.abs(angD(P.r,Math.atan2(dx,dz)))>1.25&&d>2.6))continue;n++;
       // guard or no guard: the shield is simply not there any more
       if(f.D.shield){if(f.remote)NLNet.send(f.owner,'ham',{f:f.fid});f.D=Object.assign({},f.D,{shield:0});dropShield(f.rig);emit(f.x,f.y+1.2,f.z,{n:22,c:[1.4,1.1,.8],sp:6,up:2,life:.9,size:.14,grav:9});popNum(f.x,f.y+2.7,f.z,'Shield broken','big');Snd.clang(1)}
-      const boss=f.D.boss||f.type==='tyrant'||f.herald;if(!boss){f.act='hurt';f.actT=0;f.atk=null;f.poise=0}f.hit(stats().heavy*2.1*(1-d*.04),true,P.x,P.z,true);const k=d<1?1:d;if(!boss){f.vx+=dx/k*13;f.vz+=dz/k*13}}
+      const boss=f.D.boss||f.type==='tyrant'||f.herald;if(!boss){f.act='hurt';f.actT=0;f.atk=null;f.poise=0}f.hit(stats().heavy*2.1*(1+.035*(save.level-1))*(1-d*.04),true,P.x,P.z,true);const k=d<1?1:d;if(!boss){f.vx+=dx/k*13;f.vz+=dz/k*13}}
     ringFx(x,z,4,[3.4,2,.6]);ringFx(x,z,7,[2.6,1.4,.4]);emit(x,y+.3,z,{n:60,c:[.34,.27,.19],sp:7,up:3.5,life:1.1,size:.5,grav:8,spread:1.2});emit(x,y+.4,z,{n:40,c:[3.6,2,.6],sp:9,up:1,life:.7,size:.16,grav:3,spread:.6});this.crack(x,y,z,P.r);
     return n},
   crack(x,y,z,r){const L=[],R=mulberry((x*91+z*37)|0);for(let i=0;i<11;i++){const a=r+(R()-.5)*2.4;let px=0,pz=0,q=a,w=.24;for(let k=0;k<4;k++){const l=.5+R()*.7,nx=px+Math.sin(q)*l,nz=pz+Math.cos(q)*l;L.push(part(box(w,.02,l),'#2a211a',{p:[(px+nx)/2,.05,(pz+nz)/2],r:[0,q,0]}));px=nx;pz=nz;q+=(R()-.5)*.9;w*=.68}}
@@ -112,7 +112,7 @@ const Weight={has:false,cd:0,CD:6,on:false,ghost:null,cracks:[],
     if(this.has&&pr&&NLH.on){pr.halo.scale.setScalar(.62+Math.sin(time*2)*.05);pr.halo.material.color.setRGB(2,1.05,.3)}
     const el=$('odaPane');if(el&&this.has){const k=Math.round((1-this.cd/this.CD)*100);if(k!==this._k){this._k=k;el.style.setProperty('--k',k+'%');el.classList.toggle('rdy',k>=100)}}},
   // whoever is in the party has it, wherever they are in the north
-  sync(){const h=NLH.on&&Story.is()&&Story.p('oda')>=5;if(h===this.has)return;this.has=h;$('odaPanes').classList.toggle('hidden',!h);$('tWeight').classList.toggle('hidden',!(h&&isTouch))}};
+  sync(){const h=NLH.on&&Story.is()&&Story.p('oda')>=5;if(h===this.has)return;this.has=h}};
 
 /* ---------- her story ---------- */
 const Oda={s:0,oda:null,help:0,chk:0,
@@ -188,4 +188,4 @@ function poseOda(n,dt,time){const r=n.r;if(n.base==='knead'&&!(Dlg.on&&Dlg.npc==
 
 /* ---------- joining it to the engine ---------- */
 {const u0=updateNPCs;updateNPCs=(dt,time)=>{const T=G.paused?0:dt;Oda.tick(T,time);if(Oda.oda)Oda.watch();const o=Oda.oda,sp=o?o.sp:0;u0(dt,time);if(o&&Oda.oda===o&&o.r.root.visible){o.sp=o.v/3.2;poseOda(o,T,time)}}}
-$('tWeight').addEventListener('pointerdown',e=>{e.preventDefault();Weight.use()});
+$('tWeight').addEventListener('pointerdown',e=>{e.preventDefault();Pane.use()});
