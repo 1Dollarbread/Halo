@@ -1,0 +1,23 @@
+
+/* ===================== what Tam's Ear hears further off =====================
+   Every note also finds up to three things worth walking to: a waystone nobody has lit, one of his camps, a landmark, wild
+   horses, something lying in the grass, somebody left unburied, a fighter looking for work. Each gets a thin light and a name
+   for a while. Only whoever blew the note sees them. And while an enemy is heard, arrows bend a little towards it. */
+const Far3={L:[],LAST:45,
+  find(){const W=NL.W,C=[],near=(k,L,far,name,y=0)=>{let b=null,bd=far;for(const s of L){const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>14&&d<bd){bd=d;b=s}}if(b)C.push({k,o:b,x:b.x,z:b.z,d:bd,w:bd/far,name:typeof name==='function'?name(b):name})};
+    near('way',Ways.stones().filter(s=>!Ways.isLit(s)),1100,'A waystone, unlit');near('camp',Posts.all().filter(s=>!Posts.mine(s)),900,'One of his camps');{const seen=Marks.seen();near('mark',W.sites.filter(s=>s.k==='landmark'&&!seen.includes(s.mark)),1200,'Something very big')}
+    near('item',NL.items,120,'Something in the grass');const H2=[];for(const L of Horse.herds.values())H2.push(...L);if(Horse.list().length<HORSE_MAX)near('horse',H2,130,'Wild horses');near('mate',[...Comp.offers.values()],400,'Somebody looking for work');
+    const B=[];for(const c of NL.ch.values())B.push(...c.bodies);near('body',B,160,'Somebody left behind');return C.sort((a,b)=>a.w-b.w).slice(0,3)},
+  listen(){if(Ins()||Cut.on)return;this.clear();const L=this.find();if(!this.g){this.g=new THREE.Group();scene.add(this.g);this.geo=new THREE.CylinderGeometry(.5,.9,70,10,1,true);const y=this.geo.attributes.position,c=[];for(let i=0;i<y.count;i++){const v=y.getY(i)>0?0:1;c.push(.25*v,1*v,.5*v)}this.geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));this.mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})}
+    this.until=performance.now()+this.LAST*1000;L.forEach((q,i)=>{q.m=new THREE.Mesh(this.geo,this.mat);q.m.frustumCulled=false;this.g.add(q.m);q.tag=document.createElement('div');q.tag.className='npct';q.tag.style.color='#b8f0c8';$('tags').appendChild(q.tag);q.at=performance.now()+700+i*450;this.L.push(q)})},
+  drop(q){this.g.remove(q.m);q.tag.remove();const i=this.L.indexOf(q);if(i>=0)this.L.splice(i,1)},
+  clear(){for(const q of this.L.slice())this.drop(q)},
+  update(){if(!this.L.length)return;const now=performance.now();if(!NLH.on||now>this.until){this.clear();return}const hide=Ins()||Cut.on||G.mode!=='play';this.g.visible=!hide;this.mat.opacity=.55*clamp((this.until-now)/4000,0,1);
+    for(const q of this.L.slice()){const go=now>q.at;if(go&&!q.sang){q.sang=1;const d=Math.hypot(q.x-P.x,q.z-P.z)||1,k=Math.min(1,28/d);Ear3.note(TUNE_HZ[[0,2,4][this.L.indexOf(q)%3]],P.x+(q.x-P.x)*k,P.z+(q.z-P.z)*k,.24,0,1.1,{far:70})}
+      if(q.o.x!==undefined&&(q.k==='horse'||q.k==='mate')){q.x=q.o.x;q.z=q.o.z}const dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz)||1;if(d<9||(q.k==='item'&&!NL.items.includes(q.o))){this.drop(q);if(d<9)Snd.chime();continue}
+      const k=Math.min(1,150/d),x=P.x+dx*k,z=P.z+dz*k,y=H(x,z);q.m.visible=go;q.m.position.set(x,y+34,z);const w=.5+Math.min(1,d/150)*1.1;q.m.scale.set(w,1,w);
+      _v.set(x,y+3+Math.min(9,d*.05),z).project(camera);if(hide||!go||_v.z>1||Math.abs(_v.x)>1||Math.abs(_v.y)>1){q.tag.style.display='none';continue}const t=`${q.name}<small>${d>999?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m'}</small>`;if(q._t!==t){q._t=t;q.tag.innerHTML=t}q.tag.style.display='block';q.tag.style.opacity='1';q.tag.style.left=(_v.x*.5+.5)*innerWidth+'px';q.tag.style.top=(-_v.y*.5+.5)*innerHeight+'px'}},
+  // an arrow leans towards whatever has been heard, if it was going roughly that way anyway
+  bend(s,dt){if(!NLH.on||s.nb)return;const v=Math.hypot(s.vx,s.vz)||1;if(s.sk&&(s.sk.dead||s.sk.gone))s.sk=null;if(!s.sk){let bw=.42;for(const f of FOES){if(f.dead||f.gone||f.fake||!Ear.known(f))continue;const dx=f.x-s.x,dz=f.z-s.z,d=Math.hypot(dx,dz);if(d<1||d>48)continue;const a=Math.acos(clamp((dx*s.vx+dz*s.vz)/(d*v),-1,1));if(a<bw){bw=a;s.sk=f}}if(!s.sk)return}
+    const f=s.sk,dx=f.x-s.x,dz=f.z-s.z,d=Math.hypot(dx,dz)||1;if((dx*s.vx+dz*s.vz)<0){s.sk=null;s.nb=1;return}const k=1-Math.exp(-dt*9),hy=H(f.x,f.z)+(f.D.beast?.7:1.15)*(f.D.scale||1);s.vx=lerp(s.vx,dx/d*v,k);s.vz=lerp(s.vz,dz/d*v,k);s.vy=lerp(s.vy,(hy-s.y)/Math.max(.05,d/v)+ARROW_G*d/v*.5,k);if(Math.random()<.5)emit(s.x,s.y,s.z,{n:1,c:[.6,2.2,1.1],sp:.1,up:0,life:.4,size:.09,grav:0})}};
+{const u0=Ear.update;Ear.update=function(dt,time){u0.call(this,dt,time);Far3.update()}}

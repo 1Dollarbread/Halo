@@ -429,7 +429,7 @@ function gameFrame(draw,step){
   const facing=camera.getWorldDirection(_a).dot(SUN);rays.uniforms.uSun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);rays.uniforms.uStr.value=(sunScreen.z<1?clamp(facing*1.6-.3,0,1):0)*(NLH.on?.35:1);rays.enabled=QS().rays>0&&rays.uniforms.uStr.value>.002;
   grade.uniforms.uT.value=time%100;grade.uniforms.uLow.value=damp(grade.uniforms.uLow.value,G.mode==='play'&&P.hp/stats().hp<.3?1:0,3,rdt);
   if(diagPulse.t>=0){diagPulse.t+=rdt;_a.set(diagPulse.x,H(diagPulse.x,diagPulse.z)+1,diagPulse.z).project(camera);grade.uniforms.uDC.value.set(_a.x*.5+.5,_a.y*.5+.5);grade.uniforms.uDiag.value=Math.min(1,diagPulse.t/.9);if(diagPulse.t>.9){diagPulse.t=-1;grade.uniforms.uDiag.value=-1}}
-  Snd.music(Wood.in?null:G.mode==='intro'||Cut.on?'intro':G.mode==='play'||G.mode==='create'?'village':null);
+  Snd.music(Wood.in||Marsh.in?null:G.mode==='intro'||Cut.on?'intro':G.mode==='play'||G.mode==='create'?'village':null);
   if(G.mode==='create')Thumb.pump(2);
   if(draw)composer.render(rdt)}
 

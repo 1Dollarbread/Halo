@@ -81,7 +81,7 @@ const Wild={L:[],geo:{},t:0,
       if(W.siteAt(x,z,wet?0:4)||W.roadDist(x,z)<4)continue;if(wet?(h<W.WATER-.35||h>W.WATER+.6):h<W.WATER+.3)continue;if(FOES.some(f=>!f.dead&&Math.hypot(f.x-x,f.z-z)<18))continue;
       const q=up?[1,2]:WILD[bb].find(k=>k[0]===n)[2],c=Math.min(q[0]+Math.floor(Math.random()*(q[1]-q[0]+1)),this.cap()-this.L.length),fl={};for(let i=0;i<c;i++){const px=x+(Math.random()-.5)*(n==='bird'?5:10),pz=z+(Math.random()-.5)*(n==='bird'?5:10);if(W.h(px,pz)<W.WATER-(wet?.4:-.2))continue;this.make(n,px,pz,fl)}return}},
   update(rdt,dt,time){const now=performance.now();if(now-this.t>1300){this.t=now;this.spawn();for(const a of this.L.slice())if(Math.hypot(a.x-P.x,a.z-P.z)>(a.K.soar?170:105)||a.alt>34)this.drop(a)}
-    if(dt<=0)return;const loud=(Horse.riding&&P.sp>.9)||P.act==='atk'||P.act==='heavy'?1.7:P.sp>1.25?1.35:P.sp<.6?.7:1;
+    if(dt<=0)return;const loud=Hush.hides(P)?.3:(Horse.riding&&P.sp>.9)||P.act==='atk'||P.act==='heavy'?1.7:P.sp>1.25?1.35:P.sp<.6?.7:1;
     for(const a of this.L){const K=a.K,dx=a.x-P.x,dz=a.z-P.z,d=Math.hypot(dx,dz);a.t-=dt;
       if(K.soar){a.r+=dt*.32;a.x=a.hx+Math.sin(a.r)*22;a.z=a.hz+Math.cos(a.r)*22;this.pose(a,dt,time);a.root.position.set(a.x,W_h(a.x,a.z)+a.alt+Math.sin(time*.4+a.seed)*2,a.z);a.root.rotation.set(0,a.r+Math.PI/2,0);a.b[0].rotation.z=-.35;continue}
       // who frightens it: the Warden, or an enemy

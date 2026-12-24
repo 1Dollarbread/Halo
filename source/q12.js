@@ -11,7 +11,7 @@
    without sound sees the notes instead (Ear3.show). */
 // the hollow: eight cells across and HR deep; HIN is how far the ground falls short of the edge of a cell
 const HR=10,HIN=1.7;
-const WD0={x:-6200,z:-4300},WC=11,WODD=[[0,2,1,4,2],[0,2,2,3,2]],WOODL={x:0,z:0},inWood=(x,z)=>x<-4500&&z<-3900;
+const WD0={x:-6200,z:-4300},WC=11,WODD=[[0,2,1,4,2],[0,2,2,3,2]],WOODL={x:0,z:0},inWood=(x,z)=>x<-4500&&z<-3900&&z>-4900;
 const EU={uE:{value:[0,1,2].map(()=>new THREE.Vector4(0,0,-99,0))}};
 // a material that shows itself only where the ring of an echo has just passed
 function echoMat(m){const c=m.clone();c.onBeforeCompile=q=>{Object.assign(q.uniforms,EU);q.vertexShader='varying vec3 vEw;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 ew=vec4(transformed,1.);\n#ifdef USE_INSTANCING\new=instanceMatrix*ew;\n#endif\nvEw=(modelMatrix*ew).xyz;}');

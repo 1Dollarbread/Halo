@@ -50,7 +50,7 @@ class Foe{
   get rad(){return this.D.rad}
   // struck by the Warden (or a remote Warden's swing on this screen when local is false)
   hit(dmg,heavy,fx,fz,local,sb){if(this.dead)return;if(this.fake&&!this.remote){Lark.pop(this,local);return}this.cloak=false;if(this.remote){if(local)this.netHit(dmg,heavy,fx,fz);return}const D=this.D,w=Wpn.def(),dx=this.x-fx,dz=this.z-fz,d=Math.hypot(dx,dz)||1;let blocked=false;
-    if(D.shield&&!(heavy&&(local?w.shieldBreak:sb))){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield;blocked=true}}
+    if(D.shield&&!(heavy&&(local?w.shieldBreak:sb))){const front=Math.abs(angD(this.r,Math.atan2(-dx,-dz)))<1.1;if(front&&this.act!=='hurt'){dmg*=1-D.shield*(Ear.known(this)?.5:1);blocked=true}}
     // the Herald of Certainty's ward: only a heavy blow gets through, and it shatters the ward
     if(this.ward){if(heavy){this.ward=false;this.wT=this.rage?4:6;this.poise=0;ringFx(this.x,this.z,3,[2.6,2.6,3]);Snd.clang(.9)}else{dmg*=.15;blocked=true}}
     if(this.diag>0)dmg*=1.35;if(this.state==='wander'||this.state==='idle'||this.state==='patrol')dmg*=1.25;
@@ -122,8 +122,8 @@ class Foe{
       else if(D.flee&&this.hp<this.max*D.flee){this.state='flee';this.fleeT=6;this.dropToken()}
       else{face=toP;
         // bosses: their own tricks, and fury at half health
-        if(D.special)D.special(this,dt,T,dist);if(D.rage&&!this.rage&&this.hp<this.max*.5){this.rage=true;this.dmgK*=1.25;this.cdK=(this.cdK||1)*.7;callout(`${D.n} rages!`)}
-        if(D.drum){if(Math.random()<dt*.9){for(const f of FOES)if(!f.dead&&f!==this&&Math.hypot(f.x-this.x,f.z-this.z)<14)f.buff=3;emit(this.x,this.y+1.6,this.z,{n:6,c:[2.4,.8,.5],sp:2,up:1,life:.6,size:.12});Snd.thud?.()}
+        if(D.special&&!Hush.on(this))D.special(this,dt,T,dist);if(D.rage&&!this.rage&&this.hp<this.max*.5){this.rage=true;this.dmgK*=1.25;this.cdK=(this.cdK||1)*.7;callout(`${D.n} rages!`)}
+        if(D.drum){if(!Hush.on(this)&&Math.random()<dt*.9){for(const f of FOES)if(!f.dead&&f!==this&&Math.hypot(f.x-this.x,f.z-this.z)<14)f.buff=3;emit(this.x,this.y+1.6,this.z,{n:6,c:[2.4,.8,.5],sp:2,up:1,life:.6,size:.12});Snd.thud?.()}
           const want=9;const l=dist||1;if(dist<want){tx=-dx/l*spd*.7;tz=-dz/l*spd*.7}}
         else if(D.ranged&&dist>D.ranged.min*.6){const R=D.ranged,l=dist||1;
           if(dist<R.min){tx=-dx/l*spd*.6;tz=-dz/l*spd*.6}else if(dist>R.max){tx=dx/l*spd*.8;tz=dz/l*spd*.8}

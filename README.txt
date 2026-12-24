@@ -170,10 +170,21 @@ Land you claim (0.12, worlds founded from now on)
     smaller when there is one Warden (crewN). Fourteen camps (Posts, site kind "outpost", "prog" op-<site id>) are held by five
     of G.P.T.'s soldiers each; beaten, they are places to rest and travel to. Eight more waystones stand by the roads. The
     shop (Shop) shows a card for each thing with its price. All of it is in old worlds too.
+  - Nan Teasel (0.18, source/q17.js to q20.js): a ferry landing near Perrin's Landing in every new world (site kind "nan",
+    put last). q17 her, her landing and her power (Hush); q18 the marsh (Marsh), made from the world's seed, at x -6200,
+    z -4960 and north: every bell moves the water with its ribbon, low water is walked and high water sailed. Marsh.walkA and
+    walkC find the fewest moves (they check each marsh, and give Nan her last hint); Marsh.timed picks the timed parts. What
+    the bells have done travels as "marsh" messages and is not saved. q19 her memory (Night.NAN); q20 Perrin's Landing:
+    three horns that call soldiers, and a captain with a horn of his own. "prog": nan (1 met, 2 told, 5 power won, 6 promise),
+    nan-r0 to nan-r2, and under the liberation's id -d<n> crews and -c<n> horns.
+  - The powers away from their towns (0.18): Tam's Ear gives everything heard a weak spot (f.diag), halves its shield, turns
+    its mark red as it winds up, bends your arrows towards it, and finds up to three things worth walking to (Far3, q21.js).
+    Nan's Hush walks with whoever used it: no calls, horns, spells or arrows, nobody notices you, a first blow lands far
+    harder (UNHEARD), those not on top of you lose you, and horses and animals stay calm. Each kill takes 2 s off both waits.
   - The two first towns (0.14, source/q2.js and q3.js): the first story heard is the five Wardens (Mother Sorrel), the
     other the four Heralds (Wil Harrow). It plays for everyone near the cloth; the rest get the quest. In the party
-    record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Three of the five Wardens are not in the game
-    yet: for now, asking around in a freed Warden's town finds a trace of them. (Oda and Tam are in: see above.)
+    record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Two of the five Wardens are not in the game
+    yet: for now, asking around in a freed Warden's town finds a trace of them. (Oda, Tam and Nan are in: see above.)
 
 Parties and the clock (Stage 1)
   Every Warden is in a party: one world seed, one 50-hour clock, a member list and a short log.

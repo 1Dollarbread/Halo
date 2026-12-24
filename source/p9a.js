@@ -251,6 +251,11 @@ const NLGen=(()=>{
           const[a,b]=flat(x,z);if(a<WATER+.8||b-a>2.6+ease*4)continue;const s={id:sites.length,k,name:(k==='waystone'?'Waystone of ':'')+nm()+(k==='outpost'?' Camp':''),x,z,r};sites.push(s);n++;
           const q=r+40,i0=Math.floor((x-q)/CELL),i1=Math.floor((x+q)/CELL),j0=Math.floor((z-q)/CELL),j1=Math.floor((z+q)/CELL);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)put(i,j,{s})}};
       put2('waystone',22,8,700,14,46,-3500,-330);put2('outpost',19,14,430,20,64,-3450,-230)}
+    // Nan's landing, in the marsh by Perrin's Landing (0.18): last of all, so nothing already there moves
+    if(ru===2){const Q=world.towns.find(t=>t.warden==='nan');if(Q){const flat=(x,z)=>{let a=1e9,b=-1e9;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const h=height(x+i*15,z+j*15);if(h<a)a=h;if(h>b)b=h}return[a,b]};let best=null,bs=1e9;for(let pass=0;pass<4&&!best;pass++)for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){const x=Q.x+i*31+7,z=Q.z+j*31+4,d=Math.sqrt((x-Q.x)*(x-Q.x)+(z-Q.z)*(z-Q.z));if(d<128||d>(pass?370:310))continue;if(pass<2&&biome(x,z)!=='marsh')continue;if(Math.abs(x)>X1-150||z<Z0+150||z>-160)continue;
+          let ok=true;for(const p of sites){const e=Math.sqrt((p.x-x)*(p.x-x)+(p.z-z)*(p.z-z));if(e<p.r+(pass>1?32:44)){ok=false;break}}if(!ok||giantD(x,z)<(GT?GT.R:0)+44)continue;const r2=world.roadDist(x,z);if(r2<(pass>2?20:34)||pathD(x,z)<44)continue;const[a,b]=flat(x,z);if(a<WATER+(pass>1?.05:.4))continue;const v=(b-a)*14+Math.abs(d-170)*.2+(terr[world.terrAt(x,z).id].site===Q.id?0:50);if(v<bs){bs=v;best={x,z}}}
+        if(!best)best={x:Q.x,z:Q.z+150};const t={id:sites.length,k:'nan',name:'The ferry landing',x:best.x,z:best.z,r:26,warden:'nan'};sites.push(t);world.nan=t;
+        const q=t.r+40,i0=Math.floor((t.x-q)/CELL),i1=Math.floor((t.x+q)/CELL),j0=Math.floor((t.z-q)/CELL),j1=Math.floor((t.z+q)/CELL);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)put(i,j,{s:t})}}
     return world}
   // a short digest of a world: used by tests and to check two computers built the same thing
   function digest(w){let h=2166136261;const mix=v=>{const s=String(v);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}};

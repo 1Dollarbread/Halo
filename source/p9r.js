@@ -127,12 +127,12 @@ const Horse={riding:false,mine:null,herds:new Map(),chkT:0,post:null,nameFor:nul
     const w=this.wildNear();let calming=null;
     for(const[key,L]of this.herds){for(const x of L){if(Math.hypot(x.x-P.x,x.z-P.z)>130)continue;
         // running, fighting or galloping nearby sends the whole herd off
-        const d=Math.hypot(x.x-P.x,x.z-P.z),loud=(input.sprint&&P.sp>1.2)||(this.riding&&P.sp>2.2),fight=['l1','l2','l3','hv','draw','drawH','loose'].includes(P.act);
+        const hs=Hush.hides(P),d=Math.hypot(x.x-P.x,x.z-P.z),loud=!hs&&(input.sprint&&P.sp>1.2)||(this.riding&&P.sp>2.2),fight=!hs&&['l1','l2','l3','hv','draw','drawH','loose'].includes(P.act);
         if(x.state!=='flee'&&((loud&&d<16)||(fight&&d<12))){this.spook(L,P.x,P.z);break}
         if(x===w&&!this.riding&&this.list().length<HORSE_MAX)calming={x,key};else if(x.calm>0){x.calm=Math.max(0,x.calm-dt/1.4);if(x.calm===0&&x.started){x.started=false;this.spook(L,P.x,P.z);callout('It bolted. Walk up slowly, then hold E and keep still.')}}
         this.think(x,dt,W);x.sp=Math.hypot(x.vx,x.vz);x.g.root.position.set(x.x,H(x.x,x.z),x.z);x.g.root.rotation.y=x.r;horsePose(x.g,x.sp,dt,time,x.state==='graze')}}
     if(calming){const x=calming.x,still=moveVec().l<.25&&P.act==='idle';
-      if(input.useHeld&&still){x.state='calm';x.started=true;x.calm=Math.min(1,x.calm+dt/3.2);x.r=dampAng(x.r,Math.atan2(P.x-x.x,P.z-x.z),3,dt);if(Math.random()<dt*1.4)x.g.head.rotation.x-=.25;
+      if(input.useHeld&&still){x.state='calm';x.started=true;x.calm=Math.min(1,x.calm+dt/(Hush.hides(P)?1.2:3.2));x.r=dampAng(x.r,Math.atan2(P.x-x.x,P.z-x.z),3,dt);if(Math.random()<dt*1.4)x.g.head.rotation.x-=.25;
         if(x.calm>=1)this.tame(x,calming.key)}
       else if(x.calm>0){x.calm=Math.max(0,x.calm-dt/1.4);if(x.calm===0&&x.started){x.started=false;this.spook(this.herds.get(calming.key),P.x,P.z);callout('It bolted. Walk up slowly, then hold E and keep still.')}}}
     this.hud()},

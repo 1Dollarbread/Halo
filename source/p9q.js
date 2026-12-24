@@ -45,7 +45,7 @@ const HUD_HELP=[
   ['.tl .items>span:nth-child(2)','Level','Your level.'],
   ['#raceTag','Your people','Your people, and the gift they give you.'],
   ['#sts','Effects','What is affecting you: burning (roll to put it out), bleeding, or drowsy (it slows you).'],
-  ['#odaPanes','Powers of the five','Each great Warden can lend the party a power. The gold one is Oda\'s Weight, one great blow that breaks any guard. The green one is Tam\'s Ear, which shows every real enemy near you. Z uses the lit one, and N changes which is lit.'],
+  ['#odaPanes','Powers of the five','Each great Warden can lend the party a power. The gold one is Oda\'s Weight, one great blow that breaks any guard. The green one is Tam\'s Ear, which shows every real enemy near you and where it is weak, guides your arrows, and hears far-off things worth finding. The blue one is Nan\'s Hush: a quiet that walks with you for eight seconds. No horns, no calls, no arrows, and nobody notices you. Z uses the lit one, and N changes which is lit.'],
   ['#clock','Your land','How many towns and villages are free. In a world from before 0.12: the war clock, the time left before the Last Stand.'],
   ['#compass','Compass','Which way you face. Gold diamond: your order. Flame: a village under attack. House: the camp. Teal: a lit waystone. Red: the spire. Blue: a friend.','big'],
   ['#obj','Your order','The order you are following, and how far away it is. M opens the map to pick another.','big'],

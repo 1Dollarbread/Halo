@@ -70,6 +70,8 @@ const NLNet={seq:0,evs:[],last:new Map(),seed:0,proxies:new Map(),arrows:[],take
     else if(e.k==='gran')Gran.heard(e);
     else if(e.k==='ear')Ear.hear(+e.x||0,+e.z||0);
     else if(e.k==='blow')Wood.heard(e);
+    else if(e.k==='hush')Hush.hear(+e.x||0,+e.z||0,from);
+    else if(e.k==='marsh')Marsh.heard(e,from);
     else if(e.k==='news')News.take(e,from);
     else if(e.k==='pact'&&Net.host&&e.a&&typeof e.a==='object'&&['ctrl','done','prog','ca','ord','herald','won','reb','res','camp'].includes(e.a.k)){const a=e.a;if(a.k==='ctrl')a.dv=clamp(+a.dv||0,-40,100);Party.act(a)}
     else if(e.k==='hit'){const f=FOES.find(f=>f.id===e.f&&!f.remote);if(f&&!f.dead){if(e.g)f.diag=Math.max(f.diag,.5);

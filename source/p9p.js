@@ -52,7 +52,7 @@ function arrowBundle(){const L=[];for(let i=0;i<4;i++){const a=i/4*TAU;L.push(pa
 /* ----- arrows in flight (the player's) ----- */
 const SHOTS=[];
 class Shot{constructor(x,y,z,vx,vy,vz,dmg,heavy){Object.assign(this,{x,y,z,vx,vy,vz,dmg,heavy,t:0,stuck:0});this.m=new THREE.Mesh(arrowGeo(),M.flat);this.m.scale.setScalar(1.15);scene.add(this.m);SHOTS.push(this)}
-  update(dt){if(this.stuck){this.stuck-=dt;return this.stuck>0}
+  update(dt){if(this.stuck){this.stuck-=dt;return this.stuck>0}if(Ear.has||this.sk)Far3.bend(this,dt);
     const steps=Math.max(1,Math.ceil(Math.hypot(this.vx,this.vy,this.vz)*dt/.4)),h=dt/steps;
     for(let i=0;i<steps;i++){this.t+=h;this.vy-=ARROW_G*h;const px=this.x,pz=this.z;this.x+=this.vx*h;this.y+=this.vy*h;this.z+=this.vz*h;
       const gy=H(this.x,this.z);if(this.y<gy+.02){this.y=gy+.06;this.stuck=6;this.place();Snd.thud();emit(this.x,gy+.1,this.z,{n:6,c:[.8,.7,.55],sp:1.2,up:.6,life:.4,size:.12,grav:4});return true}
