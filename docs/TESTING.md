@@ -15,7 +15,7 @@ First time: `cd tests/play && npm install`. It needs Chrome or Chromium (set `CH
 | `node tests/play/examples/fight-bot.js '[[1,0.8]]'` | A bot fights the dragon: `[uses powers and tanks, how well it dodges]`. Needs `playpage.py works` first |
 | `node tests/play/examples/two-players.js` | Two browsers in the Hearthworks. Run `node peersrv.js` beside it first |
 
-**The lint has 13 known errors** (`Response`, `DecompressionStream`, `sessionStorage`, and functions that are wrapped on
+**The lint has 16 known errors** (`Response`, `DecompressionStream`, `sessionStorage`, and functions that are wrapped on
 purpose). One more than that is yours. It catches the worst mistakes: names used twice, or never defined.
 
 ### Writing a check
