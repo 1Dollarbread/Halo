@@ -891,7 +891,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
    ===================================================================== */
 const CFG={
   // the version shown in the corner of the title screen and in the pause menu (build.py fills it in from VERSION)
-  VERSION:'0.20.0 (8a9756)',
+  VERSION:'0.21.0 (3d21ef)',
   PEER_PREFIX:'hallowed-ward-v1-',
   PEERJS_URL:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // The Firebase web app that shares parties online (see README.txt). These values are public by design; firestore.rules
@@ -9672,6 +9672,433 @@ const Rings={g:null,id:null,was:null,hp:{},hh:0,t:0,puff:[4,6,8],waves:[],last:t
   target(m){this.id=m.id;if(Missions.phase(m.id)>=m.waves)return{x:m.x,z:m.z,y:2.4};const Q=this.plan(NL.W);if(Stride.has&&!this.p('d'+(this.next()>=0?this.next():0)))return{x:Q.h.x,z:Q.h.z,y:4};const i=this.next();if(i<0)return{x:m.x,z:m.z,y:2.4};return{x:Q.A[i].x,z:Q.A[i].z,y:4.4}}};
 // going through his ring as he makes it leaves him open
 {const t0=Stride.trip;Stride.trip=function(f,wind){if(f.ringer&&(f.rw>0||f.rq>0)){f.rw=0;f.rq=0;f.rt=9;wind=true;callout('He never saw you coming. Hit him!')}t0.call(this,f,wind);if(f.ringer&&wind){f.act='hurt';f.actT=-2.4;f.diag=Math.max(f.diag,5)}}}
+
+/* ===================== Ingram Holt: the ship in the ice, his story, and Ingram's Stand =====================
+   The last of the five, and the shield. Forty soldiers from Fortywatch stood behind him on the Long Night. His shield held,
+   and they did not. He lives in the hold of an old ship frozen into a pond in the snowfields (W.ingram), and keeps forty
+   small lamps lit there, one for each. His hands shake when he holds anything.
+   In the party record's "prog": ingram 1 = met, 2 = told, 3 = the forty lit, 5 = power given, 6 = promised;
+   ingram-r0 to -r2 the three stretches of ice. Every stretch, and the forty, leaves a letter. The ice is s15b.js, his
+   memory s15c.js. Everything here is registered once with Places (the bottom of this file). */
+const IGR={x:0,z:0},ISHIP={x:0,z:-3,ry:.06},ISPOT=[3.2,9.6],IICE=[0,-17.5],IHOLD=[0,7.6];
+function ingSet(W){if(W.ingram){IGR.x=W.ingram.x;IGR.z=W.ingram.z}}
+const ingAt=(x,z,y=0)=>new THREE.Vector3(IGR.x+x,H(IGR.x+x,IGR.z+z)+y,IGR.z+z);
+
+/* ---------- Ingram himself: very big, very gentle, and never quite still ---------- */
+function ingFace(old){const L=[];for(const s of[-1,1]){L.push(part(ico(.028,1),'#20262d',{p:[s*.09,-.015,.296],s:[.9,1.1,.5],r:[0,s*.33,0]}),part(ico(.009,0),'#eef2f4',{p:[s*.09+.009,.004,.314]}),
+    // heavy brows that worry about everything
+    part(box(.1,.026,.03),old?'#c9c4bb':'#6d5a48',{p:[s*.095,.06,.297],r:[0,s*.33,s*(old?.22:.06)]}),part(ico(.036,1),'#c98e78',{p:[s*.162,-.088,.255],s:[1.1,.7,.4],r:[0,s*.6,0]}))}
+  L.push(part(ico(.034,1),'#c4876c',{p:[0,-.058,.318],s:[1,1.15,1.05]}));if(old)L.push(part(box(.022,.07,.008),'#b88a72',{p:[.13,.04,.284],r:[0,.4,.5]}));return propMesh(L)}
+// a quilted coat in faded Fortywatch blue, a thick scarf, and big mittened hands
+function ingCloth(old){const L=[],R=.325,g=old?'#56697a':'#5f7588',d=old?'#46535f':'#4d5e6d';L.push(part(new THREE.CylinderGeometry(R*1.08,R*1.22,.66,20),g,{p:[0,.66,0],v:.05}));
+  for(let i=0;i<5;i++)L.push(part(new THREE.TorusGeometry(R*(1.1+i*.024),.014,4,20),d,{p:[0,.44+i*.12,0],r:[Math.PI/2,0,0]}));
+  L.push(part(new THREE.CylinderGeometry(R*1.2,R*1.2,.08,20),'#3b3029',{p:[0,.52,0]}),part(box(.12,.1,.03),'#9a8a6a',{p:[0,.52,R*1.21]}),part(new THREE.TorusGeometry(R*1.0,.075,7,20),old?'#8c3b30':'#7a3a2e',{p:[0,.99,0],r:[Math.PI/2,0,0]}),part(box(.12,.34,.05),old?'#8c3b30':'#7a3a2e',{p:[.12,.8,R*1.12],r:[-.12,0,.1]}));return L}
+function ingHead(old){const L=[],c=old?'#b8b3aa':'#6d5a48';L.push(part(new THREE.SphereGeometry(.335,18,8,0,TAU,0,Math.PI*.3),c,{p:[0,.03,-.03],s:[1,.75,1],v:.04}));for(const s of[-1,1])L.push(part(ico(.06,1),c,{p:[s*.3,-.06,.02],s:[.6,1,1]}));return L}
+// the little lamp he always has in his hands
+const ingLamp=()=>{const g=new THREE.Group(),L=[part(cyl(.055,.07,.03,8),'#5a4630',{p:[0,0,0]}),part(cyl(.05,.05,.13,8),'#c9b89a',{p:[0,.08,0]}),part(cone(.065,.06,8),'#5a4630',{p:[0,.17,0]}),part(new THREE.TorusGeometry(.03,.006,4,8),'#5a4630',{p:[0,.22,0]})];g.add(propMesh(L));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(.022,1),M.flame);f.position.y=.085;f.scale.set(1,1.5,1);g.add(f);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.5,.78,.32),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));h.scale.setScalar(.5);h.position.y=.09;g.add(h);g.fl=f;return g};
+function ingRig(young){const r=buildPill({race:0,top:'#d0a080',bot:young?'#474c54':'#3e434a',hair:young?'#6d5a48':'#b8b3aa',head:young?'ironhelm':'none',eyew:'none',beard:young?'chops':'full',extra:'none',scale:1.36}),up=new THREE.Group();up.position.y=-.73;up.add(propMesh(ingCloth(!young)));r.upper.add(up);r.face.add(ingFace(!young));if(!young)r.face.add(propMesh(ingHead(true)));
+  if(young){const s=propMesh([part(cbox4(1.02,1.42,.09),'#6b7a88',{v:.04}),part(ico(.17,1),'#c9b26a',{p:[0,.05,.08],s:[1,1,.5]}),part(box(.08,1.3,.05),'#4b5866',{p:[0,0,.06]}),part(box(.9,.07,.05),'#4b5866',{p:[0,.32,.06]})]);r.shield=s;r.inner.add(s);s.position.set(0,.78,.62)}
+  else{const l=ingLamp();r.lamp=l;r.R.hand.add(l);l.position.set(.02,-.06,.05)}return r}
+
+/* ---------- the ship in the ice ---------- */
+// a hull as a shell: wide in the middle, a pointed bow, a blunt stern that has rotted open onto the hold
+function ingHull(){const g=new THREE.CylinderGeometry(1,1,20,14,10,true,-Math.PI/2,Math.PI);g.rotateX(Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=(z+10)/20,f=u<.5?Math.pow(Math.sin(u*Math.PI),.55):1-Math.pow((u-.5)*2,3)*.18;p.setXYZ(i,x*3.2*f,y*2.6*(.55+.45*f)-(u<.2?(.2-u)*2.4:0),z)}g.computeVertexNormals();return g}
+function ingShip(){const g=new THREE.Group(),L=[],T='#3f3328',T2='#4b3c2e',S='#e9eef2';
+  L.push(part(ingHull(),T,{v:.05}));{const h=ingHull();h.scale(-.97,.97,.985);L.push(part(h,'#2b221c'))}
+  // strakes along the side, the rail, the deck boards (some gone), a broken mast and its fallen yard
+  for(let k=0;k<4;k++)for(const s of[-1,1])L.push(part(box(.06,.09,17-k*1.2),T2,{p:[s*(3.15-k*.25),-.45-k*.55,-.6+k*.3],r:[0,s*-.01,s*(.2+k*.15)]}));for(const s of[-1,1])L.push(part(box(.16,.16,18.6),T2,{p:[s*3.12,.05,-.4]}));
+  for(let i=0;i<22;i++){if(i===6||i===7||i===15)continue;const z=-9+i*.82;L.push(part(box(Math.min(6,6.4*Math.pow(Math.sin(clamp((z+10)/20,0,1)*Math.PI),.55)+.1),.08,.74),i%2?'#5a4836':'#524130',{p:[0,-.05,z],v:.06}))}
+  L.push(part(cyl(.22,.26,6.4,8),'#4d3d2c',{p:[0,3.1,-2.6],r:[.05,0,.08]}),part(cone(.3,.7,6),'#4d3d2c',{p:[0,6.4,-2.4],r:[.2,0,.1],s:[1,1,.6]}),part(cyl(.1,.12,7.4,6),'#4d3d2c',{p:[2.6,.6,1.2],r:[0,.4,1.38]}));
+  // snow on the deck and against the windward side, and icicles off the rail
+  for(let i=0;i<9;i++)L.push(part(ico(1,1),S,{p:[(i%3-1)*1.6,.05,-7.5+i*1.9],s:[1.1,.2,1.2],j:.1,v:.03,seed:i}));for(let i=0;i<7;i++)L.push(part(ico(1.3,1),S,{p:[-3.3,-1.4,-7+i*2.4],s:[.9,.7,1.6],j:.12,seed:i+9}));
+  for(let i=0;i<14;i++)L.push(part(cone(.05,.26+(i%3)*.12,4),'#d6e6f0',{p:[3.15,-.14-(i%3)*.06,-8+i*1.2],r:[Math.PI,0,0]}));
+  // the hold: shelves down both sides, a cot, a stove, and a curtain he never draws
+  for(const s of[-1,1])for(const y of[-1.3,-.4])L.push(part(box(.42,.06,7.6),'#6a5440',{p:[s*2.25,y,3.6]}));L.push(part(box(1.1,.38,2.2),'#5a4632',{p:[-1.2,-1.85,1.2]}),part(box(1,.1,2),'#8c3b30',{p:[-1.2,-1.6,1.2]}),part(cyl(.32,.36,.9,8),'#2a2726',{p:[1.3,-1.7,.4]}),part(cyl(.07,.07,2.4,6),'#2a2726',{p:[1.3,-.3,.4]}));
+  // a plank to step down into the hold, and the stern post
+  L.push(part(box(1.1,.08,2.6),'#6a5440',{p:[0,-1.75,8.9],r:[-.52,0,0]}),part(box(.3,3,.3),T2,{p:[0,-1,9.6]}));
+  const m=propMesh(L);m.receiveShadow=true;g.add(m);
+  // forty small lamps on the shelves, one for each of them
+  const F=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.045,1),M.flame,40),K=new THREE.InstancedMesh(cyl(.06,.07,.13,6),new THREE.MeshLambertMaterial({color:'#8a7a5e'}),40),o=new THREE.Object3D();g.userData.fl=[];
+  for(let i=0;i<40;i++){const s=i<20?-1:1,j=i%20,y=j<10?-1.27:-.37,z=.4+(j%10)*.7;o.position.set(s*2.2,y+.07,z);o.scale.setScalar(1);o.updateMatrix();K.setMatrixAt(i,o.matrix);o.position.y+=.13;o.scale.set(1,1.5,1);o.updateMatrix();F.setMatrixAt(i,o.matrix);g.userData.fl.push([s*2.2,y+.2,z])}F.instanceMatrix.needsUpdate=K.instanceMatrix.needsUpdate=true;F.frustumCulled=K.frustumCulled=false;g.add(K,F);g.userData.F=F;
+  const li=new THREE.PointLight(new THREE.Color(1,.62,.3),14,13,1.6);li.position.set(0,-.5,4.4);g.add(li);g.userData.li=li;
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.4,.7,.28),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.22}));gl.scale.set(4,2.4,1);gl.position.set(0,-.9,6.4);g.add(gl);return g}
+// the pond: a sheet of grey ice round the hull, a lamp post at each step of the road north, and the path out onto the long ice
+function ingLand(){const g=new THREE.Group();{const f=new THREE.CircleGeometry(19,40);f.rotateX(-Math.PI/2);const p=f.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),w=1+Math.sin(Math.atan2(x,z)*5)*.06;if(r>19*w*.96){p.setX(i,x*w*.96);p.setZ(i,z*w*.96)}p.setY(i,H(IGR.x+p.getX(i),IGR.z-6+p.getZ(i))+.06)}const m=new THREE.Mesh(f,new THREE.MeshStandardMaterial({color:'#a9bcc8',roughness:.55,metalness:.05}));m.position.set(IGR.x,0,IGR.z-6);m.receiveShadow=true;g.add(m)}
+  const s=ingShip();s.position.copy(ingAt(ISHIP.x,ISHIP.z,1.45));s.rotation.set(.04,ISHIP.ry,.12);g.add(s);g.userData.ship=s;
+  // the road posts: dark until the forty are lit
+  const P0=[],fl=[];for(let i=0;i<7;i++){const x=Math.sin(i*1.7)*1.2,z=-15-i*3.1,y=H(IGR.x+x,IGR.z+z);P0.push(part(cyl(.07,.09,1.6,6),'#4a3c2e',{p:[x,y+.8,z]}),part(box(.26,.3,.26),'#3a3028',{p:[x,y+1.72,z]}),part(cone(.21,.2,4),'#2c2622',{p:[x,y+1.97,z],r:[0,Math.PI/4,0]}));fl.push([x,y+1.72,z])}
+  const pm=propMesh(P0);pm.position.set(IGR.x,0,IGR.z);g.add(pm);g.userData.road=fl.map(([x,y,z])=>{const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.5,.8,.34),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));h.scale.setScalar(1.6);h.position.set(IGR.x+x,y,IGR.z+z);g.add(h);return h});
+  scene.add(g);return g}
+function ingDress(W,c){const s=W.ingram;if(!s||!MDL.ready||!Places.w('ingram'))return;const CH=NL.CH,inC=(x,z)=>x>=c.x0&&x<c.x0+CH&&z>=c.z0&&z<c.z0+CH;if(c.x0>s.x+60||c.x0+CH<s.x-60||c.z0>s.z+60||c.z0+CH<s.z-60)return;const X=s.x,Z=s.z,R=mulberry(s.id*53+11),put=(n,x,z,ry=0,k=1,o)=>{if(inC(X+x,Z+z))odaPut(n,X+x,Z+z,ry,k,o)};
+  put('sled',6.4,12.4,.7);put('fishrack',-6.8,10.6,-.3,1.1);put('drift',-7.5,-2,1.2,1.4,{obs:false});put('drift',8.2,-8,.3,1.2,{obs:false});put('iceshards',10.5,-14,.4);put('iceshards',-11,-15,2);put('snowrock',12.5,4,1,1.1);put('snowrock',-13,3,2.4);put('woodstack',-4.4,12.6,.2);
+  for(let i=0;i<16;i++){const a=R()*TAU,r=24+R()*14;put(['snowfir_a','snowfir_b','snowfir_s','snowrock'][i%4],Math.sin(a)*r,Math.cos(a)*r*.9,R()*6,.8+R()*.4)}for(let i=0;i<8;i++){const a=R()*TAU,r=20+R()*8;put('snowtwig',Math.sin(a)*r,Math.cos(a)*r,R()*6,1,{obs:false})}
+  // two crates by the stern: one for sitting on, one for the oil
+  const K0=(x,z,ry=0)=>inC(X+x,Z+z)?kit(BW,X+x,Z+z,ry):null;let K;if(K=K0(5.6,10.8,.3)){K.add(box(.9,.7,.9),'#6a5440',{p:[0,.35,0],v:.06});K.add(box(.6,.55,.6),'#5a4632',{p:[1.1,.27,.3],v:.06});K.add(cyl(.12,.14,.4,8),'#4a5866',{p:[1.1,.75,.3]});K.circ(0,0,.6);K.circ(1.1,.3,.45)}}
+
+/* ---------- Ingram's Stand: you don't move ----------
+   For eight seconds you, and any friend within nine metres of you, can't be staggered or knocked down: health can't fall
+   below one, blows land softer, and whoever lands one rocks back off you. Sleep, horses and the wind can't shift you
+   either. Heralds and their like stagger too, and the dragon is felled (Drake.FELL.stand). */
+const Stand={has:false,cd:0,CD:22,LAST:8,R:9,t:99,x:0,z:0,who:null,n:0,g:null,rk:0,
+  sync(){const h=NLH.on&&Story.is()&&Story.p('ingram')>=5;if(h!==this.has){this.has=h;if(h)Pane.cur='ingram'}},
+  can(){return this.has&&G.mode==='play'&&NLH.on&&!Dlg.on&&!G.paused&&!anyPanel()&&!Mill.in&&this.cd<=0&&P.act!=='dead'&&P.act!=='down'},
+  use(){if(!this.has)return;if(this.cd>0){callout('Not yet. Your hands are still shaking.');return}if(!this.can())return;this.cd=this.CD;this.plant(P.x,P.z);for(const[id]of NLNet.north())NLNet.send(id,'ingram',{st:[rnd1(P.x),rnd1(P.z)]})},
+  plant(x,z,who=null){this.x=x;this.z=z;this.t=0;this.who=who;this.n++;this.rk=0;const near=Math.hypot(P.x-x,P.z-z)<70;if(near){Snd.tone('sine',73.4,73,2.6,.32,.5);Snd.tone('triangle',146.8,146,1.8,.07,.6);Snd.clang(.35);G.trauma=Math.max(G.trauma||0,.35);
+      emit(x,H(x,z)+.15,z,{n:46,c:[1.5,1.7,1.9],sp:7,up:.5,life:.9,size:.3,grav:3,spread:1});if(this.mine()){ST.drowsy=0;if(P.act==='sleep')startAct('rise');if(P.act==='hurt')P.act='idle';P.vx=P.vz=0;callout('You don\u2019t move.')}}if(Works.in&&Works.foe()&&this.mine())Drake.fell('stand',!who)},
+  live(){return this.t<this.LAST},
+  // is this Warden inside it? (whoever used it carries it with them)
+  holds(T){return this.live()&&Math.hypot(T.x-this.x,T.z-this.z)<this.R},mine(){return this.holds(P)},
+  boss(f){return!!(f.D.herald||f.D.tyrant||f.D.boss)},
+  // a blow that lands on you while you stand: it rings off, and the one who struck it rocks back
+  rang(fx,fz){const now=performance.now();if(now-(this.rt||0)<120)return;this.rt=now;Snd.clang(.7);emit(P.x,P.y+1.2,P.z,{n:16,c:[1.8,2,2.3],sp:5,up:1,life:.45,size:.12,grav:4});G.hitstop=Math.max(G.hitstop||0,.05);if(fx==null)return;
+    let b=null,bd=5.5;for(const f of FOES){if(f.dead)continue;const d=Math.hypot(f.x-P.x,f.z-P.z),e=Math.hypot(f.x-fx,f.z-fz);if(e<2.6+(f.rad||0)&&d<bd+(f.rad||0)){bd=d;b=f}}if(b)this.rock(b,true)},
+  rock(f,send){if(f.remote){if(send)NLNet.send(f.owner,'ingram',{rk:f.fid});return}if(f.dead)return;const big=this.boss(f),dx=f.x-P.x,dz=f.z-P.z,l=Math.hypot(dx,dz)||1;
+    if(big){if(this.n===f.stood)return;f.stood=this.n;f.atk=null;f.act='hurt';f.actT=-1.1;f.cd=Math.max(f.cd||0,1.6);f.poise=0;popNum(f.x,f.y+3.4*(f.D.scale||1),f.z,'Staggered','big');callout(f.D.tyrant?'He hits you, and you don\u2019t move. He didn\u2019t expect that.':'It hits you, and you don\u2019t move. It reels!');return}
+    f.atk=null;f.act='hurt';f.actT=-.5;f.cd=Math.max(f.cd||0,.9);f.poise=0;f.vx=(f.vx||0)+dx/l*7;f.vz=(f.vz||0)+dz/l*7;if(++this.rk===1)popNum(f.x,f.y+2.4,f.z,'Rocked back','')},
+  build(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),R=mulberry(9);x.translate(128,128);for(let i=0;i<70;i++){const a=R()*TAU,l=60+R()*66;x.strokeStyle=`rgba(225,240,255,${.25+R()*.5})`;x.lineWidth=1+R()*2.2;x.beginPath();let px=Math.cos(a)*18,py=Math.sin(a)*18;x.moveTo(px,py);for(let k=0;k<5;k++){const q=a+(R()-.5)*.7,s=l/5;px+=Math.cos(q)*s;py+=Math.sin(q)*s;x.lineTo(px,py);if(R()<.4){x.moveTo(px,py);x.lineTo(px+Math.cos(q+1.2)*s*.5,py+Math.sin(q+1.2)*s*.5);x.moveTo(px,py)}}x.stroke()}
+    const gr=x.createRadialGradient(0,0,10,0,0,128);gr.addColorStop(0,'rgba(230,242,255,.5)');gr.addColorStop(.25,'rgba(230,242,255,.12)');gr.addColorStop(1,'rgba(230,242,255,0)');x.fillStyle=gr;x.fillRect(-128,-128,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:new THREE.Color(.9,1,1.15),polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-Math.PI/2;m.frustumCulled=false;this.g=m;scene.add(m)},
+  update(dt){if(this.cd>0)this.cd=Math.max(0,this.cd-dt);if(this.has)Places.fill('ingram',1-this.cd/this.CD);if(this.t>this.LAST+.6||!NLH.on){if(this.g)this.g.visible=false;return}if(!this.g)this.build();this.t+=dt;
+    {const a=this.who?remotes.get(this.who):P;if(a&&Math.hypot(a.x-this.x,a.z-this.z)<40){this.x=a.x;this.z=a.z}}
+    const k=easeOut(clamp(this.t/.5,0,1)),o=clamp((this.LAST-this.t)/1.4,0,1),g=this.g;g.visible=true;g.position.set(this.x,H(this.x,this.z)+.06,this.z);g.scale.setScalar(this.R*k);g.material.opacity=o*.85;
+    if(this.mine()){ST.drowsy=0;if(P.act==='sleep')startAct('rise');if(P.hp<1)P.hp=1;if(Math.random()<dt*6)emit(P.x+(Math.random()-.5)*.8,H(P.x,P.z)+.1,P.z+(Math.random()-.5)*.8,{n:1,c:[1.3,1.5,1.7],sp:.4,up:.3,life:.9,size:.16,grav:.2})}}};
+// the hooks: a blow through Gear.onHit, the flinch through Grace, being thrown from a horse through Horse.hit
+{const g0=Gear.onHit,f0=Grace.flinch,h0=Horse.hit;
+  Gear.onHit=function(d,fx,fz){let r=g0.call(this,d,fx,fz);if(Stand.mine()&&r>.05){r=Math.min(r*.55,Math.max(0,P.hp-1));Stand.rang(fx,fz)}return r};
+  Grace.flinch=function(){if(Stand.mine())return false;return f0.call(this)};
+  Horse.hit=function(d,fx,fz){if(Stand.mine()&&this.mine){const r=h0.call(this,d*.3,fx,fz);return r+d*.7}return h0.call(this,d,fx,fz)}}
+
+/* ---------- his story ---------- */
+const INGTXT={
+  meet:['Stop there. Please. If you\u2019ve come about the forty, you can say it from there.','...','Oh. You haven\u2019t. You\u2019ve just come. Well. Come in out of the wind, then. Mind the lamps.','Ingram. Holt. I\u2019d shake your hand, but I\u2019d only rattle it.'],
+  ask:['You\u2019ll want to know what you\u2019d be blaming me for. Everybody should get to know that much.','I\u2019ll tell it standing up. I\u2019m good at standing.'],
+  after:['That\u2019s their lamps out on the ice. Forty of them, along the road home to Fortywatch. I lit them every winter.','I can\u2019t now. The wind gets in between my hands. I hold the flame, and it shakes, and it goes out.','Their families walk out to the lamps sometimes. They leave things. I don\u2019t go and look.','Would you? Keep the wind off. I\u2019ll keep the kettle on.'],
+  wait:['The ice is through there, past the bow.','When the snow starts running, face the wind and get your shield up. Hold it there till it passes. The cold gets into the wood, mind. It won\u2019t last for ever.','Thin ice goes once. You walk it, it\u2019s gone. Think before you step. I never had to. Somebody always told me where to stand.'],
+  forty:['You\u2019ve lit three stretches. There\u2019s one walk left: all forty, start to finish, and the flame mustn\u2019t go out once.','The little lamps won\u2019t give you a light. They\u2019re too small. You have to carry the one flame all the way.'],
+  letters:['You found... those. Those are for me?','I can\u2019t. Look at my hands. I\u2019d tear them.','Would you read them? Out loud. I\u2019ll just stand here.'],
+  // the four letters, in the families' own words
+  L:[['From Bess Avery, whose son was Tom','Ingram. You won\u2019t remember me, but you carried my Tom\u2019s pack for him the whole first day because his boots were wrong. He wrote and told me. Come and have your dinner with us. I\u2019ve set a place every winter. It gets cold.'],
+    ['From the Pell brothers, Corin and Ash','Sir. Our dad stood third from the left. He always said that was the best place in the world, behind you. He said nobody ever got past you. Nobody did, did they. It was the other thing.'],
+    ['From Marta Quell','I walk out to my Jory\u2019s lamp in the spring. Somebody always has it lit before me. I know who. I never said. I\u2019m saying now: thank you. You can stop now if you want. Or not. Either is all right.'],
+    ['From Fortywatch, all of us','We named the town for them. We should have put your name on it too. You were the forty-first. You came home, and we are glad. Please come home the rest of the way.']],
+  take:['...','I kept thinking. If I\u2019d been bigger. If I\u2019d held it longer. If I\u2019d turned round.','They weren\u2019t waiting for me to say sorry. They were waiting for me to come home.','Here. This is the last of it. When the ground goes, and everything in you says run, and you don\u2019t. That\u2019s all it ever was.','Take it. My hands can stop now.']};
+const Ingram={s:0,n:null,chk:0,
+  STEP:[['Go to the ship in the ice',()=>'Near Fortywatch, on the frozen pond'],['Ask him about the Long Night',()=>'E to talk'],['Light the lamps on the ice',()=>Ice.in?Ice.todo():'Past the ship\u2019s bow, onto the ice'],['Light all forty in one walk',()=>Ice.in?Ice.todo():'Past the ship\u2019s bow, onto the ice'],['Take the letters to Ingram',()=>'Back at the ship'],['Go back to the ship',()=>'']],
+  is(){return Story.is()&&!!NL.W.ingram},p(k){return Story.p(k)|0},act(k,ph){Party.act({k:'prog',id:k,ph});Missions.cacheKey='';this.chk=0},
+  step(){const o=this.p('ingram');if(o>=5)return 5;if(o<2)return o;if(o>=3)return 4;return this.p('ingram-r2')?3:2},won(){return this.p('ingram')>=5},
+  letters(){return[0,1,2].filter(i=>this.p('ingram-r'+i)).length+(this.p('ingram')>=3?1:0)},
+  town(){return NL.W.towns.find(t=>t.warden==='ingram')},
+  known(){return this.is()&&(this.p('ingram')>0||(Story.told('five')&&!!this.town()&&Story.found({id:this.town().id})))},
+  card(){const st=this.step(),S=st<5||Ice.in?this.STEP[Math.min(st,4)]:null,o=NL.W.ingram;return S?{id:'ingram',k:'five',site:o.id,x:o.x,z:o.z,title:S[0],who:'Anyone',key:S[1](),help:this.p('ingram')?'Ingram Holt, the shield. He lives in the old ship frozen into a pond near Fortywatch.':'Lamps burn out on the ice near Fortywatch, where nobody lives. Go and see who keeps them.'}:null},
+  target(){const s=this.step(),o=this.n;if(Ice.in)return Ice.aim();if(s===2||s===3)return{x:IGR.x+IICE[0],z:IGR.z+IICE[1],y:2.4};return o?{x:o.x,z:o.z,y:3.2}:{x:NL.W.ingram.x,z:NL.W.ingram.z,y:2.4}},
+  dots(){return this.step()===2?['First stretch','Thin ice','Drifts'].map((n,i)=>(this.p('ingram-r'+i)?'\u25cf ':'\u25cb ')+n).join('   '):this.step()===4?`Letters: ${this.letters()} of 4`:''},
+  say(t,s){if(this.n)Dlg.say('Ingram',t,s||4.6)},
+  home(){const n=this.n;if(!n)return;n.way=null;n.then=null;n.x=IGR.x+ISPOT[0];n.z=IGR.z+ISPOT[1];n.ry=Math.PI*.82;n.base='idle';n.r.root.visible=true},
+  spawn(){if(this.n)return;this.n=mkNPC('ingram','Ingram','',ingRig(false),0,0,0,'idle');this.n.isIng=true;this.n.turn=6;this.home()},
+  gone(){if(!this.n)return;Story.drop(this.n);this.n=null},
+  exit(){if(Ice.in)Ice.out();this.gone();this.pc=null;if(this.g){scene.remove(this.g);this.g=null}},
+  close(){return Math.hypot(P.x-NL.W.ingram.x,P.z-NL.W.ingram.z)<90},
+  tick(dt,time){Stand.sync();Pane.sync();Stand.update(dt);const on=NLH.on&&this.is()&&MDL.ready;if(!on){if(this.n)this.gone();return}ingSet(NL.W);const now=performance.now(),id=Party.cur().code+NL.W.seed;if(this.pc!==id){this.pc=id;Ice.wipe();this.s=this.step();this.hail=this.saw=false;this._v=undefined;if(this.g){scene.remove(this.g);this.g=null}}
+    const away=Mill.in||Gran.in||Wood.in||Marsh.in||Works.in||(!!Places.now()&&!Ice.in),d=Ice.in||Cut.on?0:Math.hypot(P.x-IGR.x,P.z-IGR.z);if((Ice.in||d<140)&&!away)this.spawn();else if(d>175||away)this.gone();
+    if(d<150&&!away&&!Ice.in&&!Cut.on){if(!this.g&&NL.ch.size&&NL.ch.get(NL.key(Math.floor(IGR.x/NL.CH),Math.floor(IGR.z/NL.CH))))this.g=ingLand()}else if(this.g&&(d>175||away||Ice.in)){scene.remove(this.g);this.g=null}
+    if(this.g){const u=this.g.userData,sh=u.ship.userData,lit=this.p('ingram')>=3;sh.li.intensity=14*(1+Math.sin(time*7.3)*.05+Math.sin(time*13)*.03);for(let i=0;i<u.road.length;i++){const h=u.road[i];h.visible=lit;h.material.opacity=.8+Math.sin(time*9+i*2)*.08}}
+    const n=this.n;if(!n)return;if(now-this.chk>300){this.chk=now;NL.W.ingram.name=this.p('ingram')?'Ingram\u2019s ship':'The ship in the ice';const s=this.step();if(s!==this.s){this.s=s;Missions.cacheKey='';if(s<5&&this.close()&&!Missions.manual){Missions.track='ingram';Missions.off=false}if(s===5&&!this.mine)this.gift(true);this.mine=false}}
+    if(Ice.in){Ice.seat(n);return}walkNPC(n,dt);if(this.s===0&&!this.hail&&G.mode==='play'&&!Cut.on&&d<22&&P.act!=='dead'){this.hail=true;this.say(Horse.riding?'You can leave the horse. Nobody steals anything out here. There\u2019s nobody.':'Hello? Mind the ice by the bow. It\u2019s thin.',4.6)}this.watch()},
+  gift(friend){const how=isTouch?'Tap Stand':'Press Z';if(friend&&!this.close()&&!Ice.in){showBanner('Ingram\u2019s Stand',`Your friends won it for all of you. ${how}: for a few breaths, nothing can knock you down`,5600,'#bcd4e6');return}Snd.bell();emit(P.x,P.y+1.2,P.z,{n:60,c:[1.6,1.9,2.4],sp:4,up:2,life:1.2,size:.2,grav:0});
+    showBanner('Ingram\u2019s Stand',`${how}: you and the friends beside you can\u2019t be knocked down, blows land soft, and whoever strikes you rocks back${Pane.list().length>1?`. ${isTouch?'Tap Pane':'N'} changes which power is lit`:''}`,6800,'#bcd4e6')},
+  talk(n){if(!n.isIng)return false;const s=this.s=this.step(),t=this.town(),ours=t&&Story.ours(t),S=stats();
+    if(Ice.in){Dlg.open(n,[Ice.hint()]);return true}
+    if(s===0){Dlg.open(n,INGTXT.meet,()=>{P.hp=S.hp;P.st=S.st;Snd.heal();if(this.p('ingram')<1){this.act('ingram',1);if(!Story.told('five'))showBanner('Ingram Holt','One of the five great Wardens. Alive, and keeping forty lamps lit.',5200,'#bcd4e6')}});return true}
+    if(s===1){Dlg.open(n,INGTXT.ask,()=>{this.telling=true;if(this.p('ingram')<2){this.act('ingram',2);this.saw=true;News.send('is hearing Ingram\u2019s story',0,true)}Cut.play(()=>{this.telling=false;this.after()},'ingram')});return true}
+    if(s===4){Dlg.open(n,INGTXT.letters,()=>this.read());return true}
+    if(s===5&&ours&&this.p('ingram')<6){Dlg.open(n,['I went into Fortywatch yesterday. First time in twelve years. I had my dinner at Bess Avery\u2019s. Twice.','That bridge. They all came over it, the whole town, and I just stood there at the end of it. Like old times. Only nobody fell.','When you go up to the spire, he\u2019ll hit you with everything. All of it at once. It\u2019s the only thing he does that isn\u2019t clever.','I\u2019ll be there. I\u2019ll be the big one at the front, shaking. Don\u2019t mind the shaking. I don\u2019t move.'],()=>{this.act('ingram',6);showBanner('Ingram\u2019s promise','He will be at the spire when you need him.',5000,'#bcd4e6');gainXP(500,P.x,P.y+2.5,P.z)});return true}
+    if(s===5){const L=['Forty-one lamps on the shelf now. I lit one for me. It seemed fair.','The kettle\u2019s always on. That\u2019s not a figure of speech, I\u2019ve lost the lid.',ours?'They keep asking me to stand at the front of things in Fortywatch. Weddings. A goat show. I\u2019m very good at it.':'There\u2019s a bridge in Fortywatch the soldiers hold. Nobody gets across it. I know how they feel.',Nan.p('nan')?'Nan\u2019s alive? She used to make me tea in a cup the size of a thimble. I loved that thimble.':'Some nights I think I hear a bell, very far off. It\u2019s probably the wind. Everything\u2019s the wind out here.','You stand like somebody\u2019s behind you. That\u2019s good. Keep standing like that.'];Dlg.open(n,[L[n.lineI++%L.length]]);return true}
+    Dlg.open(n,s===3?INGTXT.forty:[INGTXT.wait[n.lineI++%INGTXT.wait.length]]);return true},
+  after(){this.s=this.step();if(!this.n)return;if(this.s!==2){this.home();return}setTimeout(()=>{if(!this.n||Ice.in)return;Dlg.open(this.n,INGTXT.after,()=>{if(Missions.track!=='ingram'&&!Missions.manual)Missions.track='ingram'})},500)},
+  watch(){const v=this.p('ingram');if(this._v===undefined){this._v=v;return}if(v>=2&&this._v<2&&!this.saw&&!Cut.on&&!Ice.in&&this.n&&Math.hypot(P.x-this.n.x,P.z-this.n.z)<26&&G.mode==='play'&&P.act!=='dead'&&P.act!=='down'){this.telling=true;Cut.play(()=>{this.telling=false;this.after()},'ingram')}this._v=v},
+  // you read the four letters aloud, one after another, and then he gives you the last of it
+  read(){const n=this.n;if(!n||this.p('ingram')>=5)return;const far={x:n.x,z:n.z},R={name:'You read',x:n.x,z:n.z,r:n.r},L=INGTXT.L,go=i=>{if(i>=L.length){this.take();return}Snd.tick?.();Dlg.open(R,[L[i][0]+':',L[i][1]],()=>setTimeout(()=>go(i+1),250),far)};this.reading=true;go(0)},
+  take(){const n=this.n;this.reading=false;if(!n||this.p('ingram')>=5)return;P.vx=P.vz=0;Snd.cure();Dlg.open(n,INGTXT.take,()=>{if(this.p('ingram')>=5)return;this.mine=true;this.act('ingram',5);this.gift();const txt='won Ingram\u2019s Stand for the party';Party.note(txt);gainXP(1200,P.x,P.y+2.6,P.z);News.send(txt,1200);News.feed(`You ${txt}`);if(Missions.track==='ingram')Missions.track=null;setTimeout(()=>this.say('Go on. I\u2019ll be here. Standing.',4.5),7000)})},
+  prompt(K){if(!this.is()||!this.n||Ice.in)return null;const near=(x,z,r)=>Math.hypot(P.x-IGR.x-x,P.z-IGR.z-z)<r;
+    if(near(IICE[0],IICE[1],3)){if(this.p('ingram')>=2)return{t:`<kbd>${K}</kbd>Walk out onto the ice`,fn:()=>Ice.enter()};return{t:'The ice goes on a long way. <small>Talk to him first</small>',fn:()=>{}}}
+    if(this.p('ingram')>=2&&near(IHOLD[0],IHOLD[1]+2.4,2.2))return{t:`<kbd>${K}</kbd>Remember the Long Night <small>watch it again</small>`,fn:()=>Cut.play(()=>{},'ingram')};return null}};
+// he stands with the little lamp held in both hands, and they never quite keep still
+function poseIngram(n,dt,time){const r=n.r,on=Dlg.on&&(Dlg.npc===n||Ingram.reading),q=Math.sin(time*21)*.035+Math.sin(time*33)*.02,w=on?.3:1;
+  sr(r.R.sh,-.85+q*w,.12,-.18);sr(r.R.el,-1.15,0,0);sr(r.L.sh,-.82-q*w,-.2,.3);sr(r.L.el,-1.25+q*.5,0,0);if(r.lamp)r.lamp.rotation.set(.9+q*2,0,-.1);n.ht=damp(n.ht||0,on?0:Math.sin(time*.27)*.3,2,dt);sr(r.neck,on?.05:.16,n.ht,0);r._rx+=.04;bodyApply(r);pillSync(r,dt,time)}
+{const u0=updateNPCs;updateNPCs=(dt,time)=>{const n=Ingram.n;u0(dt,time);if(n&&Ingram.n===n&&n.r.root.visible)poseIngram(n,G.paused?0:dt,time)}}
+
+/* ---------- the plug ---------- */
+const INGP=Places.add({key:'ingram',warden:'ingram',full:'Ingram Holt',box:{x0:-6560,x1:-5840,z0:-7500,z1:-7000},in:false,quiet:true,safe:true,
+  step:(x,z)=>Ice.step(x,z),push:(o,rad)=>Ice.push(o,rad),solid:(x,y,z,pad)=>Ice.solid(x,y,z,pad),area(){if(this.in)return Ice.area();if(NL.W.ingram&&Math.hypot(P.x-NL.W.ingram.x,P.z-NL.W.ingram.z)<30)return this.p('ingram')?'Ingram\u2019s ship':'The ship in the ice'},
+  spot:()=>NL.W.ingram,out(){Ice.out()},exit(){Ingram.exit()},update(dt,time){Ingram.tick(dt,time);Ice.update(dt,time)},prompt(K){return Ice.in?Ice.prompt(K):Ingram.prompt(K)},
+  dress(c,W){ingSet(W);ingDress(W,c)},far(J,s,W){if(s.k!=='ingram')return false;const y=W.h(s.x,s.z-3);farBox(J,s.x,y-.6,s.z-3,6,2.6,19,.06,'#3f3328');farBox(J,s.x,y+1.6,s.z-5.6,.5,5,.5,0,'#4d3d2c');return true},
+  // the hull is solid
+  pushOut(o,rad){const W=NL.W;if(!W||!W.ingram||!Places.w('ingram'))return;const dx=o.x-IGR.x-ISHIP.x,dz=o.z-IGR.z-ISHIP.z;if(Math.abs(dx)>6||Math.abs(dz)>13)return;const a=3.3+rad,b=10.2+rad,e=dx*dx/(a*a)+dz*dz/(b*b);if(e>=1||e<1e-6)return;const k=1/Math.sqrt(e);o.x=IGR.x+ISHIP.x+dx*k;o.z=IGR.z+ISHIP.z+dz*k},
+  solidOut(x,y,z,pad){const W=NL.W;if(!W||!W.ingram)return false;const dx=x-IGR.x-ISHIP.x,dz=z-IGR.z-ISHIP.z;return dx*dx/11+dz*dz/104<1&&y<H(IGR.x,IGR.z)+1.6},
+  strike(x,z,k){Ice.strike(x,z,k)},talk(n){return Ingram.talk(n)},heard(e,from){if(Array.isArray(e.st)&&e.st.length===2&&e.st.every(isFinite)){Stand.plant(+e.st[0],+e.st[1],from);return}if(e.rk!=null){const f=FOES.find(f=>f.id===e.rk&&!f.remote);if(f)Stand.rock(f,false);return}Ice.heard(e,from)},
+  card(){return Ingram.card()},target(){return Ingram.target()},dots(){return Ice.in?Ice.dots():Ingram.dots()},won(){return Ingram.won()},
+  p(k){return Ingram.p(k)},known(){return Ingram.known()},line(){return this.p('ingram')?'Ingram Holt keeps forty lamps lit here':'Somebody keeps lamps lit out here, on the ice'},tip(){return'lives in the ship in the ice nearby'},
+  found(){return Ingram.won()?'He came into the inn and stood at the back, the way he always did. Somebody bought him a drink. Then everybody did.':'Out on the frozen pond, there\u2019s an old ship. That\u2019s where the lamps are. Knock gently. He\u2019s a big man, and he startles.'},
+  alive:'Somebody keeps forty lamps burning out on the ice, near an old ship. It is marked on your map.',
+  icon(g,x,y,u){g.fillStyle='#9fb4c2';g.beginPath();g.ellipse(x,y+u*.5,u*1.8,u*.75,0,0,TAU);g.fill();g.stroke();g.fillStyle='#4b3c2e';g.beginPath();g.moveTo(x-u*1.3,y-u*.1);g.lineTo(x+u*1.1,y-u*.1);g.lineTo(x+u*1.5,y-u*.7);g.quadraticCurveTo(x,y+u*.6,x-u*1.3,y-u*.1);g.closePath();g.fill();g.stroke();g.fillStyle='#ffd27a';g.beginPath();g.arc(x+u*.1,y-u*1.1,u*.32,0,TAU);g.fill()},
+  memory(cut,w){return Night.ingList(cut)},
+  power:{k:'ingram',n:'Ingram\u2019s Stand',short:'Stand',col:'#bcd4e6',dark:'#25303a',has:false,use(){Stand.use()}}});
+// keep the pane honest about whether the party has it
+{const s0=Stand.sync;Stand.sync=function(){s0.call(this);INGP.power.has=this.has}}
+// the dragon bites down on a Warden who is standing, and her own jaw takes it
+Drake.FELL.stand=[4.2,'Her jaws close on you, and you don\u2019t move. She reels back, stunned. Hit her!'];
+
+/* ===================== The long ice: forty lamps, and the wind =====================
+   Ingram's puzzle. Past his ship's bow the frozen sea goes on for a long way, and the road home to Fortywatch is marked on
+   it with lamps. It lies far outside the map (x -6560 to -5840, z -7000 to -7500), made from the world's seed. You carry
+   one flame. When the wind comes (you can see it coming: the snow starts to run along the ice) it blows the flame out unless
+   something is between it and the wind: a wall of snow, a drift, a raised shield, or at least your own back.
+     the first stretch   one long path, lamps along it, and walls of snow to hide behind. Near the end the wind turns
+     the thin ice        floes and bridges of thin ice: a bridge you have walked on breaks behind you. Light every lamp
+     the drifts          the same, but drifts block some bridges. Dig through (they are shelter too), or go round
+     the forty           all of it at once, forty lamps, and the little lamps can't give your flame back: one walk
+   A lamp you walk past with a flame lights. In the first three, a lit lamp also gives you your flame back. Step into the
+   water and you are back at the start of the stretch, and (if nobody else is in it) the ice freezes over again.
+   Positions are u (east of x -6200) and v (north of z -7020). Which lamps are lit, which bridges are gone and how much of
+   each drift is left are shared by everyone on the ice (net) and not saved; finishing a stretch is ("prog"). */
+const IX=-6200,IZ=-7020,inIce=(x,z)=>x<-4500&&x>-6560&&x<-5840&&z<=-7000&&z>-7500;
+// the forty, by name, in the order their lamps stand along the road
+const FORTY=['Tom Avery','Hal Pell','Jory Quell','Ada Venn','Rook Garrow','Wil Teague','Simmy Lark','Oren Bly','Kit Marrow','Dunstan Hale','Bel Corrigan','Piet Ashdown','Nell Fairly','Abel Strand','Tess Morrow','Gil Harker','Mags Elwin','Lew Thatcher','Corin Pike','Hob Wren','Ivo Saltash','Jem Rudd','Ottilie Crane','Fen Holloway','Bram Tull','Rosa Kettle','Ned Calder','Wynn Ferris','Pip Haddon','Saul Brack','Elsie Doone','Moss Penhallow','Arlo Finch','Cass Werry','Davy Lomax','Hester Lune','Quill Barrow','Tobin Rede','Una Sallow','Will Holt'];
+const Ice={in:false,g:null,seed:null,S:[],v:0,F:1,fl:true,part:-1,moving:false,last:null,on:-1,bar:null,
+  X:u=>IX+u,Z:v=>IZ-v,U:x=>x-IX,V:z=>IZ-z,
+  p(k){return Story.p(k)|0},done(i){return i<3?!!this.p('ingram-r'+i):this.p('ingram')>=3},
+  // ----- making it from the seed -----
+  // a walk that visits every floe of a cols x rows grid once, from the bottom row to the top
+  ham(cols,rows,R,c0){const N=cols*rows,nb=k=>{const i=k%cols,j=Math.floor(k/cols),L=[];if(i>0)L.push(k-1);if(i<cols-1)L.push(k+1);if(j>0)L.push(k-cols);if(j<rows-1)L.push(k+cols);return L},seen=new Uint8Array(N),path=[];let n=0;
+    const go=k=>{path.push(k);seen[k]=1;if(path.length===N){if(Math.floor(k/cols)===rows-1)return true}else if(n<30000){const L=nb(k).filter(q=>!seen[q]).map(q=>[nb(q).filter(r=>!seen[r]).length+R()*.9,q]).sort((a,b)=>a[0]-b[0]);for(const[,q]of L){n++;if(go(q))return true}}path.pop();seen[k]=0;return false};
+    if(go(c0))return path;const s=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)s.push(j*cols+(j%2?cols-1-i:i));return s},
+  // floes on a grid, the walk as bridges, a few bridges more that lead astray, drifts, and walls of snow
+  field(R,o){const{cols,rows,sx,sy,v0,dec,dr,ddr}=o,N=cols*rows,nodes=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)nodes.push({u:(i-(cols-1)/2)*sx+(R()-.5)*2.2,v:v0+j*sy+(R()-.5)*1.8,r:2.2+R()*.5,i,j});
+    const path=this.ham(cols,rows,R,Math.floor(R()*cols)),E=[],has=new Set();for(let k=0;k+1<path.length;k++){const a=path[k],b=path[k+1];E.push({a,b,sol:true,hp:0});has.add(Math.min(a,b)+','+Math.max(a,b))}
+    const C=[];for(let k=0;k<N;k++){if(k%cols<cols-1)C.push([k,k+1]);if(k+cols<N)C.push([k,k+cols])}for(let k=C.length-1;k>0;k--){const q=Math.floor(R()*(k+1));[C[k],C[q]]=[C[q],C[k]]}
+    for(const[a,b]of C){if(E.length>=path.length-1+dec)break;if(!has.has(a+','+b)){E.push({a,b,sol:false,hp:0});has.add(a+','+b)}}
+    // drifts: some on the walk (dig or find another way), some on the bridges that lead astray (shelter, and a temptation)
+    const sol=E.filter(e=>e.sol&&e!==E[0]&&e!==E[E.length-1]),bad=E.filter(e=>!e.sol);for(let k=0;k<dr&&sol.length;k++)sol.splice(Math.floor(R()*sol.length),1)[0].hp=5;for(let k=0;k<ddr&&bad.length;k++)bad.splice(Math.floor(R()*bad.length),1)[0].hp=5;
+    for(const e of E){const A=nodes[e.a],B=nodes[e.b];e.L=Math.hypot(B.u-A.u,B.v-A.v)}
+    return{nodes,E,path,n0:path[0],n1:path[path.length-1],lamps:nodes.map((q,k)=>({u:q.u+.9,v:q.v-.9,k})),cols,rows}},
+  make(seed){const R=NLGen.rng(Math.floor(NLGen.hash(seed&65535,seed>>>16,77,9151)*4294967296)),S=[];
+    // the start: the shore, a brazier and Ingram
+    this.shore={u:0,v:4.5,w:18,d:11};
+    {// the first stretch: a winding path of solid ice, lamps at its bends, walls of snow on the windward side
+      const pts=[[0,9]];for(let k=1;k<=7;k++)pts.push([(k%2?1:-1)*(6+R()*6),9+k*11.6]);const lamps=pts.slice(1).map(([u,v],k)=>({u:u+(k%2?-1.4:1.4),v,k})),walls=[];
+      for(let k=0;k+1<pts.length;k++){const[a,b]=[pts[k],pts[k+1]],th=Math.atan2(b[0]-a[0],b[1]-a[1]),ry=th-Math.PI/2,l=Math.hypot(b[0]-a[0],b[1]-a[1]),nu=-Math.cos(th),nv=Math.sin(th),side=nu<0?1:-1,at=(f,o)=>[a[0]+(b[0]-a[0])*f+nu*side*o,a[1]+(b[1]-a[1])*f+nv*side*o];{const[u,v]=at(.5,3.3);walls.push({u,v,ry,w:Math.min(3.8,l*.4),d:.9,h:1.7})}if(k>=4){const[u,v]=at(.78,-3.3);walls.push({u,v,ry,w:Math.min(3,l*.3),d:.9,h:1.7})}}
+      // a wall that would stand on another bend of the path is left out
+      for(let n=walls.length-1;n>=0;n--){const w=walls[n];let bad=false;for(let k=0;k+1<pts.length&&!bad;k++)for(let f=0;f<=1;f+=.05){const a=pts[k],b=pts[k+1];if(this.inBox(w,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.1)){bad=true;break}}if(bad)walls.splice(n,1)}
+      S.push({i:0,kind:'path',pts,lamps,walls,W:.85,v0:6,v1:96,base:-Math.PI/2,entry:{u:0,v:4.5,w:18,d:11},exit:{u:pts[7][0],v:pts[7][1]+3,w:7,d:5}})}
+    const mk=(i,o,base,ent,ex)=>{const f=this.field(R,o),walls=[];
+      // a wall of snow beside most floes, on whichever side the wind most often comes from in this stretch
+      const ang=(A,B)=>Math.atan2(B.u-A.u,-(B.v-A.v)),hits=w=>f.E.some(e=>{const A=f.nodes[e.a],B=f.nodes[e.b];for(let t=0;t<=1;t+=.05)if(this.inBox(w,A.u+(B.u-A.u)*t,A.v+(B.v-A.v)*t,1))return true;return false})||f.nodes.some(n=>this.inBox(w,n.u,n.v,n.r-.3));
+      f.nodes.forEach((q,n)=>{if(R()>=(i===3?.8:.65))return;const out=f.E.filter(e=>e.a===n||e.b===n).map(e=>ang(q,f.nodes[e.a===n?e.b:e.a]));for(let tries=0;tries<6;tries++){const a=base+(i===3?Math.floor(R()*4)*Math.PI/2+.4*(R()-.5):(R()-.5)*1.4);if(out.some(b=>Math.abs(angD(a,b))<.75))continue;const d=q.r+.75,w={u:q.u+Math.sin(a)*d,v:q.v-Math.cos(a)*d,ry:-a,w:2.4+R()*.6,d:.8,h:1.6};if(hits(w))continue;walls.push(w);break}});
+      S.push(Object.assign(f,{i,kind:'field',walls,base,v0:ent.v-ent.d/2,v1:ex.v+ex.d/2,entry:ent,exit:ex}))};
+    mk(1,{cols:3,rows:3,sx:11,sy:10.5,v0:111,dec:3,dr:0,ddr:0},-Math.PI*.25,{u:0,v:101,w:14,d:6},{u:0,v:141,w:14,d:6});
+    mk(2,{cols:3,rows:4,sx:11,sy:10.5,v0:162,dec:3,dr:2,ddr:1},Math.PI*.5,{u:0,v:152,w:14,d:6},{u:0,v:202.5,w:14,d:6});
+    mk(3,{cols:5,rows:8,sx:8.4,sy:8.6,v0:223,dec:6,dr:3,ddr:1},0,{u:0,v:213,w:20,d:6},{u:0,v:293,w:20,d:9});
+    // the ice between one stretch and the next only holds once the stretch before it is done
+    this.gate=[[[S[0].exit.u,S[0].exit.v],[0,98.5]],[[0,143.5],[0,149.5]],[[0,205],[0,210.5]]];for(const g of this.gate)g.push(3);this.S=S;this.reset(-1)},
+  // every stretch dark and frozen over again (or just one)
+  reset(i){if(i<0||i===3)this.cp=null;for(const s of this.S){if(i>=0&&s.i!==i)continue;s.lit=s.lamps.map(()=>0);if(s.E)for(const e of s.E){e.gone=0;e.mid=0;e.d=e.hp}}},
+  // ----- what everyone on the ice should agree on -----
+  pack(){return{v:this.v,l:this.S.map(s=>s.lit.join('')).join('|'),b:this.S.map(s=>s.E?s.E.map(e=>e.gone?1:0).join(''):'').join('|'),d:this.S.map(s=>s.E?s.E.map(e=>Math.max(0,Math.ceil(e.d))).join(''):'').join('|')}},
+  tell(to){for(const[id,a]of NLNet.north())if((!to||to===id)&&inIce(a.x,a.z))NLNet.send(id,'ingram',this.pack())},
+  heard(e,from){if(!this.in||!this.S.length)return;if(e.ask){this.tell(from);return}const v=+e.v||0;if(v<=this.v||typeof e.l!=='string')return;const L=e.l.split('|'),B=String(e.b||'').split('|'),D=String(e.d||'').split('|');if(L.length!==this.S.length)return;this.v=v;
+    this.S.forEach((s,i)=>{const l=L[i]||'';s.lit=s.lamps.map((_,k)=>l[k]==='1'?1:0);if(s.E)s.E.forEach((q,k)=>{q.gone=(B[i]||'')[k]==='1'?1:0;const n=+((D[i]||'')[k]);q.d=isFinite(n)?Math.min(q.hp,n):q.d})})},
+  changed(){this.v++;this.tell()},
+  // ----- where you can stand -----
+  rect(q,u,v,m=0){return Math.abs(u-q.u)<q.w/2+m&&Math.abs(v-q.v)<q.d/2+m},
+  seg(u,v,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=clamp(((u-a[0])*dx+(v-a[1])*dz)/l2,0,1),x=a[0]+dx*t-u,z=a[1]+dz*t-v;return[Math.sqrt(x*x+z*z),t]},
+  open(s,e){return this.done(s.i)||!e.gone},
+  // what is under this point: 'shelf', 'path', a floe {n}, a bridge {e,t}, or nothing (water)
+  under(u,v,m=0){if(this.rect(this.shore,u,v,m))return{k:'shelf'};for(let g=0;g<3;g++)if(this.done(g)){const G=this.gate[g];if(this.seg(u,v,G[0],G[1])[0]<G[2]/2+m)return{k:'shelf'}}
+    for(const s of this.S){if(v<s.v0-6||v>s.v1+6)continue;if(this.rect(s.entry,u,v,m)||this.rect(s.exit,u,v,m))return{k:'shelf',s};
+      if(s.kind==='path'){for(let k=0;k+1<s.pts.length;k++)if(this.seg(u,v,s.pts[k],s.pts[k+1])[0]<2+m)return{k:'path',s};continue}
+      for(let n=0;n<s.nodes.length;n++){const q=s.nodes[n];if(Math.hypot(u-q.u,v-q.v)<q.r+m)return{k:'floe',s,n}}
+      for(const e of s.E){if(!this.open(s,e))continue;const A=s.nodes[e.a],B=s.nodes[e.b],[d,t]=this.seg(u,v,[A.u,A.v],[B.u,B.v]);if(d<.85+m)return{k:'bridge',s,e,t}}
+      // the thick ice from the shelves to the first floe and from the last one
+      const en=s.nodes[s.n0],ex=s.nodes[s.n1];if(this.seg(u,v,[s.entry.u,s.entry.v],[en.u,en.v])[0]<1.1+m||this.seg(u,v,[ex.u,ex.v],[s.exit.u,s.exit.v])[0]<1.1+m)return{k:'shelf',s}}return null},
+  step(x,z){const u=this.U(x),v=this.V(z),q=this.under(u,v);return!q?-.75:q.k==='bridge'?.16:q.k==='floe'?.28:.32},
+  // walls of snow and drifts are solid; everything else is ice or water
+  wallsNear(v){const L=[];for(const s of this.S){if(v<s.v0-12||v>s.v1+12)continue;for(const w of s.walls)L.push(w);if(s.E)for(const e of s.E){if(e.d>0&&!this.done(s.i)){const A=s.nodes[e.a],B=s.nodes[e.b];L.push({u:(A.u+B.u)/2,v:(A.v+B.v)/2,ry:Math.atan2(B.u-A.u,B.v-A.v),w:1.9,d:1.5+e.d*.12,h:.9+e.d*.18,drift:e})}}}return L},
+  inBox(w,u,v,pad=0){const c=Math.cos(w.ry),s=Math.sin(w.ry),du=u-w.u,dv=v-w.v,a=du*c-dv*s,b=du*s+dv*c;return Math.abs(a)<w.w/2+pad&&Math.abs(b)<w.d/2+pad?[a,b]:null},
+  push(o,rad){if(!this.S.length)return;const u=this.U(o.x),v=this.V(o.z);for(const w of this.wallsNear(v)){const q=this.inBox(w,u,v,rad);if(!q)continue;const c=Math.cos(w.ry),s=Math.sin(w.ry),ea=w.w/2+rad-Math.abs(q[0]),eb=w.d/2+rad-Math.abs(q[1]);let a=q[0],b=q[1];if(ea<eb)a=Math.sign(a||1)*(w.w/2+rad);else b=Math.sign(b||1)*(w.d/2+rad);o.x=this.X(w.u+a*c+b*s);o.z=this.Z(w.v-a*s+b*c)}},
+  solid(x,y,z,pad){if(!this.S.length)return false;const u=this.U(x),v=this.V(z);for(const w of this.wallsNear(v))if(y<3.3+w.h&&this.inBox(w,u,v,pad||0))return true;return false},
+  // ----- the wind: the same gusts for everyone, from the clock -----
+  clock(){return Date.now()/1000+(this.skew||0)},
+  wind(i){const C=i===3?9:10.5,T=this.clock(),k=Math.floor(T/C),t=T-k*C,h=NLGen.hash(k,i,this.seed&65535,4417),gl=(i===3?2.3:2.5)+h*1.3,w0=C-gl-1.7,s=this.S[i];if(!s)return null;let a=s.base;
+    if(i===0)a=Math.PI*(P&&this.V(P.z)>58?(k%2?.5:-.5):-.5);else if(i===3)a=Math.floor(NLGen.hash(k,7,this.seed&65535,881)*4)*Math.PI/2;else a+=(h-.5)*.6;
+    const ph=t<w0?'calm':t<C-gl?'warn':'gust';return{ph,a,wx:Math.sin(a),wz:-Math.cos(a),k:i===1?.75:1,t:ph==='warn'?(t-w0)/1.7:ph==='gust'?(t-(C-gl))/gl:0,left:C-t}},
+  // is the flame out of the wind here? 1 sheltered, .7 your back to it, 0 out in it
+  cover(u,v,W){if(Stand.mine())return 1;if(P.blk&&Math.abs(angD(P.r,W.a))<1.05)return 1;for(const w of this.wallsNear(v))for(let d=.6;d<=3.6;d+=.6)if(this.inBox(w,u+W.wx*d,v+W.wz*d,.05))return 1;const sp=Math.hypot(P.vx||0,P.vz||0);return Math.abs(angD(P.r,W.a+Math.PI))<.9&&sp<3.2?.7:0},
+  // ----- in and out -----
+  fade(fn){if(this.moving)return;this.moving=true;const f=$('fade');f.classList.add('on');P.vx=P.vz=0;setTimeout(()=>{this.moving=false;fn();this.last=[P.x,P.z];f.classList.remove('on')},850)},
+  put(u,v,r=Math.PI){P.x=this.X(u);P.z=this.Z(v);P.vx=P.vz=0;P.r=r;P.y=H(P.x,P.z);P.lock=null;P.act='idle';this.last=[P.x,P.z];camS.yaw=r+Math.PI;camS.pitch=.3;camS.init=false},
+  crowd(i){return NLNet.north().some(([,a])=>inIce(a.x,a.z)&&(i==null||this.at(this.V(a.z))===i))},
+  at(v){for(const s of this.S)if(v>=s.v0-3&&v<=s.v1+3)return s.i;return-1},
+  start(){const r=[0,1,2].map(i=>this.done(i));return this.done(3)?[0,293]:r[2]?[0,213]:r[1]?[0,152]:r[0]?[0,101]:[0,3]},
+  enter(){if(Horse.riding)Horse.dismount();this.fade(()=>{if(!Ingram.is())return;if(this.seed!==NL.W.seed||!this.g){this.drop();this.seed=NL.W.seed;this.make(this.seed);this.build()}this.in=INGP.in=true;this.arm();if(!this.crowd())this.reset(-1),this.v=0;else for(const[id,a]of NLNet.north())if(inIce(a.x,a.z))NLNet.send(id,'ingram',{ask:1});
+    this.put(...this.start());this.F=1;this.fl=true;this.part=-1;this.g.visible=true;this.hand(true);Missions.cacheKey='';this.light();const r=[0,1,2].map(i=>this.done(i));
+    showBanner('The long ice',this.done(3)?'Forty lamps, burning all the way to the horizon.':r[2]?'All forty now. One flame, start to finish.':r[1]?'The drifts have come in across the bridges.':r[0]?'The ice gets thinner from here.':'Keep the wind off the flame.',5400,'#bcd4e6')})},
+  leave(){this.fade(()=>{if(!this.in)return;this.out();P.x=IGR.x+IICE[0]+.5;P.z=IGR.z+IICE[1]+2.5;P.r=Math.PI;camS.yaw=0;camS.pitch=.2;camS.init=false;NL.stream(true);P.y=H(P.x,P.z);Ingram.home()})},
+  out(){this.in=INGP.in=false;this.hand(false);SKY.sun.setRGB(1.4,1,.68);if(this.g)this.g.visible=false;if(this.bar)this.bar.style.display='none';Missions.cacheKey=''},
+  wipe(){this.v=0;this.last=null;if(NL.W&&this.seed===NL.W.seed&&this.S.length){this.reset(-1);return}this.drop();this.seed=null;this.S=[]},
+  drop(){if(this.g){scene.remove(this.g);this.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});this.g=null}},
+  // the flame you carry, in your left hand
+  hand(on){if(!pr)return;if(on&&!this.lamp){this.lamp=ingLamp();this.lamp.scale.setScalar(1.3);pr.L.hand.add(this.lamp);this.lamp.position.set(0,-.08,.06)}if(this.lamp)this.lamp.visible=on},
+  // where Ingram waits: on the shore, by the brazier
+  seat(n){n.way=null;n.x=this.X(-3.2);n.z=this.Z(5.6);n.ry=dampAng(n.ry,Math.atan2(P.x-n.x,P.z-n.z),2,1/60);n.r.root.position.set(n.x,H(n.x,n.z),n.z);n.r.root.rotation.y=n.ry},
+  area(){const s=this.S[this.part];return!s?'The edge of the ice':['The first stretch','The thin ice','The drifts','The forty'][s.i]},
+  // ----- building it -----
+  build(){const g=this.g=new THREE.Group();scene.add(g);const L=[],W=[],q=(geo,c,o)=>L.push(part(geo,c,o)),y0=3;
+    {const w=new THREE.Mesh(new THREE.PlaneGeometry(900,520),new THREE.MeshStandardMaterial({color:'#1a2731',roughness:.12,metalness:.35}));w.rotation.x=-Math.PI/2;w.position.set(IX,y0-.45,IZ-250);g.add(w)}
+    const slab=(u,v,w,d,c='#e6eef3',h=.5)=>{q(box(w,h,d),c,{p:[u,y0+.32-h/2,-v],v:.04});for(let i=0;i<Math.ceil(w*d/14);i++)q(ico(.8+Math.random()*.7,1),'#f2f6f8',{p:[u+(Math.random()-.5)*w*.9,y0+.32,-(v+(Math.random()-.5)*d*.9)],s:[1.4,.25,1.1],j:.1})};
+    slab(this.shore.u,this.shore.v,this.shore.w,this.shore.d);
+    // the brazier and the stool by it
+    q(box(.6,.45,.6),'#6a5440',{p:[-2.4,y0+.55,-6.6]});
+    // braziers, and at the start of each stretch a post with a little bell: ring it to start the stretch again
+    this.fx=[];for(const[a,b]of this.fires()){q(cyl(.5,.35,.6,8),'#2d2a28',{p:[a,y0+.95,-b]});q(cyl(.08,.1,.7,6),'#2d2a28',{p:[a,y0+.5,-b]});for(let i=0;i<3;i++)q(box(.5,.12,.12),'#3a2c20',{p:[a,y0+1.2,-b],r:[0,i*1.05,.3]});this.fx.push([a,b])}
+    for(const s of this.S.slice(1)){const e=s.entry,a=e.u+e.w/2-1.6,b=e.v-e.d/2+1.2;q(cyl(.07,.09,2.2,6),'#4a3c2e',{p:[a,y0+1.4,-b]});q(box(.6,.08,.08),'#4a3c2e',{p:[a+.25,y0+2.45,-b]});q(cyl(.1,.2,.26,8),'#a8893f',{p:[a+.48,y0+2.25,-b]})}
+    for(const s of this.S){slab(s.entry.u,s.entry.v,s.entry.w,s.entry.d);slab(s.exit.u,s.exit.v,s.exit.w,s.exit.d);
+      if(s.kind==='path'){for(let k=0;k+1<s.pts.length;k++){const[a,b]=[s.pts[k],s.pts[k+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(b[0]-a[0],b[1]-a[1]);q(box(4,.5,l+1.2),'#dfe9ef',{p:[(a[0]+b[0])/2,y0+.07,-(a[1]+b[1])/2],r:[0,-ry,0],v:.04});q(cyl(2,2,.5,10),'#dfe9ef',{p:[b[0],y0+.07,-b[1]]})}}
+      else{for(const n of s.nodes){q(cyl(n.r,n.r*1.08,.55,11),'#dde8ee',{p:[n.u,y0+.03,-n.v],j:.12,v:.05});q(ico(n.r*.8,1),'#eef4f7',{p:[n.u+.3,y0+.3,-n.v],s:[1,.12,1],j:.08})}
+        const en=s.nodes[s.n0],ex=s.nodes[s.n1];for(const[a,b]of[[[s.entry.u,s.entry.v],[en.u,en.v]],[[ex.u,ex.v],[s.exit.u,s.exit.v]]]){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(b[0]-a[0],b[1]-a[1]);q(box(2.2,.5,l),'#dfe9ef',{p:[(a[0]+b[0])/2,y0+.07,-(a[1]+b[1])/2],r:[0,-ry,0]})}}
+      // walls of snow: a heaped bank, sometimes an old sledge on its side, sometimes a shield stood up in the snow
+      for(const w of s.walls){const R=mulberry(Math.floor(w.u*31+w.v*17)),pick=R(),c=Math.cos(w.ry),sn=Math.sin(w.ry),at=(a,b,y)=>[w.u+a*c+b*sn,y,-(w.v-a*sn+b*c)];
+        if(pick<.7){for(let i=0;i<4;i++){const a=(i-1.5)*w.w/4;q(ico(1,1),'#f1f5f7',{p:at(a,0,y0+.3),s:[w.w/3.4,w.h*(.7+R()*.35),w.d*.9],r:[0,-w.ry,0],j:.12,v:.03})}}
+        else if(pick<.88){q(box(w.w,.12,w.h*.8),'#5a4632',{p:at(0,.1,y0+.35+w.h*.4),r:[Math.PI/2,-w.ry,0]});q(box(w.w,.5,.5),'#f1f5f7',{p:at(0,.4,y0+.55),r:[0,-w.ry,0]});for(const s2 of[-1,1])q(box(.1,.1,w.h),'#4a3a2b',{p:at(s2*w.w*.4,-.1,y0+.4+w.h*.5),r:[0,-w.ry,0]})}
+        else{for(let i=0;i<3;i++){const a=(i-1)*.95;q(cbox4(.9,1.3,.08),i===1?'#6b7a88':'#5c6a76',{p:at(a,0,y0+.85),r:[-.12+R()*.1,-w.ry,(R()-.5)*.3]});q(ico(.14,1),'#a9965a',{p:at(a,.06,y0+.9),s:[1,1,.5],r:[0,-w.ry,0]})}q(box(w.w,.45,.7),'#f1f5f7',{p:at(0,0,y0+.4),r:[0,-w.ry,0]})}}
+      // the lamps: a short iron post and a little glass head
+      for(const l of s.lamps)W.push(part(cyl(.05,.07,1.25,6),'#3d3733',{p:[l.u,y0+.32+.62,-l.v]}),part(box(.22,.26,.22),'#2f2a26',{p:[l.u,y0+.32+1.35,-l.v]}),part(cone(.18,.18,4),'#2a2522',{p:[l.u,y0+.32+1.57,-l.v],r:[0,Math.PI/4,0]}),part(box(.16,.18,.16),'#a8b4ba',{p:[l.u,y0+.32+1.33,-l.v]}))}
+    {const m=propMesh(L);m.receiveShadow=true;g.add(m);const w=propMesh(W);g.add(w)}
+    // the ice between stretches: there only once the stretch before is done
+    this.gm=this.gate.map(G=>{const[a,b]=G,l=Math.hypot(b[0]-a[0],b[1]-a[1])+1,ry=Math.atan2(b[0]-a[0],b[1]-a[1]),m=propMesh([part(box(G[2],.5,l),'#e2ebf0',{p:[0,0,0]})]);m.position.set((a[0]+b[0])/2,y0+.07,-(a[1]+b[1])/2);m.rotation.y=-ry;g.add(m);return m});
+    // bridges of thin ice, each its own copy so it can crack and go under
+    const bg=box(1.7,.24,1);this.bm=[];for(const s of this.S){if(!s.E)continue;const M2=new THREE.InstancedMesh(bg,new THREE.MeshStandardMaterial({color:'#b5ccd9',roughness:.2,metalness:.05,transparent:true,opacity:.9}),s.E.length),D=new THREE.InstancedMesh(ico(1,1),new THREE.MeshLambertMaterial({color:'#f4f7f9',flatShading:true}),s.E.length);M2.frustumCulled=D.frustumCulled=false;M2.receiveShadow=true;g.add(M2,D);s.M=M2;s.D=D;for(const e of s.E)e.y=0;this.place(s)}
+    // flames and glows for every lamp, lit or not
+    this.lf=[];for(const s of this.S){const F=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.075,1),M.flame,s.lamps.length);F.frustumCulled=false;g.add(F);s.F=F;s.gl=s.lamps.map(l=>{const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.5,.8,.34),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));h.scale.setScalar(2.2);h.position.set(this.X(l.u),y0+1.65,this.Z(l.v));h.visible=false;g.add(h);return h})}
+    this.shift()},
+  // everything above was laid out in u, -v: move it to where the ice really is
+  shift(){for(const o of this.g.children){if(o.isSprite)continue;if(o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===900)continue;if(o.isInstancedMesh)continue;o.position.x+=IX;o.position.z+=IZ}},
+  place(s){const o=new THREE.Object3D(),done=this.done(s.i);s.E.forEach((e,k)=>{const A=s.nodes[e.a],B=s.nodes[e.b],open=done||!e.gone;e.y=damp(e.y||0,open?0:-1.4,3,1/60);o.position.set(this.X((A.u+B.u)/2),3+.14+e.y,this.Z((A.v+B.v)/2));o.rotation.set(0,-Math.atan2(B.u-A.u,B.v-A.v),open?0:.35*(-e.y));o.scale.set(1,1,Math.max(.01,e.L-.4));o.updateMatrix();s.M.setMatrixAt(k,o.matrix);
+    const d=done?0:Math.max(0,e.d);o.position.y=3+.2;o.rotation.set(0,o.rotation.y,0);o.scale.set(1.15*Math.min(1,d/2.5+.25)*(d>0?1:0)+1e-3,.55*(.35+d*.13),.95*(d>0?1:0)+1e-3);o.updateMatrix();s.D.setMatrixAt(k,o.matrix)});s.M.instanceMatrix.needsUpdate=s.D.instanceMatrix.needsUpdate=true},
+  lamps(s,time){const o=new THREE.Object3D(),all=this.done(s.i);s.lamps.forEach((l,k)=>{const on=all||s.lit[k];o.position.set(this.X(l.u),3+.32+1.35,this.Z(l.v));o.scale.set(on?1:1e-3,on?1.4+Math.sin(time*11+k)*.15:1e-3,on?1:1e-3);o.updateMatrix();s.F.setMatrixAt(k,o.matrix);const h=s.gl[k];h.visible=!!on;if(on)h.material.opacity=.72+Math.sin(time*8+k*1.7)*.08});s.F.instanceMatrix.needsUpdate=true},
+  light(dt=1/60){const won=this.done(3),f=won?[.2,.23,.3]:[.13,.16,.22],k=this.lk=this.lk||{f:[...f]};for(let i=0;i<3;i++)k.f[i]=damp(k.f[i],f[i],2,dt);SKY.sun.setRGB(.7,.6,.55);W_.sun.color.setRGB(.7,.76,.9);W_.sun.intensity=.55;W_.hemi.color.setRGB(.42,.5,.66);W_.hemi.groundColor.setRGB(.2,.23,.3);scene.fog.color.setRGB(...k.f);SKY.fog.setRGB(...k.f);SKY.hor.setRGB(k.f[0]*1.25,k.f[1]*1.25,k.f[2]*1.2);SKY.zen.setRGB(k.f[0]*.4,k.f[1]*.45,k.f[2]*.65);scene.fog.density=won?.011:.017;if(Air.mesh)Air.mesh.visible=false},
+  // ----- what you can do -----
+  prompt(K){const k=t=>`<kbd>${K}</kbd>${t}`,u=this.U(P.x),v=this.V(P.z),near=(a,b,r)=>Math.hypot(u-a,v-b)<r;if(this.moving)return{t:'',fn:()=>{}};
+    if(near(0,.6,3.2))return{t:k('Go back to the ship'),fn:()=>this.leave()};if(this.done(3)&&near(0,293,4))return{t:k('Go back to the ship'),fn:()=>this.leave()};
+    if(this.cp&&this.backed!=null&&this.S[3]&&!this.done(3)){const n=this.S[3].nodes[this.backed];if(n&&near(n.u,n.v,n.r+.4))return{t:k('Start the forty from the very beginning <small>if there\u2019s no way on from here</small>'),fn:()=>this.again(3)}}
+    for(const s of this.S){if(s.i===0||this.done(s.i))continue;const e=s.entry;if(near(e.u+e.w/2-1.6,e.v-e.d/2+1.2,1.8)&&this.busy(s))return{t:k('Start this stretch again <small>the ice freezes over</small>'),fn:()=>this.again(s.i)}}return null},
+  // a brazier on the shore and at the start of each stretch
+  fires(){return[[2.4,5],...this.S.slice(1).map(s=>[s.entry.u-s.entry.w/2+1.4,s.entry.v])]},
+  busy(s){return s.lit.some(Boolean)||(s.E&&s.E.some(e=>e.gone||e.d<e.hp))},
+  // Ingram's old shield, for anyone who comes out without one
+  arm(){if(Gear.arm())return;const L=Gear.sh();L.push({t:'kite',d:WPN.kite.dur});save.nl.shOn=L.length-1;persist();Wpn.dress();Wpn.hud(true);showBanner('Ingram\u2019s old shield','\u201cYou\u2019ll want this out there. Face the wind and hold it up: C.\u201d',4600,'#bcd4e6')},
+  // the shield takes the gust, and the frost gets into it: a point of wear every 1.6 seconds
+  frost(dt){const a=Gear.arm();if(!a)return;this.fw=(this.fw||0)+dt;if(this.fw<1.6)return;this.fw-=1.6;const W=WPN[a.t],f0=a.d/W.dur;Gear.wearShield(1);const b=Gear.arm();Snd.tone('sine',1900+Math.random()*600,1500,.12,.03,.2);emit(P.x+Math.sin(P.r)*.55,P.y+1.2,P.z+Math.cos(P.r)*.55,{n:6,c:[1.6,1.8,2],sp:1.2,up:.4,life:.5,size:.07,grav:1});if(!b||b!==a)return;const f=b.d/W.dur;if(f0>=.5&&f<.5)callout('The frost is getting into your shield.');else if(f0>=.25&&f<.25){Snd.crack();callout('Your shield is cracking in the cold!')}},
+  // back to the last ten lamps in the forty: those lamps lit, those bridges gone, standing where you lit the tenth
+  back(say){const c=this.cp,s=this.S[3];if(!c||!s)return this.again(3);this.fade(()=>{s.lit=[...c.lit];s.E.forEach((e,j)=>{e.gone=c.E[j][0];e.d=c.E[j][1];e.mid=0});this.changed();const n=s.nodes[c.k];this.put(n.u,n.v);this.F=c.F;this.fl=true;this.backed=c.k;callout(say||'The flame catches again.')})},
+  again(i){this.backed=null;this.fade(()=>{this.reset(i);this.changed();const s=this.S[i];this.put(s.entry.u,s.entry.v);this.F=1;this.fl=true;Snd.crack();callout('The ice creaks, and freezes over.')})},
+  strike(x,z,k){if(!this.in)return;const u=this.U(x),v=this.V(z);for(const s of this.S){if(!s.E||this.done(s.i))continue;for(const e of s.E){if(e.d<=0)continue;const A=s.nodes[e.a],B=s.nodes[e.b],mu=(A.u+B.u)/2,mv=(A.v+B.v)/2;if(Math.hypot(u-mu,v-mv)>2.2+(k>8?1.6:0))continue;
+      e.d=Math.max(0,e.d-(k>8?99:k>1?2.5:1));emit(x,3.6,z,{n:22,c:[1.6,1.7,1.8],sp:4,up:2.2,life:.8,size:.22,grav:6,spread:.6});Snd.noise(.25,900,300,.8,.12,'lowpass',.1);if(e.d<=0){callout('Dug through.');Snd.straw?.(true,1)}this.changed();return}}},
+  // the flame goes out: in the forty that ends the walk (unless a friend is still carrying one)
+  douse(s){this.fl=false;this.F=0;Snd.noise(.6,2200,400,.6,.14,'highpass',.1);Snd.tone('sine',220,110,.6,.06,.4);emit(P.x,P.y+1,P.z,{n:14,c:[.6,.6,.62],sp:.6,up:1.4,life:1.4,size:.24,grav:-.5});
+    if(s&&s.i===3&&!this.done(3)){if(this.crowd(3)){callout('Your flame is out. Your friends still have theirs.');return}if(this.cp){showBanner('The flame is out','Back to where you last had ten.',3600,'#bcd4e6');setTimeout(()=>this.back(),1200);return}showBanner('The flame is out','Every lamp goes dark with it. From the start of the forty, once more.',4200,'#bcd4e6');setTimeout(()=>this.again(3),1200);return}
+    callout(s&&s.lit.some(Boolean)?'Out. A lit lamp will give it back.':'Out. The brazier at the start will give it back.')},
+  // into the water
+  fall(){if(this.moving)return;Snd.noise(.9,800,120,.6,.3,'lowpass',.3);Snd.tone('sine',140,60,.7,.12,.3);emit(P.x,3,P.z,{n:40,c:[1.1,1.3,1.5],sp:4,up:3,life:.9,size:.2,grav:9});const i=this.at(this.V(P.z)),s=this.S[Math.max(0,i)];if(s&&s.i===3&&this.cp&&!this.done(3)&&!this.crowd(3)){this.back('Cold. Very cold. Back to where you last had ten.');return}
+    this.fade(()=>{if(s&&!this.done(s.i)&&!this.crowd(s.i)&&s.i>0){this.reset(s.i);this.changed()}const e=s?s.entry:this.shore;this.put(e.u,e.v);this.F=1;this.fl=true;callout(s&&s.i>0&&!this.done(s.i)?'Cold. Very cold. And the ice has closed over again.':'Cold. Very cold.')})},
+  // ----- every frame -----
+  update(dt,time){if(this.in&&!inIce(P.x,P.z)&&!this.moving)this.out();if(!this.in||!this.g)return;const play=G.mode==='play'&&!Dlg.on,u=this.U(P.x),v=this.V(P.z),i=this.at(v),s=this.S[i];if(play)this.light(dt);
+    if(i!==this.part){const o=this.part;this.part=i;Missions.cacheKey='';if(i>o&&o>=-1&&s&&play&&!this.done(i)){const T=[['The first stretch','When the snow starts to blow, face into it and hold C to raise your shield. Walk past a lamp to light it.'],['The thin ice','A bridge you walk on breaks behind you. Light every lamp.'],['The drifts','Snow across some of the bridges. Dig, or go round.'],['The forty','Every floe once: each bridge breaks behind you. The little lamps won\u2019t relight your flame.']][i];showBanner(T[0],T[1],4800,'#bcd4e6')}}
+    for(const S of this.S){if(S.E)this.place(S);this.lamps(S,time)}this.gm.forEach((m,g)=>m.visible=this.done(g));
+    for(const[a,b]of this.fx)if(Math.abs(b-v)<70&&Math.random()<dt*24)emit(this.X(a)+(Math.random()-.5)*.5,4.35,this.Z(b)+(Math.random()-.5)*.5,{n:1,c:[3.4,1.4,.4],sp:.3,up:1.8,grav:-1.4,life:.7,size:.3,spread:.2});
+    if(!play||this.moving||P.act==='dead')return this.hud(null);
+    // into the water?
+    if(!this.under(u,v,.45)&&P.act!=='roll'){this.fall();return}
+    const q=this.under(u,v);
+    // thin ice: once you have been out on the middle of a bridge, it goes when you step off it
+    if(q&&q.k==='bridge'){if(q.t>.3&&q.t<.7&&!q.e.mid&&!this.done(q.s.i)){q.e.mid=1;Snd.creak();emit(P.x,3.2,P.z,{n:8,c:[1.2,1.4,1.6],sp:1.5,up:.4,life:.5,size:.1,grav:3})}this.onB=q}
+    else if(this.onB){const b=this.onB;this.onB=null;if(b.e.mid&&!this.done(b.s.i)&&!b.e.gone){b.e.gone=1;b.e.mid=0;Snd.crack();Snd.noise(.7,600,140,.7,.16,'lowpass',.2);const A=b.s.nodes[b.e.a],B=b.s.nodes[b.e.b];emit(this.X((A.u+B.u)/2),3.2,this.Z((A.v+B.v)/2),{n:30,c:[1.2,1.4,1.6],sp:3,up:1.5,life:.8,size:.18,grav:8,spread:1.4});this.changed()}else if(b.e.mid)b.e.mid=0}
+    // the brazier, and the lamps
+    if(Math.hypot(u-2.4,v-5)<2.6)this.arm();
+    for(const[a,b]of this.fires())if(Math.hypot(u-a,v-b)<2.2&&this.F<1&&!(s&&s.i===3&&s.lit.some(Boolean)&&!this.crowd(3))){if(!this.fl)Snd.chime();this.F=1;this.fl=true}
+    if(s){let n=0;s.lamps.forEach((l,k)=>{if(Math.hypot(u-l.u,v-l.v)>1.9)return;if(s.lit[k]||this.done(s.i)){if(s.i<3&&(!this.fl||this.F<1)){if(!this.fl)callout('Lit again.');this.F=1;this.fl=true}return}if(!this.fl)return;s.lit[k]=1;n++;const c=s.lit.filter(Boolean).length;Snd.tone('sine',330*Math.pow(2,(c%12)/12),330*Math.pow(2,(c%12)/12),1.1,.06,.8);emit(this.X(l.u),4.7,this.Z(l.v),{n:14,c:[3,1.6,.6],sp:1.2,up:1,life:.6,size:.1,grav:-1});if(s.i===3){popNum(this.X(l.u),5.2,this.Z(l.v),FORTY[s.path.indexOf(l.k)]||'','');if(c%10===0&&c<40){this.cp={lit:[...s.lit],E:s.E.map(e=>[e.gone,e.d]),k:l.k,F:Math.max(this.F,.6)};callout(c+' lit. If the flame goes out now, you\u2019ll be back here.')}}else if(s.i<3)this.F=1});if(n)this.changed()}
+    // the wind
+    const W=s&&!this.done(s.i)?this.wind(i):null;if(W&&W.ph!=='calm'){const g=W.ph==='gust',k=g?1:W.t,dn=[-W.wx,-W.wz];for(let j=0;j<(g?5:2);j++){const a=Math.random()*TAU,r=2+Math.random()*9,x=P.x+Math.sin(a)*r-dn[0]*6,z=P.z-(Math.cos(a)*r-dn[1]*6);emit(x,3.3+Math.random()*(g?1.8:.4),z,{n:1,c:[1.3,1.4,1.5],sp:.2,up:.1,vx:dn[0]*(g?16:7),vz:-dn[1]*(g?16:7),life:1.1,size:g?.12:.08,grav:.3,spread:.4})}
+      if(W.ph==='warn'&&this.fl&&(this.told|0)<3&&this.wk!==Math.floor(this.clock()/(i===3?9:10.5))){this.wk=Math.floor(this.clock()/(i===3?9:10.5));this.told=(this.told|0)+1;callout(Gear.arm()?'Here it comes. Face the wind and hold C.':'Here it comes. Get behind something!')}
+      if(g&&this.fl&&!Stand.mine()&&P.blk&&Math.abs(angD(P.r,W.a))<1.05)this.frost(dt);
+      if(g&&this.fl){const c=this.cover(u,v,W);this.cov=c;this.F-=dt*(c>=1?0:c>.5?1/(i===3?5.5:4.2):1/(i===3?2.4:1.35))*W.k;if(this.F<=0)this.douse(s)}else this.cov=1;
+      if(!this.ws||this.ws!==W.ph+Math.floor(this.clock()/(i===3?9:10.5))){this.ws=W.ph+Math.floor(this.clock()/(i===3?9:10.5));Snd.noise(g?2.6:1.7,g?300:180,g?900:500,1.1,g?.13:.06,'bandpass',.4)}}
+    else{this.cov=1;if(this.fl&&this.F<1)this.F=Math.min(1,this.F+dt/(i===3?8:5))}
+    // a stretch is done when every lamp in it is lit
+    if(s&&!this.done(s.i)&&s.lit.every(Boolean)){if(s.i<3){Ingram.act('ingram-r'+s.i,1);Snd.bell();showBanner(['The road lamps are lit','The thin ice is behind you','Through the drifts'][s.i],'Tied to the last lamp: a letter. \u201cFor Ingram Holt.\u201d',5200,'#bcd4e6');News.send(`lit a stretch of Ingram\u2019s lamps`,0,true);gainXP(250,P.x,P.y+2.4,P.z)}
+      else{if(Ingram.p('ingram')<3)Ingram.act('ingram',3);Snd.bell();Snd.chord?.();G.trauma=.2;showBanner('The forty are lit','All the way home. And a last letter, from Fortywatch.',6400,'#ffd27a');News.send('lit all forty of Ingram\u2019s lamps',0,true);gainXP(500,P.x,P.y+2.4,P.z)}}
+    this.hud(s)},
+  // the flame, as a thin bar under the middle of the screen
+  hud(s){if(!this.bar){const b=this.bar=document.createElement('div');b.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);width:150px;height:7px;border-radius:4px;background:rgba(20,24,30,.55);box-shadow:0 0 0 1px rgba(255,220,160,.25);pointer-events:none;z-index:30';const i=document.createElement('i');i.style.cssText='display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff9a3c,#ffe2a0)';b.appendChild(i);document.body.appendChild(b)}
+    const on=this.in&&G.mode==='play';this.bar.style.display=on?'block':'none';if(!on)return;const f=this.fl?this.F:0,i=this.bar.firstChild;i.style.width=Math.round(f*100)+'%';i.style.opacity=this.cov<1?(.6+Math.sin(performance.now()/60)*.4):1;if(this.lamp){this.lamp.visible=true;this.lamp.fl.visible=this.fl;this.lamp.fl.scale.set(f*.8+.2,(f*.8+.2)*1.5*(this.cov<1?.7+Math.random()*.5:1),f*.8+.2);this.lamp.children[2].visible=this.fl}},
+  todo(){const s=this.S[this.part];if(!this.fl)return s&&s.lit.some(Boolean)&&s.i<3?'Your flame is out: a lit lamp gives it back':'Your flame is out: the brazier on the shore';if(!s)return'Onto the ice. Take a light from the brazier';if(this.done(s.i))return s.i<3?'On to the next stretch':'Go back to the ship';
+    const n=s.lit.filter(Boolean).length;return[`Lamps ${n} of ${s.lamps.length} \u00b7 shield the flame`,`Lamps ${n} of ${s.lamps.length} \u00b7 thin ice goes once`,`Lamps ${n} of ${s.lamps.length} \u00b7 dig through, or go round`,`${n} of 40 \u00b7 every floe once`][s.i]},
+  dots(){return''},
+  aim(){const s=this.S[this.part];if(!s)return{x:this.X(0),z:this.Z(12),y:4.6};if(this.done(s.i))return s.i<3?{x:this.X(this.S[s.i+1].entry.u),z:this.Z(this.S[s.i+1].entry.v),y:4.4}:{x:this.X(0),z:this.Z(293),y:4.4};if(s.i===0){const k=s.lit.findIndex(q=>!q);const l=s.lamps[k<0?0:k];return{x:this.X(l.u),z:this.Z(l.v),y:4.8}}return null},
+  hint(){const s=this.S[this.part];if(!s)return'Take a light from the brazier. Then out you go. I\u2019ll be here. I\u2019m always here.';if(!this.fl)return'It went out? It does that. It did that to me for twelve years.';
+    return[['When the snow starts running along the ice, that\u2019s the wind coming. Face it and get your shield up. Or get behind something.','Out near the end the wind comes from both sides. It did that to us, too.'],['Thin ice goes once. Look at the whole thing before you take a step. Where does it have to end?','A floe with only one way on is a place you can only finish at.'],['A drift\u2019s a wall. A wall\u2019s shelter. Dig it out and you\u2019ve nothing to hide behind.','You don\u2019t have to dig every one. Some of those bridges go nowhere useful.'],['All of it at once. Take your time. They waited twelve years, they can wait while you think.','The wind out there comes from any side. Watch the snow, and turn your shield to meet it.']][s.i][(this.hn=(this.hn||0)+1)%2]}};
+
+/* ---------- Ingram's telling: the end, and everyone behind him ----------
+   Ingram is the one you see plainly, and the forty from Fortywatch in their rows behind him. He holds the front against
+   everything, and he never turns round: his whole lesson. The plague goes round him instead, and when he does turn there
+   is nobody there, and the spire is already green. He falls last, as he does in everybody's story. */
+{const m0=Night.more,h0=Night.hideAll,s0=Night.start,c0=Night.close;
+Night.more=function(pill,cover){m0.call(this,pill,cover);const S=this.S;
+  {const r=S.ing=ingRig(true);r.U={uSh:{value:new THREE.Vector4(0,0,0,1.65*1.36)},uShD:{value:new THREE.Vector3(.7,0,.3)}};const l=makeLantern();l.g.position.set(.42,.9,.1);l.g.scale.setScalar(1.25);r.inner.add(l.g);r.lan=l.g;r.lit=1;scene.add(r.root)}
+  // the forty: one small figure, drawn forty times, each with its own little light
+  const L=[],C='#5f7588';L.push(part(cyl(.27,.3,.75,8),C,{p:[0,.72,0],v:.05}),part(ico(.27,1),'#d0a080',{p:[0,1.32,0]}),part(new THREE.SphereGeometry(.29,10,5,0,TAU,0,Math.PI*.5),'#8e9196',{p:[0,1.36,0]}),part(cyl(.11,.1,.4,6),'#474c54',{p:[-.12,.2,0]}),part(cyl(.11,.1,.4,6),'#474c54',{p:[.12,.2,0]}),part(cyl(.3,.3,.06,10),'#6b7a88',{p:[-.06,.8,.3],r:[Math.PI/2,0,0]}),part(ico(.07,1),'#c9b26a',{p:[-.06,.8,.34]}),part(cyl(.025,.025,1.9,5),'#5a4630',{p:[.32,1.1,.05]}),part(cone(.06,.2,5),'#9aa0a6',{p:[.32,2.12,.05]}));
+  const geo=mergeGeometries(L);this.F40=new THREE.InstancedMesh(geo,M.flat,40);this.F40.frustumCulled=false;this.F40.castShadow=true;this.g.add(this.F40);this.f40=[];const Rn=mulberry(4040);
+  for(let i=0;i<40;i++){const row=Math.floor(i/8),col=i%8,x=6.4+(col-3.5)*1.05+(row%2)*.3+(Rn()-.5)*.2,z=12-row*1.6+(Rn()-.5)*.25,h=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(1.5,.8,.34),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));h.scale.setScalar(.5);this.g.add(h);this.f40.push({x,z,ry:(Rn()-.5)*.2,h,d:0,t:.2+Rn()*2.6+row*.35,s:.92+Rn()*.14})}
+  // the shields they dropped, for afterwards
+  const D=[];for(let i=0;i<40;i++){const f=this.f40[i],a=Rn()*TAU;D.push(part(cyl(.3,.3,.06,10),i%3?'#5c6a76':'#6b7a88',{p:[f.x+Math.sin(a)*.4,.05,f.z+Math.cos(a)*.4],r:[(Rn()-.5)*.3,a,(Rn()-.5)*.3]}),part(cyl(.025,.025,1.9,5),'#5a4630',{p:[f.x-Math.cos(a)*.6,.04,f.z+Math.sin(a)*.6],r:[0,a,Math.PI/2]}))}this.dropped=propMesh(D);this.g.add(this.dropped)};
+Night.hideAll=function(){h0.call(this);if(this.F40){this.F40.visible=false;for(const f of this.f40)f.h.visible=false;this.dropped.visible=false}};
+Night.start=function(L){s0.call(this,L);this.alive.ing=true;if(this.f40)for(const f of this.f40)f.d=0};
+Night.close=function(){c0.call(this);if(this.F40)this.F40.visible=false}}
+// the forty in their rows. k: how far the plague has gone through them (0 none, 1 all of them)
+Night.rows=function(dt,k=0,o={}){const m=this.F40,q=new THREE.Object3D();m.visible=true;this.f40.forEach((f,i)=>{const go=k>0&&k*3.4>f.t;f.d=go?Math.min(1,f.d+dt*1.6):o.down?1:0;const d=easeIn(f.d);q.position.set(f.x,-d*.22,f.z+d*.4);q.rotation.set(-d*1.45,f.ry+(o.turn||0)*Math.sin(i*1.3)*.2,d*.3*Math.sin(i*2.1));q.scale.setScalar(f.s*(o.k??1));q.updateMatrix();m.setMatrixAt(i,q.matrix);
+  f.h.visible=d<.6&&!o.dark;f.h.position.set(f.x+.34,1.05-d*.6,f.z+.1);f.h.material.opacity=.42*(1-d)*(.9+Math.sin(time*9+i)*.1)});m.instanceMatrix.needsUpdate=true};
+// Ingram himself, with his shield where he wants it: up (u 1), or let down (0)
+Night.ing=function(x,z,ry,dt,q={}){const u=q.up??1,s=this.S.ing.shield,sh=q.shake||0,w=Math.sin(time*27)*.035*sh+Math.sin(time*41)*.02*sh;this.sh('ing',x,z,ry,dt,Object.assign({L:[lerp(-.4,-1.35,u)+w,0,.1,-.4],R:[lerp(-.3,-1.2,u)-w,0,-.1,-.5],lean:.06*u},q));s.position.set(w*.6,lerp(.62,1.02,u)+w*.4,lerp(.5,.66,u));s.rotation.set(lerp(.2,-.12,u),0,w)};
+Night.plague=function(x,z,n=3){for(let i=0;i<n;i++)emit(WARD.x+x+(Math.random()-.5)*3,3.4+Math.random()*1.4,WARD.z+z+(Math.random()-.5)*3,{n:1,c:[.32,.66,.44],sp:.6,up:.3,vz:-4.5,life:1.6,size:.9,grav:-.2,spread:1.2})};
+const IUP={up:1},IHOLDQ={up:1,lean:.12,sq:.04},IX0=6.4,IZ0=13.6;
+Night.ING=[
+  {d:5.2,fi:.9,say:'There were five of us in the gate. And forty behind me, from Fortywatch. Every one of them asked to come.',cam:k=>[[12.4-k*1.6,5.2+k*.5,2.6+k*1.2],[4.6,1.6,21],52],go(){this.army(30)},tick(t,dt){this.row(dt);this.S.shield.root.visible=false;this.sh('oda',.9,7,.02,dt,{L:[-.2,0,.15,-.2],R:[-.1,0,-.2,-.15]});this.ing(IX0,IZ0,-.05,dt,{up:.2});this.rows(dt);this.him(28-t*.4,dt,{sp:.3});this.army(30-t*.4);for(const f of Cut.a.yes)f.nsp=.3}},
+  {d:3.0,say:'I stood in front. That was the whole job. Stand in front, and don\u2019t move.',cam:k=>[[10.4-k*.4,1.7,15.8],[IX0,1.9,IZ0],40],tick(t,dt){this.ing(IX0,IZ0,-.05,dt,{up:lerp(.2,1,easeIO(clamp((t-.8)/.8,0,1))),nod:-.05});this.rows(dt)}},
+  {d:3.0,say:'Tom Avery was right behind me. His boots were wrong. I carried his pack the whole first day.',cam:k=>[[8.8,1.6,15.8-k*.3],[5.8,1.4,9],44],tick(t,dt){this.ing(IX0,IZ0,-.05,dt,IUP);this.rows(dt)}},
+  {d:2.6,say:'Then he came. And everything he had came with him.',cam:k=>[[8.4,1.0,12.6],[5,2.2,28],52],ev:[[.2,()=>Snd.tone('sine',52,46,1.6,.2,.6)],[1.3,()=>Snd.tone('sine',52,46,1.6,.2,.6)]],go(){this.army(30)},tick(t,dt){this.row(dt);this.S.shield.root.visible=false;this.sh('oda',.9,7,.02,dt,{L:[-.2,0,.15,-.2],R:[-.1,0,-.2,-.15]});this.ing(IX0,IZ0,-.05,dt,IUP);this.rows(dt);this.him(27-t*1.4,dt,{sp:.6});this.army(30-t*2.4);for(const f of Cut.a.yes)f.nsp=.8}},
+  {d:2.4,say:'',cam:k=>[[9.8,.85,16.8],[IX0,1.6,IZ0+.4],38],ev:[[.35,()=>{Snd.clang(.9);Cut.shake=.4}],[.95,()=>{Snd.clang(.8);Cut.shake=.35}],[1.5,()=>{Snd.clang(1);Cut.shake=.5}]],go(){this.army(9)},
+    tick(t,dt){const b=Math.max(0,1-Math.abs(t-.36)*7,1-Math.abs(t-.96)*7,1-Math.abs(t-1.52)*7);this.ing(IX0,IZ0,-.05,dt,{...IHOLDQ,sq:.04+b*.1,lean:.12-b*.08});this.rows(dt);Cut.a.yes.forEach((f,i)=>{f.x=WARD.x+IX0+(i%5-2)*1.2;f.z=WARD.z+IZ0+1.8+(i/5|0)*1.4;f.r=Math.PI;f.nsp=0;f.rig.root.visible=i<10});if(b>.9)emit(WARD.x+IX0,4.6,WARD.z+IZ0+.8,{n:10,c:[3.2,2.6,1.4],sp:6,up:1.2,life:.4,size:.1,grav:5})}},
+  {d:2.8,say:'Nothing got past me. Not a sword. Not a spear. Not one.',cam:k=>[[3.2+k*.6,1.3,17.6],[IX0,1.8,IZ0+.6],42],ev:[[.4,()=>Snd.clang(.6)],[1.1,()=>Snd.clang(.6)],[1.7,()=>Snd.clang(.7)],[2.2,()=>Snd.clang(.5)]],go(){this.army(9)},
+    tick(t,dt){this.ing(IX0,IZ0,-.05,dt,IHOLDQ);this.rows(dt);Cut.a.yes.forEach((f,i)=>{f.x=WARD.x+IX0+(i%5-2)*1.2;f.z=WARD.z+IZ0+2+(i/5|0)*1.4;f.r=Math.PI;f.rig.root.visible=i<10})}},
+  {d:2.4,say:'Then a light. That was the one with the bow.',cam:k=>[[1.4,1.5,15.2],[-4.7,1.4,9],50],ev:[[.45,function(){$('odaWhite').classList.add('on');Snd.glass(1)}],[.75,function(){$('odaWhite').classList.remove('on');this.fall('bow')}]],tick(t,dt){const d=easeIO(clamp((t-.8)/.8,0,1));this.sh('bow',-4.7,9,.4,dt,{lean:.1+d*.5,sq:d*.28,L:[-.5-d*1.7,0,.4,-.6-d],R:[-.3-d*1.9,0,-.4,-.6-d]});this.ing(IX0,IZ0,-.05,dt,IUP);this.rows(dt)}},
+  {d:2.3,say:'The quick one. Nobody outruns that.',cam:k=>[[-2.2,1.3,8.8],[2+k,1.2,16],48],ev:[[1.0,function(){this.fall('quick');Snd.tone('sine',120,48,.5,.22,.4)}]],tick(t,dt){const u=Math.min(t,1),d=clamp((t-1)/.35,0,1);this.ring.visible=true;this.ring.position.set(0,.12,17);this.ring.scale.setScalar(2+t*5.4);if(d<1)this.sh('quick',-1+u*4,15.6-u*1.4,1.8,dt,{sp:1.6,lean:.3+d,L:[1.1,0,.7,0],R:[1.1,0,-.7,0]});else this.sh('quick',3,14.2,1.8,dt,{a:'dead',t:2});this.ing(IX0,IZ0,-.05,dt,IUP);this.rows(dt)}},
+  {d:2.2,say:'Then the bell stopped.',cam:k=>[[-2.6,1.2,11.2],[-1.5,3.7-k*1.5,3.4],50],ev:[[.05,()=>{Snd.tone('sine',196,194,1.1,.16,.9)}],[1.2,function(){this.fall('bell')}]],tick(t,dt){this.bellG.visible=true;this.bellG.rotation.z=t<.85?Math.cos(t*5.2)*.5:Math.cos(.85*5.2)*.5*Math.exp(-(t-.85)*9);this.ing(IX0,IZ0,-.05,dt,IUP);this.rows(dt)}},
+  {d:2.8,say:'Then it was her and me. She swung, and I held, and for a minute it looked like enough.',cam:k=>[[.6+k*.8,1.3,20.4],[5,1.6,14.6],44],ev:[[.6,()=>Snd.swing(true)],[.8,()=>{Snd.straw(true,1);Cut.shake=.3}],[1.8,()=>Snd.swing(true)],[2.0,()=>{Snd.clang(.6);Cut.shake=.3}]],tick(t,dt){const w=Math.sin(t*3.4);this.sh('oda',3.8,14.6,.15,dt,{lean:.1,L:[-2.2-w*.6,0,.15,-.2],R:[-2.4-w*.6,0,-.1,-.15]});this.ing(6.3,14.2,-.2,dt,IHOLDQ);this.rows(dt);this.him(18.6,dt,{x:5,lean:.1})}},
+  {d:2.4,say:'She went down. I didn\u2019t see how. I was watching him.',cam:k=>[[8.8,1.4,17.8],[4.6,1.3,14.4],46],ev:[[.5,function(){Snd.crack();Snd.tone('sine',70,30,.5,.35,.2);this.fall('oda');Cut.shake=.5}]],tick(t,dt){const d=easeIn(clamp((t-.45)/.5,0,1));this.sh('oda',3.8+d*.4,14.6-d*.6,.15,dt,d>.6?{a:'dead',t:2}:{lean:.1+d*.6,L:[-.7,0,.15,-.2],R:[-.7,0,-.1,-.15]});this.ing(6.3,14.2,-.2,dt,IUP);this.rows(dt)}},
+  {d:3.0,say:'He didn\u2019t hit me. He\u2019d worked out that he couldn\u2019t.',cam:k=>[[2,2.2,20-k*.4],[6.3,2.4,16.4],40],tick(t,dt){this.ing(6.3,14.2,-.2,dt,IUP);this.rows(dt);this.him(18,dt,{x:6,nod:.15,lean:-.02})}},
+  {d:3.6,still:true,hand:.3,say:'\u2018What a shield,\u2019 he said. \u2018Nothing will ever get through it. Nothing has to.\u2019',cam:k=>[[8.8,2.6,15.2-k*.3],[6,3.1,18],34],tick(t,dt){this.him(18,dt,{x:6,nod:-.1,jaw:.06+Math.max(0,Math.sin(t*6))*.08});this.glow.visible=true;this.glow.position.set(6,3.4,17.6);this.glow.scale.setScalar(3.4+Math.sin(t*3)*.3);this.glow.material.opacity=.3;this.ing(6.3,14.2,-.2,dt,IUP)}},
+  {d:3.0,still:true,say:'I knew what he meant. I didn\u2019t turn round. You don\u2019t ever turn round.',cam:k=>[[6.1,2.2,16.6],[6.3,2.1,14.2],30-k*3],tick(t,dt){this.ing(6.3,14.2,-.2,dt,{up:1,shake:clamp(t/2,0,1),nod:-.06})}},
+  // it goes round him, and through them
+  {d:4.4,still:true,hand:.4,say:'',cam:k=>[[15-k*1.5,9.4+k*.8,19],[6,0,8],52],ev:[[.3,()=>Snd.noise(3.6,200,700,.6,.1,'bandpass',.4)],...[...Array(12)].map((_,i)=>[.6+i*.28,()=>Snd.pluck(174.6*(1-i*.02),0,.03)])],
+    tick(t,dt){this.ing(6.3,14.2,-.2,dt,{up:1,shake:1});this.rows(dt,clamp((t-.4)/3.2,0,1));for(const s of[-1,1])this.plague(6.4+s*(4.6+t*.4),17-t*3.4,3);this.plague(6.4,11-t*2.6,t>1?3:0);this.him(18.4,dt,{x:6})}},
+  {d:3.0,still:true,say:'I held it up the whole time. It held. It held perfectly.',cam:k=>[[9.8,1.1,17.4],[6.3,1.9,14.2],36],tick(t,dt){this.ing(6.3,14.2,-.2,dt,{up:1,shake:1.4,sq:.06});this.rows(dt,1);this.plague(6.4,12,1)}},
+  {d:3.6,still:true,black:t=>clamp((t-3.1)/.4,0,1)*.6,say:'When I turned round there was nobody behind me. Not one of them.',cam:k=>[[7.6+k*.3,3.9,17.4],[6,.3,6],50],tick(t,dt){const u=easeIO(clamp((t-.2)/1.2,0,1));this.ing(6.3,14.2,lerp(-.2,Math.PI-.3,u),dt,{up:lerp(1,.1,u),shake:1.2,nod:.25});this.rows(dt,1,{dark:true});this.dropped.visible=true}},
+  {d:3.4,fi:.4,still:true,hand:.3,say:'And up on the hill, the spire had gone green.',cam:k=>[[-40+k*7,58+k*6,-8-k*6],[-16,138+k*12,-300],60],ev:[[.7,()=>Snd.tone('sine',174.6,160,1.6,.04,.9)],[1.1,()=>Snd.tone('sawtooth',55,82,1.9,.06,.6)]],go(){this.noArmy()},tick(t){this.lampK=t<.3?1:t<.8?(Math.sin(t*46)>.1?.75:.15):0;this.green=clamp((t-.9)/1.4,0,1)}},
+  {d:2.4,still:true,say:'Then he hit me. Just the once. He hadn\u2019t needed to before.',cam:k=>[[10,1.0,12.4],[6.3,1.4,14.6],46],ev:[[.75,function(){Snd.slam();Snd.boom();Cut.shake=.9;this.fall('shield');this.alive.ing=false}]],tick(t,dt){const d=clamp((t-.75)/.45,0,1);this.him(16.6,dt,{x:6,lean:.2,R:[-2.4,0,-.3]});if(d<=0)this.ing(6.3,14.2,Math.PI-.3,dt,{up:.1,shake:1});else this.sh('ing',6.3-d*.4,14.2-d*1.4,Math.PI-.3,dt,{a:'dead',t:.3+d*2,lit:0});this.rows(dt,1,{dark:true});this.dropped.visible=true}},
+  {d:4.4,still:true,black:t=>Math.max(1-t/.7,clamp((t-3.9)/.45,0,1)),say:'Somebody with cold hands found me, and asked if I could stand. I said: that\u2019s all I can do.',cam:k=>[[9.6,.7,10],[6,1.5,12.8-k*.4],50],go(){this.noArmy();this.dawnLight()},tick(t,dt){this.sh('ing',5.9,12.8,Math.PI-.3,dt,{a:'dead',t:2.3,lit:0});this.rows(dt,1,{dark:true});this.dropped.visible=true;const r=Cut.a.doc,u=clamp(t/1.8,0,1);r.root.visible=true;r.root.position.set(WARD.x+8.6-u*1.6,3,WARD.z+10+u*1.4);r.root.rotation.set(0,-.9,0);poseBase(r,t<1.8?.4:0,dt,time);const g=easeIO(clamp((t-1.9)/.9,0,1));sr(r.L.sh,-1.2-g*.3,0,.2);sr(r.R.sh,-1.2-g*.3,0,-.2);r._rx+=.2+g*.4;bodyApply(r);pillSync(r,dt,time)}}];
+Night.INGEND={d:5.6,yard:true,k:'',t:'\u201cForty lamps in the hold. I light them every night. It\u2019s the one thing my hands still do steady.\u201d'};
+// the list Cut plays: the telling, then back to the stern of his ship
+Night.ingList=function(cut){const g=(x,y,z)=>V3(IGR.x+x,H(IGR.x+ISPOT[0],IGR.z+ISPOT[1])+y,IGR.z+z),[bx,bz]=ISPOT;return[{fight:true,d:999,go:()=>Night.start(Night.ING)},Object.assign({},Night.INGEND,{c:[g(bx+3.6,2.3,bz+4),g(bx+2,1.9,bz+2.8)],l:[g(bx-.8,1.6,bz-1.4),g(bx,1.75,bz)],
+  go:()=>{Night.close();Fight.close();cut.night(false);for(const o of cut.all())o.root.visible=false;cut.a.drop.visible=false;P.x=IGR.x+ISPOT[0]+1.2;P.z=IGR.z+ISPOT[1]+3.4;NL.stream(true);for(let i=0;i<30;i++)NL.stream(false);Ingram.home();$('odaBlack').style.opacity=0}})]};
 
 /* ===================== the monsters =====================
    Everyone in G.P.T.'s service is a monster behind a fixed, happy smile. The models are made in Blender
