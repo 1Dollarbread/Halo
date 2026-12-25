@@ -1,0 +1,9 @@
+// a level 14 Warden already in the north of world 4242. Use: const t=await require('../start.js')({prog:{nan:5}});
+// t.E(code) runs code inside the game, t.shot(name), t.view(name,camera,lookAt), t.fin(). In the page: ff(seconds) runs the
+// game fast without drawing, and window.__mortal=1 lets you be hurt
+const H=require('./h.js');const S={made:true,name:'Walt',level:14,settings:{q:1,sens:1,vol:0,inv:false,shake:true},ch1:{intro:true,tut:10,done:true,reward:true},nl:{seed:0,inv:[],cur:0,given:0}};
+module.exports=async(o={})=>{const t=await H('test.html',{save:S,w:o.w||1100,h:o.h||620});const{ev,sleep}=t;t.E=s=>ev(s=>__EV(s),s);const E=t.E;
+await ev(()=>document.getElementById('mSolo').click());await sleep(2500);for(let i=0;i<8&&await ev(()=>__T.Dlg.on);i++){await ev(()=>__T.Dlg.advance());await sleep(200)}
+await E(`Party.rec.seed=${o.seed||4242}`);await ev(()=>__T.NL.doEnter());await E(`openLevelUp=()=>{};window.__hp=setInterval(()=>{if(!window.__mortal){P.hp=stats().hp;clearStatus()}},50);window.__r=composer.render.bind(composer);window.__pn=performance.now.bind(performance);window.__of=0;performance.now=()=>__pn()+__of;window.ff=s=>{composer.render=()=>{};for(let i=0;i<s*30;i++){__of+=1000/30;gameFrame(false,1/30)}composer.render=__r};Party.rec.prog=Object.assign(Party.rec.prog||{},${JSON.stringify(o.prog||{})});0`);await sleep(3500);
+t.view=async(n,c,l)=>{await E(`(()=>{const r=__r;composer.render=()=>{const p=camera.position.clone(),q=camera.quaternion.clone();camera.position.set(${c});camera.lookAt(${l});camera.updateMatrixWorld();r();camera.position.copy(p);camera.quaternion.copy(q)};0})()`);await sleep(1100);await t.shot(n);await E('composer.render=__r;0')};
+t.fin=async()=>{console.log('errors',t.errs.filter(e=>!e.includes('ERR_FAILED')).slice(0,6));await t.done();process.exit(0)};return t};

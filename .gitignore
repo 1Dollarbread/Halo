@@ -7,3 +7,10 @@ art/gpt.blend
 _site/
 .netlify/
 .wrangler/
+
+# test tools: their packages, built pages and pictures
+node_modules/
+tests/play/out/
+tests/play/shots/
+tests/play/package-lock.json
+__pycache__/

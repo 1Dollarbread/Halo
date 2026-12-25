@@ -73,7 +73,7 @@ const Heralds={spawned:new Map(),known:null,t:0,
       if(this.known.size===4&&G.mode==='play')setTimeout(()=>callout('All four Heralds have fallen. The spire stands alone.'),5600)}
     if(!NLH.on||Endgame.won())return;
     for(const k of HERALD_KEYS){if(dead.has(k))continue;const s=this.site(k);if(!s)continue;const key='herald-'+k;
-      if(k==='hunger'&&W.ru===2){Gran.bull(key);continue}if(k==='ash'&&W.ru===2){Works.drake(key);continue}const g=this.spawned.get(key);if(g&&g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(key);
+      if(k==='hunger'&&W.ru===2){Gran.bull(key);continue}if(k==='ash'&&W.ru===2){Works.drake(key);continue}if(W.ru===2&&Places.herald(k)&&Places.herald(k).boss){Places.herald(k).boss(key);continue}const g=this.spawned.get(key);if(g&&g.m.every(f=>f.gone&&!f.dead))this.spawned.delete(key);
       if(this.spawned.has(key)||NLNet.takenBy(key)||!Missions.near(s.x,s.z,120))continue;
       const n=Math.max(1,NLNet.pl.filter(T=>!T.comp&&Math.hypot(T.x-s.x,T.z-s.z)<130).length),sq={m:[]},lvl=W.north(s.z)+.2,h=new Foe('herald_'+k,s.x,s.z-4,sq,lvl);
       h.max=h.hp=Math.round(h.max*(1+.6*(n-1)));h.cdK=.7;h.home={x:s.x,z:s.z-4};sq.m.push(h);sq.lead=h;heraldCrown(h);

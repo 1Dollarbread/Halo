@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "Hallowed Ward: drives the built game in headless Chrome. See docs/TESTING.md",
+  "dependencies": {
+    "@tailwindcss/browser": "^4.1.11",
+    "eslint": "^9",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.4",
+    "puppeteer-core": "^23.11.1",
+    "three": "^0.160.0"
+  }
+}

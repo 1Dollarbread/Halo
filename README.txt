@@ -16,7 +16,9 @@ models/pillfront_parts.glb
 
 source/
   The game's code in the order it is joined into one file:
-  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js p9y.js monsters.js p7.js
+  p1.html p2.js p3.js p4.js p5.js p6.js p6c.js places.js p9a.js p9d.js p9c.js p9l.js p9m.js p9b.js p9e.js p9f.js p9g.js p9h.js p9i.js p9j.js p9k.js p9n.js p9o.js p9p.js p9q.js p9r.js p9s.js p9t.js p9u.js p9v.js p9w.js p9x.js p9y.js monsters.js p7.js
+  s*.js    stage 13 onwards: picked up by build.py by itself, in name order, before monsters.js and p7.js
+  places.js  where those stages plug in, so nobody has to edit the older files (docs/ARCHITECTURE.md)
   p9a-p9g are Phase Two, the Northlands behind Kindlewick's north gate:
     p9a  world generator: one seed builds the same map on every computer
     p9d  weapons (found ones wear out and break; the Warden's blade never does) and status effects (burn, bleed, drowsy slows you)
@@ -71,6 +73,13 @@ archive/chapter-two/
   The removed second half, The Night of Falling Lights (p8a-p8d: night sky, launch cutscene,
   Prodrome fight, the Eight Symptoms and the shard vision). Not part of the game or the build.
   hooks-removed.diff shows every line taken out of source/ to unplug it, for reuse later.
+
+CLAUDE.md and docs/
+  How two Claudes build this game side by side: the rules, the plan (with spoilers), the code, the tests, who does what.
+  docs/START-PROMPT.md is what to paste into a new chat.
+
+tests/play/
+  Plays the built game in headless Chrome, and makes the pages the owner tests on. See docs/TESTING.md.
 
 tests/gen.test.js
   Checks the world generator: the same seed always builds the same world, and every world is

@@ -54,10 +54,10 @@ function tamDress(W,c){const s=W.tam;if(!s||!MDL.ready)return;const CH=NL.CH,inC
   THANG.forEach(([x,z],k)=>{if(K=K0(x,z,k)){K.add(cyl(.05,.07,3,6),'#6b4b33',{p:[0,1.5,0]});K.add(box(1.5,.07,.07),'#6b4b33',{p:[0,2.9,0]});for(let i=0;i<5;i++){const l=.3+((i*3+k)%4)*.18;K.add(cyl(.01,.01,l,4),'#d8cba8',{p:[-.6+i*.3,2.86-l/2,0]});K.add(cyl(.042,.038,.22,6),WHC[(i+k)%4],{p:[-.6+i*.3,2.86-l-.11,0]})}K.circ(0,0,.2)}})}
 
 /* ---------- the powers: which pane of the lantern is lit ---------- */
-const Pane={cur:'oda',sig:'',has(k){return k==='oda'?Weight.has:k==='tam'?Ear.has:Hush.has},list(){return['oda','tam','nan'].filter(k=>this.has(k))},
-  sync(){const L=this.list();if(L.length&&!L.includes(this.cur))this.cur=L[0];const s=L.join()+this.cur+isTouch;if(s===this.sig)return;this.sig=s;$('odaPanes').classList.toggle('hidden',!L.length);for(const k of['oda','tam','nan']){const e=$(k+'Pane'),h=L.includes(k);e.classList.toggle('dark',!h);e.classList.toggle('sel',h&&k===this.cur);e.textContent=h?(k===this.cur?'Z':L.length>1?'N':''):''}$('tWeight').classList.toggle('hidden',!(L.length&&isTouch));$('tWeight').textContent=this.cur==='tam'?'Ear':this.cur==='nan'?'Hush':'Weight';$('tPane').classList.toggle('hidden',!(L.length>1&&isTouch))},
-  next(){const L=this.list();if(L.length<2)return;this.cur=L[(L.indexOf(this.cur)+1)%L.length];this.sync();Snd.chime();callout(this.cur==='tam'?'Tam\u2019s Ear is lit':this.cur==='nan'?'Nan\u2019s Hush is lit':'Oda\u2019s Weight is lit')},
-  use(){if(Wood.in){Wood.blow();return}this.cur==='tam'?Ear.use():this.cur==='nan'?Hush.use():Weight.use()}};
+const Pane={cur:'oda',sig:'',has(k){return Places.pw[k]?!!Places.pw[k].has:k==='oda'?Weight.has:k==='tam'?Ear.has:Hush.has},list(){return['oda','tam','nan',...Object.keys(Places.pw)].filter(k=>this.has(k))},
+  sync(){const L=this.list();if(L.length&&!L.includes(this.cur))this.cur=L[0];const s=L.join()+this.cur+isTouch;if(s===this.sig)return;this.sig=s;$('odaPanes').classList.toggle('hidden',!L.length);for(const k of['oda','tam','nan',...Object.keys(Places.pw)]){const e=$(k+'Pane'),h=L.includes(k);e.classList.toggle('dark',!h);e.classList.toggle('sel',h&&k===this.cur);e.textContent=h?(k===this.cur?'Z':L.length>1?'N':''):''}$('tWeight').classList.toggle('hidden',!(L.length&&isTouch));$('tWeight').textContent=Places.pw[this.cur]?Places.pw[this.cur].short:this.cur==='tam'?'Ear':this.cur==='nan'?'Hush':'Weight';$('tPane').classList.toggle('hidden',!(L.length>1&&isTouch))},
+  next(){const L=this.list();if(L.length<2)return;this.cur=L[(L.indexOf(this.cur)+1)%L.length];this.sync();Snd.chime();callout(Places.pw[this.cur]?Places.pw[this.cur].n+' is lit':this.cur==='tam'?'Tam\u2019s Ear is lit':this.cur==='nan'?'Nan\u2019s Hush is lit':'Oda\u2019s Weight is lit')},
+  use(){if(Wood.in){Wood.blow();return}Places.pw[this.cur]?Places.pw[this.cur].use():this.cur==='tam'?Ear.use():this.cur==='nan'?Hush.use():Weight.use()}};
 
 /* ---------- Tam's Ear: one note, and everything real answers ----------
    What has been heard has a weak spot for as long as the note lasts (diag), its shield only half works, its mark turns red as
@@ -94,7 +94,7 @@ const Tam={s:0,n:null,chk:0,pt:0,
   exit(){if(Wood.in)Wood.out();this.telling=false;this.gone();this.pc=null},
   close(){return Math.hypot(P.x-NL.W.tam.x,P.z-NL.W.tam.z)<90},
   tick(dt,time){Ear.sync();Pane.sync();Ear.update(dt,time);const on=NLH.on&&this.is()&&MDL.ready;if(!on){if(this.n)this.gone();return}tamSet(NL.W);const now=performance.now(),id=Party.cur().code+NL.W.seed;if(this.pc!==id){this.pc=id;Wood.wipe();this.s=this.step();this.hail=this.saw=false;this._v=undefined}
-    const d=Wood.in||Cut.on?0:Math.hypot(P.x-TGR.x,P.z-TGR.z);if((Wood.in||d<140)&&!Mill.in&&!Gran.in&&!Marsh.in&&!Works.in)this.spawn();else if(d>175||Mill.in||Gran.in||Marsh.in||Works.in)this.gone();const n=this.n;
+    const d=Wood.in||Cut.on?0:Math.hypot(P.x-TGR.x,P.z-TGR.z);if((Wood.in||d<140)&&!Mill.in&&!Gran.in&&!Marsh.in&&!Works.in&&!Places.now())this.spawn();else if(d>175||Mill.in||Gran.in||Marsh.in||Works.in||Places.now())this.gone();const n=this.n;
     // the tune, on the wind: this is how lost folk find him
     if(!Ins()&&!Cut.on&&d<170&&G.mode==='play'&&!Dlg.on&&now>this.pt){this.pt=now+9500+Math.random()*4000;Ear3.tune(TUNE,TGR.x,TGR.z,.2,{far:185})}
     if(!n)return;if(now-this.chk>300){this.chk=now;NL.W.tam.name=this.p('tam')?'Tam\u2019s grove':'The Whistling Wood';const s=this.step();if(s!==this.s){const a=this.s;this.s=s;Missions.cacheKey='';if(s<5&&this.close()&&!Missions.manual){Missions.track='tam';Missions.off=false}if(s===5&&!this.mine)this.gift(true);this.mine=false}}

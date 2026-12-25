@@ -46,4 +46,4 @@ const Horns={g:null,id:null,was:null,hp:{},t:0,call:[0,0,0],
   next(){const Q=this.plan(NL.W);let b=-1,bd=1e9;Q.A.forEach((c,i)=>{if(this.p('c'+i))return;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=i}});return b},
   key(m){this.id=m.id;const ph=Missions.phase(m.id);if(ph>=m.waves)return Hush.has?'Beat the captain \u00b7 hush him when he lifts his horn':'Beat the captain, and whoever he calls';const i=this.next();return i<0?'To the square':`Horns ${3-this.left()} of 3 \u00b7 ${this.p('d'+i)?'Break the horn':'Beat its crew'}`},
   target(m){this.id=m.id;const i=this.next();if(i<0||Missions.phase(m.id)>=m.waves)return{x:m.x,z:m.z,y:2.4};const c=this.plan(NL.W).A[i];return{x:c.x,z:c.z,y:4.4}}};
-const townFight=m=>Quince.is(m)?Quince:Lark.is(m)?Lark:Horns.is(m)?Horns:null;
+const townFight=m=>Quince.is(m)?Quince:Lark.is(m)?Lark:Horns.is(m)?Horns:Places.fight(m);

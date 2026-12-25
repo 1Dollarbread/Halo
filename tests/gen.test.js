@@ -64,6 +64,9 @@ for(const s of[...seeds,2,3,5,7,8,10]){const w=NLGen.make(s,2),tag=`seed ${s}, n
   ok(w.towns.every(t=>w.sites.every(q=>q===t||Math.hypot(q.x-t.x,q.z-t.z)>t.r+q.r)),`${tag} nothing else stands inside a town`)}
 for(let q=1;q<=40;q++){const w=NLGen.make(q*13+1,2),o=w.oda;let a=1e9,b=-1e9;for(let i=-28;i<=28;i+=7)for(let j=-28;j<=28;j+=7)if(i*i+j*j<900){const h=w.h(o.x+i,o.z+j);a=Math.min(a,h);b=Math.max(b,h)}
   ok(w.biome(o.x,o.z)==='orchard'&&b-a<.6&&a>w.WATER+.3&&w.sites.every(s=>s===o||Math.hypot(s.x-o.x,s.z-o.z)>s.r+o.r),`seed ${q*13+1}: Oda's mill stands on level, dry orchard ground, clear of everything (${(b-a).toFixed(2)}, ${Math.round(Math.hypot(o.x-w.towns[2].x,o.z-w.towns[2].z))} m)`)}
+// Hesper's and Ingram's homes (0.20), placed after everything else so nothing older moves
+for(let q=1;q<=30;q++){const w=NLGen.make(q*13+1,2),n=w.sites.length,tag=`seed ${q*13+1}:`;for(const[k,b,i]of[['hesper','desert',n-2],['ingram','snow',n-1]]){const o=w[k],T=w.towns.find(t=>t.warden===k);
+  ok(o&&w.sites[i]===o&&w.biome(o.x,o.z)===b&&w.h(o.x,o.z)>w.WATER&&w.sites.every(s=>s===o||Math.hypot(s.x-o.x,s.z-o.z)>s.r+o.r)&&Math.hypot(o.x-T.x,o.z-T.z)<420,`${tag} ${k}'s home stands in the ${b}, clear of everything, ${Math.round(Math.hypot(o.x-T.x,o.z-T.z))} m from ${T.name}`)}}
 ok(JSON.stringify(NLGen.make(777).sites)===JSON.stringify(NLGen.make(777,1).sites)&&NLGen.make(777).ru===1,'a world with no rules written down is an old one');
 
 // 6. speed: a world builds quickly

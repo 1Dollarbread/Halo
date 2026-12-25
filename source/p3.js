@@ -140,7 +140,7 @@ const TG={};
 function gridH(G,x,z){const fx=clamp((x+G.ext)/G.cell,0,G.n-1e-4),fz=clamp((z+G.ext)/G.cell,0,G.n-1e-4);const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,N=G.n+1,a=G.h[j*N+i],b=G.h[j*N+i+1],c=G.h[(j+1)*N+i],d=G.h[(j+1)*N+i+1];return u>=v?a+(b-a)*u+(d-b)*v:a+(d-c)*u+(c-a)*v}
 // NLH: set while the Warden is in the Northlands (p9b); Kindlewick's ground and colliders sit idle meanwhile
 const NLH={on:false};
-function H(x,z){if(NLH.on)return Mill.in?NL.h(x,z)+Mill.step(x,z):x<-4500&&Marsh.in&&inMarsh(x,z)?3+Marsh.step(x,z):NL.h(x,z);const I=TG.I;return(I&&Math.abs(x)<I.ext&&Math.abs(z)<I.ext)?gridH(I,x,z):gridH(TG.O,x,z)}
+function H(x,z){if(NLH.on)return Mill.in?NL.h(x,z)+Mill.step(x,z):x<-4500&&Marsh.in&&inMarsh(x,z)?3+Marsh.step(x,z):x<-4500&&Places.at(x,z)?Places.floor(x,z):NL.h(x,z);const I=TG.I;return(I&&Math.abs(x)<I.ext&&Math.abs(z)<I.ext)?gridH(I,x,z):gridH(TG.O,x,z)}
 function buildHeights(){
   const O={ext:192,cell:4};O.n=Math.round(O.ext*2/O.cell);const NO=O.n+1;O.h=new Float32Array(NO*NO);
   for(let j=0;j<NO;j++)for(let i=0;i<NO;i++)O.h[j*NO+i]=Hn(-O.ext+i*O.cell,-O.ext+j*O.cell);TG.O=O;

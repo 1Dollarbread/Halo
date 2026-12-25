@@ -11,7 +11,7 @@
    Now and then she passes overhead, and fire falls along the line she flies. Under a stone roof you are safe from it.
    For the whole party in "prog": works 1-3 (yards crossed), 5 (hearth lit), works-c0 to c2 the stores. Which way the wheels
    stand is shared by everyone inside (net) and not saved. Positions are kept as u (east) and v (how far in, north). */
-const HW={x:-6200,z:-5480},inWorks=(x,z)=>x<-4500&&z<=-5400,WS=9,WDOOR={x:0,z:0},NEST={v:174,r:30},
+const HW={x:-6200,z:-5480},inWorks=(x,z)=>x<-4500&&z<=-5400&&z>-6000,WS=9,WDOOR={x:0,z:0},NEST={v:174,r:30},
  WNOTE=[['Cut over the first door','THE HEARTHWORKS. Every chimney in the north was lit from here. If yours went out, you climbed up, and she gave you a light.'],['Scratched on a cooling rack','On the longest night she goes round them all, house by house, so that nobody wakes up cold.'],['A page, burnt at the edges','There were more cold houses every year, and only one of her. She asked G.P.T. what was worth saving. He did not need long. NOTHING.'],['Written small, by the hearth','One coal is still alight in here. Look how carefully it has been covered.']];
 // a pipe's open ends: 1 east, 2 north, 4 west, 8 south
 const WPIPE={s:5,l:3,t:7},wOpen=(t,r)=>{const m=WPIPE[t];return((m<<r)|(m>>(4-r)))&15};

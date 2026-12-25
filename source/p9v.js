@@ -58,6 +58,7 @@ function farSite(J,s,W){if(s.k==='village'||s.k==='town'){const plan=s.k==='town
       if(ash){farBox(J,h.x,y,h.z,W2,1.3,D2,h.ry,'#2f2825');continue}farBox(J,h.x,y,h.z,W2,m.eave,D2,h.ry,w);if(m.flat)farBox(J,h.x,y+m.eave,h.z,W2*.6,Math.max(.5,m.rise),D2*.6,h.ry,r);else farRoof(J,h.x,y+m.eave,h.z,W2+1,m.rise,D2+1,h.ry,r)}}
   else if(s.k==='waystone'){const y=W.h(s.x,s.z);farBox(J,s.x,y,s.z,1.7,8,1.7,.4,'#a2988a')}
   else if(s.k==='stronghold'&&W.ru===2&&s.herald==='Hunger'){const y=W.h(s.x,s.z-15);farBox(J,s.x,y,s.z-15,34,11,16,0,'#7b705b');farRoof(J,s.x,y+11,s.z-15,35,5,18,0,'#5a4a38');for(const[a,b,r2,h]of[[-24,-12,4,15],[24,-12,4,15],[-24,-23,3.4,12],[25,-23,3.4,11]])farBox(J,s.x+a,y,s.z+b,r2*1.8,h+1,r2*1.8,0,'#8c8068')}
+  else if(Places.any('far',J,s,W)){}
   else if(s.k==='stronghold'&&W.ru===2&&s.herald==='Ash'){const y=W.h(s.x,s.z-14);for(let i=0;i<9;i++)farBox(J,s.x-26+i*6.5,y-2,s.z-14,7.4,11+(4-Math.abs(i-4))*3,11,0,i%2?'#7c4433':'#8a4d38');for(const[u,v,h]of[[-19,-18,22],[-9,-21,28],[8,-20,31],[20,-18,20],[14,-25,25]])farBox(J,s.x+u,y,s.z+v,2.6,h,2.6,0,'#4a342d')}
   else if(s.k==='stronghold'){for(let i=0;i<22;i++){const a=i/22*TAU;if(Math.abs(angD(a,0))<.25)continue;const x=s.x+Math.sin(a)*s.r*.75,z=s.z+Math.cos(a)*s.r*.75;farCone(J,x,W.h(x,z),z,.7,4.6,3,farC('#5c4635'))}}
   else if(s.k==='watchpost'){farBox(J,s.x,W.h(s.x,s.z),s.z,2.2,6.4,2.2,.3,'#5e4a37')}}
