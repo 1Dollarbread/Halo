@@ -94,7 +94,7 @@ const Tam={s:0,n:null,chk:0,pt:0,
   exit(){if(Wood.in)Wood.out();this.telling=false;this.gone();this.pc=null},
   close(){return Math.hypot(P.x-NL.W.tam.x,P.z-NL.W.tam.z)<90},
   tick(dt,time){Ear.sync();Pane.sync();Ear.update(dt,time);const on=NLH.on&&this.is()&&MDL.ready;if(!on){if(this.n)this.gone();return}tamSet(NL.W);const now=performance.now(),id=Party.cur().code+NL.W.seed;if(this.pc!==id){this.pc=id;Wood.wipe();this.s=this.step();this.hail=this.saw=false;this._v=undefined}
-    const d=Wood.in||Cut.on?0:Math.hypot(P.x-TGR.x,P.z-TGR.z);if((Wood.in||d<140)&&!Mill.in&&!Gran.in&&!Marsh.in)this.spawn();else if(d>175||Mill.in||Gran.in||Marsh.in)this.gone();const n=this.n;
+    const d=Wood.in||Cut.on?0:Math.hypot(P.x-TGR.x,P.z-TGR.z);if((Wood.in||d<140)&&!Mill.in&&!Gran.in&&!Marsh.in&&!Works.in)this.spawn();else if(d>175||Mill.in||Gran.in||Marsh.in||Works.in)this.gone();const n=this.n;
     // the tune, on the wind: this is how lost folk find him
     if(!Ins()&&!Cut.on&&d<170&&G.mode==='play'&&!Dlg.on&&now>this.pt){this.pt=now+9500+Math.random()*4000;Ear3.tune(TUNE,TGR.x,TGR.z,.2,{far:185})}
     if(!n)return;if(now-this.chk>300){this.chk=now;NL.W.tam.name=this.p('tam')?'Tam\u2019s grove':'The Whistling Wood';const s=this.step();if(s!==this.s){const a=this.s;this.s=s;Missions.cacheKey='';if(s<5&&this.close()&&!Missions.manual){Missions.track='tam';Missions.off=false}if(s===5&&!this.mine)this.gift(true);this.mine=false}}

@@ -181,6 +181,15 @@ Land you claim (0.12, worlds founded from now on)
     its mark red as it winds up, bends your arrows towards it, and finds up to three things worth walking to (Far3, q21.js).
     Nan's Hush walks with whoever used it: no calls, horns, spells or arrows, nobody notices you, a first blow lands far
     harder (UNHEARD), those not on top of you lose you, and horses and animals stay calm. Each kill takes 2 s off both waits.
+  - The Hearthworks (0.19, source/q22.js to q24.js): the Herald of Ash's stronghold in new worlds. Three yards of pipes and
+    wheels (Works.flow works out where the fire goes; Works.make builds a different one for each world), then the nest.
+    Party progress is kept under "works" (1 to 3 yards crossed, 5 hearth lit) and works-c0 to c2 (stores opened).
+    q22 is the rules, q23 the building, q24 the dragon's fight and the fire.
+  - The dragon's fight (0.19, source/q24.js, Drake): six moves (snap, sweep, crash, strafe, coil, rain). The screen that
+    runs her picks each move and tells the others; every screen plays it and judges only its own Warden. Drake.soft() is
+    how much a blow is worth: little while she flies (HARD), full while her head is down (teal ring), more once she is
+    felled. Drake.FELL lists what brings her down (water, a well-timed blow, each Warden's power) and for how long.
+    Blaze draws all the fire, water and steam. Never put q, k, to or at in a message: the network uses those names.
   - The two first towns (0.14, source/q2.js and q3.js): the first story heard is the five Wardens (Mother Sorrel), the
     other the four Heralds (Wil Harrow). It plays for everyone near the cloth; the rest get the quest. In the party
     record's "prog": tale5, tale4 (the town's site id) and trace-<site id>. Two of the five Wardens are not in the game

@@ -50,7 +50,7 @@ const Hush={has:false,cd:0,CD:24,LAST:8,R:26,t:99,x:0,z:0,g:null,who:null,n:0,
   on(f){return f.hush>performance.now()},
   // is this Warden walking in the quiet?
   hides(T){return this.live()&&Math.hypot(T.x-this.x,T.z-this.z)<this.R-2},
-  tough(f){return!!(f.D.herald||f.D.tyrant||f.D.boss||f.caller||f.gran||f.fake||f.real)},
+  tough(f){return!!(f.D.herald||f.D.tyrant||f.D.boss||f.caller||f.gran||f.forge||f.fake||f.real)},
   build(){const wg=new THREE.CylinderGeometry(1,1,1,72,1,true),y=wg.attributes.position,c=[];for(let i=0;i<y.count;i++){const v=y.getY(i)>0?0:1;c.push(.42*v,.5*v,1*v)}wg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));const mk=()=>new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});this.g=new THREE.Group();this.w=[new THREE.Mesh(wg,mk()),new THREE.Mesh(wg,mk())];for(const m of this.w){m.frustumCulled=false;this.g.add(m)}scene.add(this.g)},
   update(dt,time){if(this.cd>0)this.cd=Math.max(0,this.cd-dt);const el=$('nanPane');if(el&&this.has){const k=Math.round((1-this.cd/this.CD)*100);if(k!==this._k){this._k=k;el.style.setProperty('--k',k+'%');el.classList.toggle('rdy',k>=100)}}
     if(this.t>this.LAST+.5||!NLH.on){if(this.g)this.g.visible=false;return}if(!this.g)this.build();this.g.visible=true;this.t+=dt;{const a=this.who?remotes.get(this.who):P;if(a&&Math.hypot(a.x-this.x,a.z-this.z)<40){this.x=a.x;this.z=a.z}}if(this.live())this.touch();
@@ -86,7 +86,7 @@ const Nan={s:0,n:null,chk:0,pt:0,
   close(){return Math.hypot(P.x-NL.W.nan.x,P.z-NL.W.nan.z)<90},
   ring(v=.34){const g=this.g;if(g)g.userData.sw=1;Ear3.note(196,NGR.x+NBELL[0],NGR.z+NBELL[1],v,0,3,{far:210});Ear3.note(392,NGR.x+NBELL[0],NGR.z+NBELL[1],v*.3,0,1.8,{far:150})},
   tick(dt,time){Hush.sync();Pane.sync();Hush.update(dt,time);const on=NLH.on&&this.is()&&MDL.ready;if(!on){if(this.n)this.gone();return}nanSet(NL.W);const now=performance.now(),id=Party.cur().code+NL.W.seed;if(this.pc!==id){this.pc=id;Marsh.wipe();this.s=this.step();this.hail=this.saw=false;this._v=undefined;if(this.g){scene.remove(this.g);this.g=null}}
-    const away=Mill.in||Gran.in||Wood.in,d=Marsh.in||Cut.on?0:Math.hypot(P.x-NGR.x,P.z-NGR.z);if((Marsh.in||d<140)&&!away)this.spawn();else if(d>175||away)this.gone();
+    const away=Mill.in||Gran.in||Wood.in||Works.in,d=Marsh.in||Cut.on?0:Math.hypot(P.x-NGR.x,P.z-NGR.z);if((Marsh.in||d<140)&&!away)this.spawn();else if(d>175||away)this.gone();
     if(d<150&&!away&&!Marsh.in&&!Cut.on){if(!this.g&&NL.ch.size&&NL.ch.get(NL.key(Math.floor(NGR.x/NL.CH),Math.floor((NGR.z-10)/NL.CH))))this.g=nanLand()}else if(this.g&&(d>175||away)){scene.remove(this.g);this.g=null}
     if(this.g){const u=this.g.userData;u.b.position.y=u.y0+.1+Math.sin(time*1.1)*.03;u.b.rotation.z=Math.sin(time*.8)*.02;u.sw=Math.max(0,(u.sw||0)-dt*.35);u.bl.rotation.x=Math.sin(time*3.6)*.5*u.sw*u.sw}
     // one ring, out on the marsh. Just the one

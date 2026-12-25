@@ -9,7 +9,7 @@
      the last round      in the ferry, with Nan aboard: the gates only stay full for a while, and it all has to be rung in time
    Nothing can be broken for good: a bell undoes itself, and the timed parts start again. Positions are kept as u (east) and
    v (how far in, north). What the bells have done is shared by everyone in the marsh (net). */
-const MR0={x:-6200,z:-4960},inMarsh=(x,z)=>x<-4500&&z<=-4900,BCOL=['#e6a92e','#d2503a','#4f93d6','#efe9d8','#9a68c8'],BNAME=['yellow','red','blue','white','violet'],BHZ=[196,246.9,293.7,329.6,392],MA=10,MB=8,MP=18,MLO=2.42,MHI=2.92;
+const MR0={x:-6200,z:-4960},inMarsh=(x,z)=>x<-4500&&z<=-4900&&z>-5400,BCOL=['#e6a92e','#d2503a','#4f93d6','#efe9d8','#9a68c8'],BNAME=['yellow','red','blue','white','violet'],BHZ=[196,246.9,293.7,329.6,392],MA=10,MB=8,MP=18,MLO=2.42,MHI=2.92;
 const Marsh={in:false,g:null,seed:null,moving:false,part:0,ride:-1,with:null,v:0,stuck:0,lastL:null,
   p(k){return Nan.p(k)},won(){return Nan.won()},X:u=>MR0.x+u,Z:v=>MR0.z-v,
   // ----- the plan -----

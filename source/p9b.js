@@ -25,7 +25,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     showBanner('The Northlands',NLNet.coop()?`The party's world \u00b7 G.P.T.'s armies hold the north`:`Seed ${W.seed.toString(16).toUpperCase()} \u00b7 G.P.T.'s armies hold the north`,3400,'#d8c39a')},
   exit(){if(!this.on||this.busy)return;this.busy=true;const f=$('fade');f.classList.remove('quick');f.classList.add('on');Snd.creak();
     setTimeout(()=>{try{this.doExit()}catch(e){console.error(e)}f.classList.remove('on');this.busy=false},850)},
-  doExit(){Oda.exit();if(Gran.in)Gran.out();Quince.drop();Lark.drop();Horns.drop();Tam.exit();Nan.exit();Story.exit();Towns.clear();Raid.clear();Horse.exit();Flags.clear();Air.exit();Far.exit();Giant.exit();NGrass.exit();Amb.exit();Wild.exit();Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
+  doExit(){Oda.exit();if(Gran.in)Gran.out();if(Works.in)Works.out();Quince.drop();Lark.drop();Horns.drop();Tam.exit();Nan.exit();Story.exit();Towns.clear();Raid.clear();Horse.exit();Flags.clear();Air.exit();Far.exit();Giant.exit();NGrass.exit();Amb.exit();Wild.exit();Party.tripEnd();Burn.clear();Comp.exit();Ways.clear();for(const o of Missions.props.values())scene.remove(o.m);Missions.props.clear();Missions.spawned.clear();for(const k of[...this.ch.keys()])this.unload(k,true);clearFoes();for(const it of this.items)scene.remove(it.g);this.items=[];
     this.on=false;NLH.on=false;for(const o of this.kw)o.visible=o.userData.nlVis!==false;
     if(this.stash){W_.chimneys.length=0;W_.chimneys.push(...this.stash.chim);W_.flames.length=0;W_.flames.push(...this.stash.flames);NPCS.forEach((n,i)=>n.hide=this.stash.hide[i]);DUM.forEach((d,i)=>d.root.visible=this.stash.dum[i]);this.stash=null}
     if(this.water)this.water.visible=false;if(this.spire)this.spire.visible=false;
@@ -59,7 +59,7 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const keep=nlBorrow();try{
       for(const s of W.sites)if(s.x>=x0&&s.x<x0+CH&&s.z>=z0&&s.z<z0+CH)nlSite(s,W,c);
       townDress(W,c);
-      nlFlora(c,W);odaDress(W,c);tamDress(W,c);nanDress(W,c);if(W.ru===2){const s=Heralds.site('hunger');if(s&&Math.abs(c.x0+NL.CH/2-s.x)<90&&Math.abs(c.z0+NL.CH/2-s.z)<90)granOutside(s,c)}nlWrecks(c,W)}finally{nlReturn(keep,c)}
+      nlFlora(c,W);odaDress(W,c);tamDress(W,c);nanDress(W,c);if(W.ru===2){const s=Heralds.site('hunger');if(s&&Math.abs(c.x0+NL.CH/2-s.x)<90&&Math.abs(c.z0+NL.CH/2-s.z)<90)granOutside(s,c);const q=Heralds.site('ash');if(q&&Math.abs(c.x0+NL.CH/2-q.x)<90&&Math.abs(c.z0+NL.CH/2-q.z)<90)worksOutside(q,c)}nlWrecks(c,W)}finally{nlReturn(keep,c)}
     c.spawned=false;c.mine=false;
     return c},
   unload(k,all){const c=this.ch.get(k);if(!c)return;for(const m of c.meshes){scene.remove(m.isGroup&&m.g?m.g:m);m.geometry.dispose()}
@@ -69,14 +69,14 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     this.ch.delete(k);Far.mask(c.i,c.j,false)},
   near(x,z){const out=[],ci=Math.floor(x/this.CH),cj=Math.floor(z/this.CH);for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){const c=this.ch.get(this.key(i,j));if(c)out.push(c)}return out},
   // ---------- collisions ----------
-  collide(o,rad){const W=this.W;if(!W)return;if(o.x<-4500){if(inGran(o.x,o.z))Gran.push(o,rad);else if(inWood(o.x,o.z))Wood.push(o,rad);else if(inMarsh(o.x,o.z))Marsh.push(o,rad);else if(Mill.in)Mill.push(o,rad);return}if(Quince.g)Quince.push(o,rad);if(Lark.g)Lark.push(o,rad);if(Horns.g)Horns.push(o,rad);
+  collide(o,rad){const W=this.W;if(!W)return;if(o.x<-4500){if(inGran(o.x,o.z))Gran.push(o,rad);else if(inWood(o.x,o.z))Wood.push(o,rad);else if(inMarsh(o.x,o.z))Marsh.push(o,rad);else if(inWorks(o.x,o.z))Works.push(o,rad);else if(Mill.in)Mill.push(o,rad);return}if(Quince.g)Quince.push(o,rad);if(Lark.g)Lark.push(o,rad);if(Horns.g)Horns.push(o,rad);
     for(const c of this.near(o.x,o.z)){for(const b of c.obs){const dx=o.x-b.x,dz=o.z-b.z,m=b.r+rad,d2=dx*dx+dz*dz;if(d2<m*m){const d=Math.sqrt(d2)||1e-3;o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}
       for(const b of c.box){const dx=o.x-b.x,dz=o.z-b.z;if(Math.abs(dx)>b.hw+b.hd+rad+1||Math.abs(dz)>b.hw+b.hd+rad+1)continue;
         const lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz,cx=clamp(lx,-b.hw,b.hw),cz=clamp(lz,-b.hd,b.hd);let nx=lx-cx,nz=lz-cz,d=Math.hypot(nx,nz),px,pz;if(d>=rad)continue;
         if(d<1e-4){const ox=b.hw-Math.abs(lx),oz=b.hd-Math.abs(lz);if(ox<oz){px=Math.sign(lx||1)*(b.hw+rad);pz=lz}else{px=lx;pz=Math.sign(lz||1)*(b.hd+rad)}}else{px=cx+nx/d*rad;pz=cz+nz/d*rad}
         o.x=b.x+b.c*px+b.s*pz;o.z=b.z-b.s*px+b.c*pz}}
     o.x=clamp(o.x,W.X0+60,W.X1-60);o.z=clamp(o.z,W.Z0+60,-6)},
-  inside(x,y,z,pad){if(x<-4500)return inGran(x,z)?Gran.solid(x,y,z,pad):inWood(x,z)?Wood.solid(x,y,z,pad):inMarsh(x,z)?false:Mill.in&&Mill.solid(x,y,z,pad);if(Quince.g&&Quince.solid(x,y,z,pad))return true;for(const c of this.near(x,z))for(const b of c.box){if(y>b.top)continue;const dx=x-b.x,dz=z-b.z,lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz;if(Math.abs(lx)<b.hw+pad&&Math.abs(lz)<b.hd+pad)return true}return false},
+  inside(x,y,z,pad){if(x<-4500)return inGran(x,z)?Gran.solid(x,y,z,pad):inWood(x,z)?Wood.solid(x,y,z,pad):inMarsh(x,z)||inWorks(x,z)?false:Mill.in&&Mill.solid(x,y,z,pad);if(Quince.g&&Quince.solid(x,y,z,pad))return true;for(const c of this.near(x,z))for(const b of c.box){if(y>b.top)continue;const dx=x-b.x,dz=z-b.z,lx=b.c*dx-b.s*dz,lz=b.s*dx+b.c*dz;if(Math.abs(lx)<b.hw+pad&&Math.abs(lz)<b.hd+pad)return true}return false},
   obsNear(x,z){const out=[];for(const c of this.near(x,z))out.push(...c.obs);return out},
   // ---------- combat glue ----------
   targets(L){for(const f of FOES)if(!f.dead&&!Gran.hidden(f)&&!Ear.hidden(f)&&Math.hypot(f.x-P.x,f.z-P.z)<32)L.push({t:'f',o:f,x:f.x,z:f.z,rad:f.rad,y:1.2*(f.D.scale||1)})},
@@ -95,8 +95,11 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
     const rr=W.reach-WPN[ref.t].reach,rch=W.bow?'':` · reach ${rr>0?`<b class="up">\u25b2 ${rr} m</b>`:rr<0?`<b class="dn">\u25bc ${-rr} m</b>`:'<b>same</b>'}`;
     return`<span class="cmp">damage ${pct(dm(it),dm(ref))}${rch}</span>`},
   // ---------- prompts ----------
-  prompt(K){const W=this.W;if(!W)return null;{const q=Oda.prompt(K);if(q||Mill.in)return q}{const q=Tam.prompt(K);if(q||Wood.in)return q}{const q=Nan.prompt(K);if(q||Marsh.in)return q}{const q=Gran.prompt(K)||(Gran.in?null:Quince.prompt(K));if(q)return q}let best=null,bd=2.2;for(const it of this.items){if(it.k)continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
+  // a weapon on the ground within reach
+  lying(K,bd=2.2){let best=null;for(const it of this.items){if(it.k)continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it}}
     if(best){const w=WPN[best.t],full=w.shield?Gear.sh().length>=SHIELD_MAX:Wpn.inv().length>=WPN_MAX;return{t:`<kbd>${K}</kbd>${full?'Swap for':'Pick up'} <b style="color:${wCol(best.t)}">${esc(w.n)}</b>${best.u?` +${best.u}`:''} <small>${best.d} / ${w.dur}</small> ${this.compare(best)}`,fn:()=>this.pick(best)}}
+    return null},
+  prompt(K){const W=this.W;if(!W)return null;{const q=Oda.prompt(K);if(q||Mill.in)return q}{const q=Tam.prompt(K);if(q||Wood.in)return q}{const q=Nan.prompt(K);if(q||Marsh.in)return q}if(Works.in)return this.lying(K,1.7)||Works.prompt(K)||this.lying(K);{const q=Works.prompt(K);if(q)return q}{const q=Gran.prompt(K)||(Gran.in?null:Quince.prompt(K));if(q)return q}{const q=this.lying(K);if(q)return q}
     {const mp=Missions.prompt(K)||Comp.prompt(K)||Endgame.prompt(K)||Horse.prompt(K)||Camp.prompt(K)||Towns.prompt(K)||Story.prompt(K)||signPrompt(K)||Giant.prompt(K);if(mp)return mp}
     for(const c of this.near(P.x,P.z))for(const b of c.bodies)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2)return{t:`<kbd>${K}</kbd>Bury the fallen`,fn:()=>Burn.bury(b)};
     {const gp=Gear.prompt(K)||Ways.prompt(K);if(gp)return gp}
@@ -109,19 +112,19 @@ const NL={on:false,W:null,ch:new Map(),want:[],R:3,items:[],kw:[],cleared:new Se
       if(c){L.splice(L.indexOf(c),1);this.dropItem(c.t,c.d,P.x+Math.sin(P.r)*.8,P.z+Math.cos(P.r)*.8,c.u|0)}}
     Wpn.add(it.t,it.d,it.u);scene.remove(it.g);this.items.splice(this.items.indexOf(it),1);Snd.chime();callout(WPN[it.t].n)},
   objective(){const won=Endgame.won();$('objHead').textContent=won?'After the war':'The Northlands';$('objText').textContent=won?"The war is won. Raise the burned villages again, then go and see the north.":Endgame.lastStand()?"The clock has run out. Hold the Warden Camp: the Last Stand.":"Push north into G.P.T.'s land. Yesman squads hold the camps, villages and strongholds.";$('objKey').textContent='';$('objProg').textContent='';show('obj',true)},
-  area(){{const o=Posts.near(24);if(o)return`${o.name} \u00b7 ${Posts.mine(o)?'yours':'held by G.P.T.'}`}if(Mill.in)return MROOM[Mill.at].n;if(Wood.in)return Wood.area();if(Marsh.in)return Marsh.area();if(this.W.tam&&Math.hypot(P.x-this.W.tam.x,P.z-this.W.tam.z)<30)return Tam.p('tam')?"Tam's grove":'The Whistling Wood';if(this.W.nan&&Math.hypot(P.x-this.W.nan.x,P.z-this.W.nan.z)<28)return Nan.p('nan')?"Nan's ferry":'The ferry landing';if(Gran.in){const c=Gran.cell(P.x,P.z);return P.z>GRAN0.z+52?'The Long Granary':GZN[Gran.zone(c[0],c[1])]}if(this.W.oda&&Math.hypot(P.x-this.W.oda.x,P.z-this.W.oda.z)<34)return Oda.p('oda')?"Oda's mill":'The watermill';const gi=this.W.giant;if(gi&&Giant.on(this.W,P.x,P.z,.8))return`${gi.name} \u00b7 ${BIO_NAME[this.W.biome(P.x,P.z)]}`;const t=this.W.terrAt(P.x,P.z),o=t.owner==='gpt'?"G.P.T.'s land":t.owner==='contested'?'contested':'held by the Wardens';return`${t.name} \u00b7 ${BIO_NAME[this.W.biome(P.x,P.z)]} \u00b7 ${o}`},
+  area(){{const o=Posts.near(24);if(o)return`${o.name} \u00b7 ${Posts.mine(o)?'yours':'held by G.P.T.'}`}if(Mill.in)return MROOM[Mill.at].n;if(Wood.in)return Wood.area();if(Marsh.in)return Marsh.area();if(Works.in)return Works.area();if(this.W.tam&&Math.hypot(P.x-this.W.tam.x,P.z-this.W.tam.z)<30)return Tam.p('tam')?"Tam's grove":'The Whistling Wood';if(this.W.nan&&Math.hypot(P.x-this.W.nan.x,P.z-this.W.nan.z)<28)return Nan.p('nan')?"Nan's ferry":'The ferry landing';if(Gran.in){const c=Gran.cell(P.x,P.z);return P.z>GRAN0.z+52?'The Long Granary':GZN[Gran.zone(c[0],c[1])]}if(this.W.oda&&Math.hypot(P.x-this.W.oda.x,P.z-this.W.oda.z)<34)return Oda.p('oda')?"Oda's mill":'The watermill';const gi=this.W.giant;if(gi&&Giant.on(this.W,P.x,P.z,.8))return`${gi.name} \u00b7 ${BIO_NAME[this.W.biome(P.x,P.z)]}`;const t=this.W.terrAt(P.x,P.z),o=t.owner==='gpt'?"G.P.T.'s land":t.owner==='contested'?'contested':'held by the Wardens';return`${t.name} \u00b7 ${BIO_NAME[this.W.biome(P.x,P.z)]} \u00b7 ${o}`},
   // ---------- each frame ----------
   update(rdt,dt,time){this.stream(false);this.spawnT=(this.spawnT||0)-rdt;if(this.spawnT<=0){this.spawnT=.4;this.population()}
     if(this.water){this.water.position.x=Math.round(P.x/50)*50;this.water.position.z=Math.round(P.z/50)*50}
     // (inside the mill, or in a memory, the weather and the far country can wait)
     if(!Ins()&&!Cut.on){Far.update();NGrass.update();Air.update(rdt,time);Amb.update(rdt);Wild.update(rdt,dt,time);Marks.update();Giant.update()}for(const c of this.ch.values()){for(const g of c.spin)g.rotation.z-=rdt*.35;if(c.fine&&c.fine.length){const v=Math.hypot(Math.max(c.x0-P.x,P.x-c.x0-this.CH,0),Math.max(c.z0-P.z,P.z-c.z0-this.CH,0))<92;for(const m of c.fine)m.visible=v}}
-    updateFoes(dt,time);Gran.update(dt,time);Quince.update(dt,time);Lark.update(dt,time);Horns.update(dt,time);Posts.update(dt,time);Wood.update(dt,time);Marsh.update(dt,time);NLNet.update(dt);if(!Ins()&&!Cut.on)Comp.update(dt,time);Ways.update(time);Towns.update(dt,time);
+    updateFoes(dt,time);Gran.update(dt,time);Quince.update(dt,time);Lark.update(dt,time);Horns.update(dt,time);Posts.update(dt,time);Wood.update(dt,time);Marsh.update(dt,time);Works.update(dt,time);NLNet.update(dt);if(!Ins()&&!Cut.on)Comp.update(dt,time);Ways.update(time);Towns.update(dt,time);
     for(const it of this.items){it.g.children[0].rotation.y+=rdt*.8;it.g.position.y=H(it.x,it.z)+.2+Math.sin(time*2+it.x)*.06}
     if(this.items.length>40){const o=this.items.shift();scene.remove(o.g)}
     for(const f of W_.flames)if(Math.random()<.6&&(f.x-P.x)**2+(f.z-P.z)**2<6400)emit(f.x,f.y,f.z,{n:1,c:[3.2,1.3,.4],sp:.3,up:1.6,grav:1.4,life:1,size:.2,spread:.35});
     if(G.mode==='play'&&!Cut.on){const a=this.area();if(a!==this.lastArea){this.lastArea=a;showArea(a,true)}}},
   population(){const ci=Math.floor(P.x/this.CH),cj=Math.floor(P.z/this.CH),own=()=>FOES.filter(f=>!f.dead&&!f.remote).length,alive=own();
-    for(const f of FOES.slice()){if(f.dead||f.remote||f.battle||f.gran)continue;const d=NLNet.nearest(f.x,f.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
+    for(const f of FOES.slice()){if(f.dead||f.remote||f.battle||f.gran||f.forge)continue;const d=NLNet.nearest(f.x,f.z),hot=f.state==='fight'||f.state==='alert'||f.state==='flee';if(d>150||(d>95&&!hot)){const c=this.ch.get(f.chunk);if(c&&!hot)c.spawned=false;f.dispose()}}
     if(alive>=NL_FOE_CAP)return;for(const c of this.ch.values()){if(c.spawned)continue;if(Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj))>2)continue;if(!NLNet.maySpawn(c))continue;c.spawned=true;c.mine=true;nlSpawns(c,this.W);if(own()>=NL_FOE_CAP)break}},
   // the spire after the war: a broken stump, still smoking
   spireRuin(){if(this.spire)scene.remove(this.spire);const W=this.W,s=W.spire,g=new THREE.Group(),dark=new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.08,.11),fog:false});
@@ -186,7 +189,7 @@ function nlSite(s,W,c){const R=W.chunkRng(s.x,s.z,s.id+9),x=s.x,z=s.z,BB=BIO[W.b
       for(let i=0;i<5;i++){const m=crowMesh();scene.add(m);c.meshes.push(m);c.crows.push({m,a:RR()*TAU,sp:(.35+RR()*.3)*(RR()<.5?1:-1),r:6+RR()*10,cx:x,cz:z,y:H(x,z)+9+RR()*6})}}
     // saved: a Warden pennant by the well
     if(st==='saved'){const B=kit(BW,x-2.5,z+2,0);B.add(cyl(.06,.07,4.2,6),PAL.timber,{p:[0,2.1,0]});B.add(box(1,1.3,.04),'#c9a45c',{p:[.52,3.4,0],v:.04});B.add(box(.12,.6,.05),'#7d2c2a',{p:[.52,3.4,.03]});B.circ(0,0,.2)}}
-  else if(s.k==='stronghold'&&W.ru===2&&s.herald==='Hunger'){}
+  else if(s.k==='stronghold'&&W.ru===2&&(s.herald==='Hunger'||s.herald==='Ash')){}
   else if(s.k==='camp'||s.k==='stronghold'){const n=s.k==='stronghold'?6:3;for(let i=0;i<n;i++){const a=i/n*TAU+R(),r=6+R()*5;tent(x+Math.sin(a)*r,z+Math.cos(a)*r,face(x+Math.sin(a)*r,z+Math.cos(a)*r,x,z),BB.tent)}fire(x,z);banner(x+3,z-2);
     if(s.k==='stronghold'){for(let i=0;i<34;i++){const a=i/34*TAU;if(Math.abs(angD(a,0))<.25)continue;const px=x+Math.sin(a)*s.r*.75,pz=z+Math.cos(a)*s.r*.75,K=kit(BW,px,pz,a);K.add(rodGeo([0,-.5,0],[0,4.2,0],.32,.3,6),PAL.log,{v:.08});K.add(cone(.3,.6,6),PAL.log,{p:[0,4.5,0]});K.circ(0,0,.38)}
       for(let i=0;i<4;i++)banner(x+Math.sin(i*1.57)*9,z+Math.cos(i*1.57)*9)}}
@@ -213,7 +216,7 @@ function nlSpawns(c,W){const CH=NL.CH,cx=c.x0+CH/2,cz=c.z0+CH/2,R=W.chunkRng(c.i
   const spot=()=>{for(let t=0;t<10;t++){const x=c.x0+8+R()*(CH-16),z=c.z0+8+R()*(CH-16);if(W.h(x,z)>W.WATER+.3&&!W.siteAt(x,z,34)&&!(Giant.on(W,x,z)&&(W.giant.kind!=='table'||Math.abs(W.h(x+2,z)-W.h(x-2,z))+Math.abs(W.h(x,z+2)-W.h(x,z-2))>2.4)))return[x,z]}return null};
   for(const s of W.sites){if(!(s.x>=c.x0&&s.x<c.x0+CH&&s.z>=c.z0&&s.z<c.z0+CH))continue;
     if(s.k==='camp'||s.k==='depot'||s.k==='watchpost')grp(()=>spawnSquad(s.x+4,s.z+4,lvl,R));
-    if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z+(W.ru===2?9:0),lvl+.2,R,6));if(!(W.ru===2&&s.herald==='Hunger'))grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
+    if(s.k==='stronghold'){grp(()=>spawnSquad(s.x+6,s.z+(W.ru===2?9:0),lvl+.2,R,6));if(!(W.ru===2&&(s.herald==='Hunger'||s.herald==='Ash')))grp(()=>spawnSquad(s.x-6,s.z+5,lvl+.2,R,5))}
     if(s.k==='village'&&terr.owner!=='party'){const st=Burn.state(s);
       if(st==='untouched'){grp(()=>spawnSquad(s.x+5,s.z-5,lvl,R,2));grp(()=>spawnPack('sleeper',s.x,s.z,lvl,2+Math.floor(R()*3),R))}
       else if(st==='burning')grp(()=>{const q=spawnCrew(s.x+4,s.z+4,lvl,R);q.crew=s.id;return q});
