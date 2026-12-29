@@ -29,3 +29,6 @@ and run git. You design, build, test and write.
 - **Only build what is yours** in `docs/status/`. Leave the other Claude's files alone.
 - **Never edit `HallowedWard.html` or `site/` by hand.** `python3 build.py` makes them.
 - Don't spoil unbuilt story to the owner.
+- **Keys:** the Firebase web config in `source/p2.js` is public by design (the game page has to carry it), and it is
+  locked down by key restrictions in Google Cloud and by `firestore.rules`. Never add any other key, token, password or
+  service-account file to the repo. Firebase server keys and admin credentials stay off GitHub.
